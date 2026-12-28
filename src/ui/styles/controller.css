@@ -1,0 +1,378 @@
+/* ---- the desk along the bottom: the controller, and beside it what the mouse and keys do ---- */
+
+.desk {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  /* the controller stands in the right corner; what has no room beside it goes above it */
+  flex-flow: row-reverse wrap-reverse;
+  align-items: flex-start; /* which is the bottom, the lines being stacked upwards */
+  gap: 8px 12px;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.desk > * {
+  pointer-events: auto;
+}
+
+/* it begins where whatever is open on the left ends */
+.app[data-building] .desk {
+  left: 290px;
+}
+
+.app[data-drawer='size'] .desk {
+  left: 14px;
+}
+
+.app[data-drawer='shed'] .desk {
+  left: 650px;
+}
+
+.app:is([data-drawer='mine'], [data-drawer='samples']) .desk {
+  left: calc(var(--layouts) + 28px);
+}
+
+.app:is([data-drawer='list'], [data-drawer='check']) .desk {
+  left: calc(var(--ledger) + 28px);
+}
+
+/* ---- controller: the trains, the chosen one, and its dial, which is a gauge. It is as wide for one train as for another ---- */
+
+.controller {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 15px;
+  padding: 6px 7px;
+}
+
+.controller > * + * {
+  padding-left: 15px;
+  border-left: var(--rule);
+}
+
+/* the trains on the table, three to a row */
+.train-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 102px);
+  grid-auto-rows: 47px;
+  align-content: start;
+  gap: 6px;
+}
+
+.train-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 4px 3px;
+  border: 1.4px solid rgba(48, 39, 30, 0.45);
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.train-card:hover {
+  background: var(--ochre-pale);
+}
+
+.train-card:is([aria-pressed='true'], [aria-expanded='true']) {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.train-card.add {
+  border-style: dashed;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.train-card-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.train-card-doing {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 2px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.train-card[data-held] .train-card-doing {
+  color: var(--warn);
+}
+
+/* the number of a train in a ring of its colour, here and beside the train on the table */
+.train-number {
+  display: grid;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 3px solid;
+  border-radius: 50%;
+  background: var(--paper-light);
+  box-shadow: 0 0 0 1.3px var(--ink);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1;
+  place-items: center;
+}
+
+.at-hand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  width: 286px;
+}
+
+.handling {
+  display: flex;
+  gap: 6px;
+}
+
+.train-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 2px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.only-livery {
+  padding-left: 2px;
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.4px var(--ink);
+}
+
+.drive {
+  display: grid;
+  grid-template-columns: 112px 162px;
+  align-items: center;
+  gap: 16px;
+}
+
+.drive[data-idle] {
+  opacity: 0.5;
+}
+
+.dial {
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+}
+
+.dial:active {
+  cursor: grabbing;
+}
+
+.dial[aria-disabled='true'] {
+  cursor: default;
+}
+
+.dial-track,
+.dial-value {
+  fill: #d3c4a0;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.dial-value {
+  fill: var(--accent);
+}
+
+.dial-tick {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dial-face {
+  fill: #faf3df;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+
+.dial-notch {
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+.dial-text {
+  fill: var(--ink);
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.speed {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.speed-value {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.speed-unit {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.speed-most {
+  flex: 1;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.drive .segmented {
+  margin-top: 5px;
+}
+
+.stops {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stops .btn {
+  flex: 1;
+  padding: 0;
+}
+
+.btn.stop:disabled {
+  border-color: rgba(48, 39, 30, 0.4);
+  background: var(--paper-light);
+  color: var(--ink-3);
+}
+
+.train-setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.swatches {
+  display: flex;
+  gap: 3px;
+}
+
+.swatch-btn {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  place-items: center;
+}
+
+.swatch-btn i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.4px var(--ink);
+}
+
+.swatch-btn[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: var(--line);
+  border-radius: var(--corner);
+}
+
+.stepper button {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--ochre);
+}
+
+.stepper button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stepper span {
+  min-width: 38px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* without room for all three in a row (CameraRig knows this width too), one stands below the other */
+@container (max-width: 971px) {
+  .controller {
+    flex-direction: column;
+    width: 336px;
+  }
+
+  .controller > * + * {
+    padding: 12px 0 0;
+    border-top: var(--rule);
+    border-left: 0;
+  }
+
+  .train-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .at-hand {
+    width: auto;
+  }
+
+  .drive {
+    grid-template-columns: 112px 1fr;
+  }
+
+  /* there is height enough beside it, so the hint rather takes two lines there than one above */
+  .desk > .hint {
+    max-width: max(280px, calc(100cqw - 348px));
+  }
+}

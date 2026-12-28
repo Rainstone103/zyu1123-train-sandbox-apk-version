@@ -1,0 +1,99 @@
+/* ---- hint, toast, and the note without a picture ---- */
+
+.hint {
+  flex: 0 1 auto;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1px 9px 0;
+  text-align: center;
+}
+
+.hint-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 14.5px;
+}
+
+/* a key stays on one line with what it does */
+.press {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.hint[data-warn] .hint-main {
+  color: var(--warn);
+}
+
+.hint-camera {
+  margin-top: 3px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.toast {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  padding: 9px 16px;
+  transform: translateX(-50%);
+  border: 1.6px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper-light) var(--flecks);
+  box-shadow: 2px 3px 0 rgba(48, 39, 30, 0.18);
+  font-size: 13.5px;
+  animation: toast-in 0.18s ease-out;
+}
+
+/* over a drawer it stands in the middle of that, where it hides nothing that can be clicked */
+.app[data-drawer='shed'] .toast {
+  left: 325px;
+}
+
+.app:is([data-drawer='mine'], [data-drawer='samples']) .toast {
+  left: calc(14px + var(--layouts) / 2);
+}
+
+.app:is([data-drawer='list'], [data-drawer='check']) .toast {
+  left: calc(14px + var(--ledger) / 2);
+  width: max-content;
+  max-width: calc(var(--ledger) - 24px);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+.no-picture {
+  display: grid;
+  height: 100%;
+  place-content: center;
+}
+
+.no-picture .panel {
+  padding: 14px 30px 18px;
+  font-size: 16.5px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.no-picture h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .size-slip,
+  .toast {
+    animation: none;
+  }
+}

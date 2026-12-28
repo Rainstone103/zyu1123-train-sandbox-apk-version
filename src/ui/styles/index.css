@@ -1,0 +1,17 @@
+/*
+ * The style sheet of the whole page, a part at a time. Their order is the order of the rules:
+ * where two of them say something about the same thing, the later one counts.
+ */
+@import './base.css';       /* the paper, the ink and the hand it is lettered in; the page, and the frame of a panel */
+@import './buttons.css';    /* buttons of every kind */
+@import './topbar.css';     /* the bar along the top */
+@import './sound.css';      /* the dials for the sound, below that bar */
+@import './parts.css';      /* the parts box, with its drawings of track and scenery */
+@import './controller.css'; /* the desk along the bottom: the trains on the table and the dial of the chosen one */
+@import './tags.css';       /* the numbers beside the trains, and the symbols of the signals */
+@import './drawers.css';    /* what opens over the table, and the train shed */
+@import './makeup.css';     /* the wagons of a goods train, in the shed */
+@import './layouts.css';    /* the layouts to choose from, and plans of them */
+@import './ledger.css';     /* the list of the parts, and what has been found out about the table */
+@import './size.css';       /* the slip for the size of the table */
+@import './hints.css';      /* what the mouse and keys do, short messages, and the one instead of a picture */

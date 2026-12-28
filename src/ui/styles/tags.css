@@ -1,0 +1,110 @@
+/* ---- numbers beside the trains, each with a line to the roof of its own ---- */
+
+.numbers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  visibility: hidden;
+}
+
+.number svg {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.number .train-number {
+  position: absolute;
+  top: -13px;
+  left: -13px;
+  width: 26px;
+  height: 26px;
+  border-width: 4px;
+  box-shadow: 0 0 0 1.6px var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.number:hover .train-number {
+  background: var(--paper-light);
+}
+
+.number[aria-pressed='true'] .train-number {
+  background: var(--ochre);
+}
+
+.numbers[data-aside] .train-number {
+  pointer-events: none;
+}
+
+/* ---- the symbols of the signals, each at the foot of its own ---- */
+
+.symbols {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.symbol {
+  --lamp: #a89c86;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+
+.symbol[data-aspect='stop'] {
+  --lamp: #d8452a;
+}
+
+.symbol:is([data-aspect='slow'], [data-aspect='caution']) {
+  --lamp: #f0bd2b;
+}
+
+.symbol[data-aspect='clear'] {
+  --lamp: #3fa77c;
+}
+
+.symbol-lamp {
+  fill: var(--lamp);
+}
+
+/* the other lamp is lit only for two yellows */
+.symbol-second {
+  fill: var(--paper);
+}
+
+.symbol[data-aspect='slow'] .symbol-second {
+  fill: var(--lamp);
+}
+
+/* kept at red by hand */
+.symbol-held {
+  stroke: var(--accent);
+  stroke-width: 2;
+}

@@ -1,0 +1,412 @@
+/* ---- parts box ---- */
+
+.parts {
+  position: absolute;
+  top: 78px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  width: 262px;
+  max-height: calc(100% - 92px);
+  padding: 5px 3px 3px;
+}
+
+/* what is on the open shelf goes by under what stands above it */
+.parts-list {
+  overflow: hidden auto;
+  margin-right: -3px;
+  padding: 0 3px 18px 0;
+  /* the last bit fades out, which shows that there is more below; at the end only the padding fades */
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 18px);
+  mask-image: linear-gradient(to top, transparent, #000 18px);
+}
+
+.parts h2 {
+  margin: 0 5px;
+  padding-bottom: 3px;
+  border-bottom: var(--rule);
+  font-size: 19px;
+  letter-spacing: 0.08em;
+}
+
+.parts .sub {
+  margin: 1px 5px 9px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.parts .segmented {
+  margin: 0 3px 2px;
+}
+
+.parts .segmented + .segmented {
+  margin-top: 5px;
+}
+
+/* the names of the shelves, in two rows */
+.shelf-names {
+  display: grid;
+  gap: 2px;
+  margin: 5px 3px 6px;
+}
+
+.shelf-names button {
+  padding: 3px 0;
+  border: 1.2px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.shelf-names button:hover {
+  background: var(--ochre-pale);
+  color: var(--ink);
+}
+
+.shelf-names button[aria-selected='true'] {
+  border-color: var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+}
+
+.group-title {
+  margin: 9px 5px 3px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+}
+
+/* what a group of parts is for, beside its name */
+.group-note {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+/* level, uphill or downhill: for the track in hand, and pale while that can only lie level */
+.slope {
+  margin-top: 3px;
+}
+
+.slope[data-idle] .segmented {
+  opacity: 0.5;
+}
+
+.parts .slope .sub {
+  margin: 3px 5px 2px;
+  text-wrap: balance;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 7px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.part:hover {
+  background: var(--ochre-pale);
+}
+
+.part[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.part-icon {
+  display: grid;
+  min-height: 32px;
+  place-items: center;
+}
+
+/* the scenery, three pictures to a row like stamps in an album */
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 2px 1px;
+}
+
+.stamp {
+  min-width: 0;
+  padding: 4px 3px 3px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+}
+
+.stamp:hover {
+  background: var(--ochre-pale);
+}
+
+.stamp[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.stamp-picture {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 156 / 116;
+  border: 1px solid var(--ink-3);
+  border-radius: 2px;
+  background: var(--paper-deep);
+}
+
+.stamp-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stamp-name {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a bridge comes in several colours, which are chosen by dots at the end of its line */
+.part-place {
+  position: relative;
+}
+
+.part-colours {
+  position: absolute;
+  right: 5px;
+  bottom: 7px;
+  display: flex;
+  gap: 1px;
+}
+
+.part-colours button {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tint);
+  cursor: pointer;
+  place-items: center;
+}
+
+.part-colours button::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1.2px var(--ink);
+  content: '';
+}
+
+.part-colours button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.6px var(--ink);
+}
+
+.part-name,
+.part-detail {
+  display: block;
+}
+
+.part-name {
+  font-size: 15px;
+}
+
+.part-detail {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+/* what the maker calls a part of the same size, as on the end of its box */
+.part-model {
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--ink-3);
+  border-radius: 3px;
+  color: var(--ink-2);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.piece-icon,
+.signal-icon {
+  overflow: visible;
+  filter: url(#inked);
+}
+
+.piece-icon path {
+  fill: none;
+}
+
+.piece-icon .bed {
+  stroke: #cdbd98;
+  stroke-width: 19;
+}
+
+.piece-icon .rails {
+  stroke: #5a4a3a;
+  stroke-width: 6;
+}
+
+.piece-icon .buffers {
+  stroke: #a9402b;
+  stroke-width: 9;
+}
+
+/* ballast that is grey, and slabs without any */
+.piece-icon[data-bed='pc'] .bed {
+  stroke: #b3afa4;
+}
+
+.piece-icon[data-bed='slab'] .bed {
+  stroke: #ded9cc;
+}
+
+/* a deck of concrete, which shows on both sides of the ballast */
+.piece-icon .deck {
+  stroke: #d3ccbc;
+}
+
+/* a street has nothing but its surface */
+.piece-icon:is([data-bed='paved'], [data-bed='setts'], [data-bed='lawn']) .bed {
+  stroke: none;
+}
+
+.piece-icon[data-bed='paved'] .deck {
+  stroke: #bdb7aa;
+}
+
+.piece-icon[data-bed='setts'] .deck {
+  stroke: #a5acac;
+}
+
+.piece-icon[data-bed='lawn'] .deck {
+  stroke: #a9b27c;
+}
+
+/* a tunnel: the hill, the mouth at either end, and the line under it, which is not seen */
+.piece-icon .hill {
+  stroke: #c3c49d;
+}
+
+.piece-icon .portal {
+  stroke: #9c9079;
+  stroke-width: 9;
+}
+
+.piece-icon[data-frame='tunnel'] .bed {
+  stroke: none;
+}
+
+.piece-icon[data-frame='tunnel'] .rails {
+  stroke-dasharray: 13 9;
+  stroke-width: 4;
+}
+
+/* bridges come in these colours */
+[data-tint='red'] {
+  --tint: #a6482f;
+}
+
+[data-tint='blue'] {
+  --tint: #6d93a3;
+}
+
+[data-tint='green'] {
+  --tint: #5c6e60;
+}
+
+[data-tint='brown'] {
+  --tint: #80604a;
+}
+
+[data-tint='stone'] {
+  --tint: #cdc6b6;
+}
+
+/* they are seen from the side, and their members are the lines of the drawing */
+.piece-icon.side {
+  filter: none;
+}
+
+.piece-icon.side path {
+  stroke: var(--ink);
+}
+
+.piece-icon.side .members {
+  stroke: var(--tint);
+}
+
+.piece-icon.side .plates {
+  fill: var(--tint);
+}
+
+.piece-icon.side .struts {
+  stroke: rgba(48, 39, 30, 0.45);
+}
+
+/* a signal from the front */
+.signal-icon .i-line {
+  fill: none;
+  stroke: #5d6163;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.signal-icon .i-plate {
+  fill: #40382f;
+}
+
+.signal-icon .i-green {
+  fill: #58b98c;
+}
+
+.signal-icon .i-yellow {
+  fill: #f0c24a;
+}
+
+.signal-icon .i-red {
+  fill: #dc5338;
+}
+
+/* what the signals do, below them */
+.rules {
+  margin: 10px 5px 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ink-3);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rules div + div {
+  margin-top: 6px;
+}
+
+.rules dt {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.rules dd {
+  margin: 0;
+  text-wrap: pretty;
+}

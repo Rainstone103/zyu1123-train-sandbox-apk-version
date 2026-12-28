@@ -1,0 +1,102 @@
+import type { Topology } from './layout';
+import { type Presence, barredBy } from './interlocking';
+import { type Block, STAND_OFF, blockOf, signalsOn } from './signals';
+import { type Hold, ROUNDING, type Span, type Stretch, type Way, clearWay, join, sharedAlong, trackBeyond } from './traffic';
+import type { Switches, TrainState } from './train';
+
+/** How far a train can go: to the end of the line, to what another one holds, or to a red signal. */
+
+/** What a train goes by if there are signals. */
+export interface Minding {
+  /** The other trains. */
+  present: readonly Presence[];
+  /** The signals that somebody keeps at red. */
+  held: readonly string[];
+  /** So far it runs even if it brakes as hard as it can: it cannot stop for a signal nearer than that. */
+  late: number;
+  /** A red signal that it may pass all the same. */
+  permit: string | null;
+  /** The number of a train that is to go before this one, though the block that lies ahead is free. */
+  first(ahead: Ahead): number | null;
+}
+
+/** A block that lies ahead, and how far it is to its signal. */
+export interface Ahead {
+  at: number;
+  block: Block;
+}
+
+export interface WayAhead extends Way {
+  /** The parts of it where other track is too near, each of which is for one train at a time. */
+  shared: Span[];
+  /** The blocks that it leads into, each of which is for one train as well. */
+  blocks: Ahead[];
+  /** The block that it may not go into, if it is a red signal that it ends at. */
+  red: Block | null;
+}
+
+/** Between two shared parts that are no further apart there is no room to stop. */
+const NO_ROOM = 10;
+/** How much further to look for the end of a shared part, or of a block. */
+const LONGEST = 15000;
+
+/** From where a train has to have the whole of a block to where it can stop again. */
+const spanOf = ({ at, block: { id, length, next } }: Ahead): Span => [at - STAND_OFF, at + length - (next && next !== id ? STAND_OFF : 0)];
+
+/** How much of the way ahead a train is to hold if it needs so much of it to stop on: a shared part or a block as a whole, if it needs any of it. */
+export function toHold({ shared, blocks }: Pick<WayAhead, 'shared' | 'blocks'>, needed: number): number {
+  const whole = blocks.length ? [...shared, ...blocks.map(spanOf)] : shared;
+  for (;;) {
+    const part = whole.find(([from, to]) => from + ROUNDING < needed && needed < to - ROUNDING);
+    if (!part) return needed;
+    needed = part[1];
+  }
+}
+
+/**
+ * How far the front of a train can go, or its rear if `dir` is -1, until the
+ * track ends, another train is in the way or a signal is red. If that is
+ * somewhere in a shared part, it is to stop before that, unless it is in there
+ * already. Looks no further than `enough`, or to the end of the shared part or
+ * the block that this lies in.
+ */
+export function wayAhead(
+  topo: Topology,
+  switches: Switches,
+  train: TrainState,
+  dir: 1 | -1,
+  enough: number,
+  others: readonly Hold[] = [],
+  minding?: Minding,
+): WayAhead {
+  const way: Stretch[] = [];
+  const shared: Span[] = [];
+  const blocks: Ahead[] = [];
+  let length = 0;
+  let limit = enough;
+  for (const here of trackBeyond(topo, switches, train, dir, enough + LONGEST)) {
+    for (const [from, to] of sharedAlong(topo, here)) join(shared, [length + from, length + to], NO_ROOM);
+    for (const { id, after } of minding ? signalsOn(topo, here) : []) {
+      if (id !== minding?.permit) blocks.push({ at: length + after, block: blockOf(topo, switches, id) });
+    }
+    way.push(here);
+    length += Math.abs(here.to - here.from);
+    limit = toHold({ shared, blocks }, enough);
+    if (length > limit) break;
+  }
+
+  const clear = clearWay(way, others);
+  let [room, by]: [number, number | null] = clear.room >= limit ? [limit, null] : [clear.room, clear.by];
+  let red: Block | null = null;
+  for (const { at, block } of blocks) {
+    if (!minding || at - STAND_OFF >= room) break;
+    if (at - STAND_OFF < minding.late) continue;
+    const barred = barredBy(topo, switches, block, minding.present, minding.held) ?? minding.first({ at, block });
+    if (barred === null) continue;
+    [room, by, red] = [at - STAND_OFF, barred, block];
+    break;
+  }
+  const part = by === null ? undefined : shared.find(([from, to]) => from <= room && room <= to);
+  if (part && part[0] > 0) room = part[0];
+  return { room, by, shared, blocks: blocks.filter(({ at }) => at - STAND_OFF < room), red };
+}

@@ -1,0 +1,79 @@
+import { useThree } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { useStore } from '../../app/store';
+import type { State } from '../../app/store/state';
+import { type SceneryItem, isSignal } from '../../core/layout';
+import { type Block, blockOf, hasTrack } from '../../core/signals';
+import { pointing, useCrowd } from '../crowds';
+import { MAT } from '../drawing/look';
+import { sceneryLook } from '../scenery/looks';
+import { chevrons } from './chevrons';
+import { Handles } from './handles';
+import { lampsLit } from './model';
+
+/** A signal can be picked up while building with nothing in hand, and set by hand while the trains run. */
+function active(): boolean {
+  const { mode, tool, drawer, placingTrain, seat } = useStore.getState();
+  return drawer !== 'size' && !placingTrain && seat !== 'cab' && (mode === 'run' || tool.type === 'select');
+}
+
+/** The lamps that are lit. They are apart from the signals, which stay as they are while the trains go by. */
+function Lamps() {
+  const signals = useStore((s) => s.topo.signals);
+  const aspects = useStore((s) => s.aspects);
+  const lamps = useMemo(
+    () =>
+      signals.flatMap(({ id, kind, pose }) => {
+        const aspect = aspects[id];
+        return aspect ? lampsLit(kind, aspect).map(({ model, up, out }) => ({ id, model, pose, fit: new THREE.Matrix4().makeTranslation(out, up, 0), flat: true })) : [];
+      }),
+    [signals, aspects],
+  );
+  return <primitive object={useCrowd(lamps).group} />;
+}
+
+/** The signal whose block is to be seen: the one that the mouse is over, or else the one that is selected. */
+const pickedOut = ({ topo, hovered, selected }: State): string | null => {
+  const isOne = (id: string | null): boolean => id !== null && topo.signals.some((signal) => signal.id === id) && hasTrack(topo, id);
+  return isOne(hovered) ? hovered : isOne(selected) ? selected : null;
+};
+
+/** Arrows along the track that a signal guards, the way that the trains go which it is for. */
+function Guarded() {
+  const topo = useStore((s) => s.topo);
+  const switches = useStore((s) => s.switches);
+  const picked = useStore(pickedOut);
+  const held = useStore((s) => picked !== null && s.held.includes(picked));
+  // the one in hand counts as if it stood there already
+  const inHand = useStore((s) => (s.prop && isSignal(s.prop.item) && s.prop.snapped && !s.prop.blocked ? s.prop.item : null));
+  const [kind, x, y, h] = inHand ? [inHand.kind, inHand.pose.x, inHand.pose.y, inHand.pose.h] : [null, 0, 0, 0];
+  const block = useMemo((): Block | null => {
+    if (picked !== null) return blockOf(topo, switches, picked);
+    if (!inHand) return null;
+    const item: SceneryItem = inHand;
+    const tried = { ...topo, signals: [...topo.signals, item] };
+    return hasTrack(tried, item.id) ? blockOf(tried, switches, item.id) : null;
+  }, [topo, switches, picked, kind, x, y, h]);
+
+  const arrows = useMemo(() => block && chevrons(block.track), [block]);
+  useEffect(() => () => arrows?.dispose(), [arrows]);
+  return arrows && <mesh geometry={arrows} material={held ? MAT.closed : MAT.guarded} renderOrder={1} />;
+}
+
+export function Signals() {
+  const signals = useStore((s) => s.topo.signals);
+  const height = useThree((s) => s.size.height);
+  const crowd = useCrowd(useMemo(() => signals.map((signal) => ({ id: signal.id, pose: signal.pose, ...sceneryLook(signal) })), [signals]));
+  const handles = useMemo(() => new Handles(), []);
+  const handlers = useMemo(() => pointing(handles, active, useStore.getState().clickScenery), [handles]);
+  useLayoutEffect(() => void Object.assign(handles, { signals, height }), [handles, signals, height]);
+  return (
+    <>
+      <primitive object={crowd.group} />
+      <primitive object={handles} {...handlers} />
+      <Lamps />
+      <Guarded />
+    </>
+  );
+}

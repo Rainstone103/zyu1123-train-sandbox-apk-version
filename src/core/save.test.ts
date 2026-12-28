@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { BOARD } from './board';
+import { SAMPLES } from './samples';
+import { LONGEST_NAME, type SaveData, parseFile, parseSave, serializeFile, serializeSave, tidyName } from './save';
+
+describe('saving', () => {
+  const { layout } = SAMPLES[0].build();
+
+  it('reads back what it wrote', () => {
+    const signal = { id: 'g1', kind: 'signal', pose: { x: 0, y: -261.5, z: 0, h: Math.PI }, variant: 0.5 };
+    const data = {
+      board: { west: -900, east: 1500, south: -450, north: 450 },
+      pieces: layout.pieces,
+      scenery: [...layout.scenery, signal],
+      switches: { s1: 1 },
+      held: ['g1'],
+      trains: [
+        { id: 1, route: [{ piece: 's13', path: 0, dir: 1 as const }], front: 150, direction: 1 as const, spec: { type: '103', livery: 'yamanote', cars: 4 } },
+        { id: 4, route: [{ piece: 's3', path: 0, dir: -1 as const }], front: 250, direction: -1 as const, spec: { type: 'df4b', livery: 'green', cars: 3, load: ['tank', 'army-tank'] } },
+      ],
+      chosen: 4,
+      boxed: { type: 'd51', livery: 'blue', cars: 6 },
+    };
+    expect(parseSave(serializeSave(data))).toEqual(data);
+  });
+
+  it('has the usual table where none was written down, or none that there can be', () => {
+    const board = (saved: unknown) => parseSave(JSON.stringify({ version: 4, pieces: [], board: saved }))?.board;
+    expect(board({ west: -300, east: 300, south: -200, north: 250 })).toEqual({ west: -300, east: 300, south: -200, north: 250 });
+    for (const odd of [undefined, 'large', { west: -300, east: 300 }, { west: 0, east: 90, south: 0, north: 400 }, { west: 0, east: 9000, south: 0, north: 400 }, { west: 1e8, east: 1e8 + 900, south: 0, north: 400 }]) {
+      expect(board(odd)).toEqual(BOARD);
+    }
+  });
+
+  it('still reads a table with the one train there could be before', () => {
+    const route = [{ piece: 's13', path: 0, dir: 1 }];
+    const spec = { type: '115', livery: 'shonan', cars: 3 };
+    const text = (train: unknown) => JSON.stringify({ version: 2, pieces: layout.pieces, scenery: [], switches: {}, train, trainSpec: spec });
+    expect(parseSave(text({ route, front: 150 }))).toMatchObject({
+      trains: [{ id: 1, route, front: 150, direction: 1, spec }],
+      chosen: 1,
+      boxed: spec,
+    });
+    // it was in its box
+    expect(parseSave(text(null))).toMatchObject({ trains: [], chosen: null, boxed: spec });
+  });
+
+  it('takes nothing but names for the wagons of a train', () => {
+    const boxed = (load: unknown) => parseSave(JSON.stringify({ version: 5, pieces: [], boxed: { type: 'df4b', livery: 'green', cars: 3, load } }))?.boxed;
+    expect(boxed(['tank', 7, null, 'boxcar'])?.load).toEqual(['tank', 'boxcar']);
+    expect(boxed(Array.from({ length: 5000 }, () => 'tank'))?.load).toHaveLength(100);
+    for (const odd of [undefined, null, 'tank', { length: 3 }]) expect(boxed(odd)).toEqual({ type: 'df4b', livery: 'green', cars: 3 });
+  });
+
+  it('still reads a layout saved before there was scenery', () => {
+    const old = JSON.stringify({ version: 1, pieces: layout.pieces, switches: {}, train: null });
+    const read = parseSave(old);
+    expect(read?.pieces).toHaveLength(21);
+    expect(read?.scenery).toEqual([]);
+  });
+
+  it('refuses text that is not a layout', () => {
+    expect(parseSave('')).toBeNull();
+    expect(parseSave('{"version":1}')).toBeNull();
+    expect(parseSave('{"version":6,"pieces":[]}')).toBeNull();
+    expect(parseSave('{"version":2,"pieces":[{"id":"a","def":"S999","pose":{"x":0,"y":0,"z":0,"h":0}}]}')).toBeNull();
+    expect(parseSave('{"version":2,"pieces":[{"id":"a","def":"S280","pose":{"x":0,"y":null,"z":0,"h":0}}]}')).toBeNull();
+  });
+
+  it('keeps the track when only the extras are damaged', () => {
+    const text = JSON.stringify({
+      version: 2,
+      pieces: layout.pieces,
+      scenery: [
+        layout.scenery[0],
+        { id: 'x1', kind: 'volcano', pose: { x: 0, y: 0, z: 0, h: 0 }, variant: 0.5 },
+        { id: 'x2', kind: 'tree', pose: { x: 'left', y: 0, z: 0, h: 0 }, variant: 0.5 },
+        { id: 's1', kind: 'tree', pose: { x: 900, y: 500, z: 0, h: 0 }, variant: 0.5 },
+        { id: 'x3', kind: 'tree', pose: { x: 900, y: 500, z: 0, h: 0 }, variant: 7 },
+      ],
+      switches: { s1: 'left', nobody: 1, s5: 1 },
+      held: ['x3', 'nobody'],
+      train: { route: [{ piece: 's13', path: 0, dir: 2 }], front: 150 },
+    });
+    const read = parseSave(text);
+    expect(read?.pieces).toHaveLength(21);
+    // the unknown kind, the bad pose and the id already used by a piece are dropped
+    expect(read?.scenery.map((s) => s.id)).toEqual([layout.scenery[0].id, 'x3']);
+    expect(read?.scenery[1].variant).toBe(1);
+    expect(read?.switches).toEqual({ s5: 1 });
+    // nobody can keep a tree at red
+    expect(read?.held).toEqual([]);
+    expect(read?.trains).toEqual([]);
+    expect(read?.boxed).toEqual({ type: '', livery: '', cars: 0 });
+  });
+
+  it('leaves out the trains that are damaged, and one that has the number of another', () => {
+    const route = [{ piece: 's13', path: 0, dir: 1 }];
+    const spec = { type: '103', livery: 'yamanote', cars: 4 };
+    const read = parseSave(
+      JSON.stringify({
+        version: 3,
+        pieces: layout.pieces,
+        switches: {},
+        trains: [
+          { id: 1, route: [], front: 150, direction: 1, spec },
+          { id: 2, route, front: 150, direction: 0, spec: 'red' },
+          { id: 2, route, front: 20, direction: 1, spec },
+          { id: 0, route, front: 20, direction: 1, spec },
+          { id: 3, route, front: 'far', direction: 1, spec },
+          null,
+        ],
+        chosen: 3,
+      }),
+    );
+    expect(read?.trains).toEqual([{ id: 2, route, front: 150, direction: 1, spec: { type: '', livery: '', cars: 0 } }]);
+    expect(read?.chosen).toBe(2);
+  });
+});
+
+describe('a layout as a file', () => {
+  const { layout } = SAMPLES[0].build();
+  const data: SaveData = { ...layout, switches: { s1: 1 }, held: [], trains: [], chosen: null, boxed: { type: 'd51', livery: 'blue', cars: 6 } };
+  /** The same with something else about it. */
+  const file = (changes: object): string => JSON.stringify({ ...JSON.parse(serializeFile({ name: '江边', time: 5, data })), ...changes });
+
+  it('has a name to it, and all that a saved table has', () => {
+    expect(parseFile(serializeFile({ name: '江边的小镇', time: 1_798_350_000_000, data }))).toEqual({ name: '江边的小镇', time: 1_798_350_000_000, data });
+    expect(parseFile(serializeFile({ name: '', time: 0, spare: true, data }))).toEqual({ name: '', time: 0, spare: true, data });
+    expect(JSON.parse(file({})).app).toBe('train-sandbox');
+  });
+
+  it('is read from the table of an earlier version as well, which had no name', () => {
+    expect(parseFile(JSON.stringify({ version: 1, pieces: layout.pieces, switches: {}, train: null }))).toMatchObject({ name: '', time: 0, data: { pieces: layout.pieces } });
+  });
+
+  it('is refused, and why', () => {
+    expect(parseFile(file({ version: 99 }))).toBe('newer');
+    for (const text of ['', 'not a layout', '[]', '{"version":4}', file({ version: 0 }), file({ pieces: 'many' })]) expect(parseFile(text), text.slice(0, 40)).toBe('broken');
+    const [piece] = layout.pieces;
+    const with_ = (pose: object): string => file({ pieces: [...layout.pieces, { ...piece, id: 'far', pose: { ...piece.pose, ...pose } }] });
+    expect(parseFile(with_({ x: 1e7 }))).toBe('broken');
+    expect(parseFile(with_({ z: 1e6 }))).toBe('broken');
+    expect(parseFile(with_({ y: 500 }))).toMatchObject({ name: '江边' });
+  });
+
+  it('never has a name that breaks the page', () => {
+    expect(tidyName('  山\n线\t \u0007 图  ')).toBe('山 线 图');
+    expect(tidyName('长'.repeat(200))).toHaveLength(LONGEST_NAME);
+    expect(parseFile(file({ name: { toString: 'no' } }))).toMatchObject({ name: '' });
+    expect(parseFile(file({ time: 'yesterday', spare: 'yes' }))).toMatchObject({ time: 0 });
+  });
+});

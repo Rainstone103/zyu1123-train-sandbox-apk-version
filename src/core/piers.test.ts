@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { trackConflict } from './conflict';
+import { pose } from './math';
+import { LEVEL, SPACING } from './pieces';
+import { type Pier, piersOf, piersUnder } from './piers';
+import { Track } from './samples/kit';
+
+/** The piers under a line that begins up in the air, from its beginning on. */
+function under(plan: string): Pier[] {
+  const track = new Track();
+  track.line(pose(0, 0, 0, LEVEL), plan);
+  return piersUnder(track.pieces).sort((a, b) => a.x - b.x);
+}
+const forms = (plan: string) => under(plan).map(({ form }) => form);
+
+describe('what stands under a bridge', () => {
+  it('is of stone or of brick by the colour of the bridge, and of concrete under a viaduct', () => {
+    expect(forms('HS280')).toEqual(['post', 'post']);
+    expect(forms('TB280')).toEqual(['brick', 'brick']);
+    expect(forms('TB280-blue')).toEqual(['oval', 'oval']);
+    // the bridge says what stands under the joint of the two
+    expect(forms('HS280 TB280 HS280')).toEqual(['post', 'brick', 'brick', 'post']);
+    expect(forms('TB280 TB280-blue')).toEqual(['brick', 'oval', 'oval']);
+  });
+
+  it('is one wide pier for two tracks, half way between them', () => {
+    const piers = under('HDS280 DTB280 HDC465-45');
+    expect(piers.map(({ form }) => form)).toEqual(['wide', 'wide', 'wide', 'wide']);
+    for (const { x, y } of piers.slice(0, 3)) expect([x % 280, y]).toEqual([0, -SPACING / 2]);
+  });
+
+  it('is nothing under arches, which have legs of their own, even where another bridge joins them', () => {
+    expect(forms('AR140*3')).toEqual([]);
+    expect(under('HS140 AR140 AR70 HS280').map(({ x }) => x)).toEqual([0, 630]);
+  });
+
+  it('is as high as the bridge is not deep, and has a ledge for a truss that hangs down beside something shallower', () => {
+    const [first, joint, last] = under('DT280 HS140');
+    expect(first).toMatchObject({ x: 0, seat: 34, ledge: undefined });
+    expect(joint).toMatchObject({ x: 280, seat: 7, ledge: 34 });
+    expect(last).toMatchObject({ x: 420, seat: 7, ledge: undefined });
+    // between two of them there is nothing to stand higher for
+    expect(under('DT280*2')[1]).toMatchObject({ seat: 34, ledge: undefined });
+    // the ledge is on the side of the truss, whichever of the two was laid first
+    const facing = (plan: string) => Math.cos(under(plan)[1].h);
+    expect(facing('DT280 HS140')).toBeCloseTo(1, 9);
+    expect(facing('HS140 DT280')).toBeCloseTo(-1, 9);
+  });
+
+  it('keeps a lower line further off the wider it is', () => {
+    /** Is a line on the table that runs this far from the end of a bridge in the way of what stands there? */
+    const blocked = (def: string, off: number, count = 1): boolean => {
+      const track = new Track();
+      const { laid } = track.line(pose(0, 0, 0, LEVEL), `${def}*${count}`);
+      const low = new Track().line(pose(-off, -140, Math.PI / 2), 'S280').laid[0].piece;
+      return trackConflict({ ...low, id: 'low' }, [laid[0].piece]) === 'pier';
+    };
+    expect(blocked('TB280', 19)).toBe(true);
+    expect(blocked('TB280', 21)).toBe(false);
+    expect(blocked('AR140', 41)).toBe(true);
+    expect(blocked('AR140', 43)).toBe(false);
+    // under two tracks it stands between them
+    expect(blocked('DTB280', 26)).toBe(true);
+    expect(blocked('DTB280', 28)).toBe(false);
+  });
+
+  it('is not there at all where the line lies on the table', () => {
+    const track = new Track();
+    track.line(pose(0, 0), 'S280 DS280 HS280 TN280');
+    expect(track.pieces.flatMap(piersOf)).toEqual([]);
+  });
+});

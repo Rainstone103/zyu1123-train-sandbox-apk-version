@@ -1,0 +1,149 @@
+import { type Layout, type Topology, buildTopology } from '../../core/layout';
+import type { Sample } from '../../core/samples';
+import { hasTrack } from '../../core/signals';
+import { clearWay, inTheWay, trackBeyond } from '../../core/traffic';
+import { type TrainState, type TurnoutThrow, placeTrain, trainFits } from '../../core/train';
+import { type Train, holdFor, normalSpec, othersThan, sim, standing, trackOf, trainLength } from '../fleet';
+import { ghosts } from './cursor';
+import { type State, type Step, chosenTrain } from './state';
+
+/** What has to follow when the table changes: its track, its scenery, and the trains that stand on it. */
+
+let toastId = 0;
+export const toast = (text: string, fine?: boolean) => ({ id: ++toastId, text, ...(fine && { fine }) });
+
+/** Nothing in the hand and nothing picked out. */
+export const EMPTY_HANDS = { tool: { type: 'select' }, ghost: null, prop: null, selected: null, placingTrain: false } satisfies Partial<State>;
+
+export function withThrows(switches: Record<string, number>, throws: TurnoutThrow[]): Record<string, number> {
+  if (!throws.length) return switches;
+  const next = { ...switches };
+  for (const t of throws) next[t.piece] = t.state;
+  return next;
+}
+
+/** What to call a train in a message. It takes a number to tell it from others, and none if it is alone. */
+export const called = (id: number, { trains }: Pick<State, 'trains'>): string => (trains.length > 1 ? `${id} 号车` : '列车');
+
+type Fleet = Pick<State, 'trains' | 'chosen' | 'boxed' | 'waiting' | 'seat'>;
+
+/** Take trains off the table. If the chosen one is among them, it goes into the box and another one is chosen. */
+export function takeOff(ids: number[], s: State): Fleet {
+  for (const id of ids) sim.delete(id);
+  const trains = s.trains.filter(({ id }) => !ids.includes(id));
+  const lost = chosenTrain(s);
+  const waiting = Object.fromEntries(Object.entries(s.waiting).filter(([id, by]) => ![Number(id), by].some((n) => ids.includes(n))));
+  if (!lost || !ids.includes(lost.id)) return { trains, chosen: s.chosen, boxed: s.boxed, waiting, seat: s.seat };
+  const next = trains.filter(({ id }) => id < lost.id).at(-1) ?? trains[0];
+  return { trains, chosen: next?.id ?? null, boxed: lost.spec, waiting, seat: 'table' };
+}
+
+/** A layout without those signals that hung on the side of a viaduct which is gone. */
+function withoutHanging(layout: Layout, topo: Topology): Layout {
+  const falls = topo.signals.filter(({ id, pose }) => pose.z > 0.5 && !hasTrack(topo, id));
+  return falls.length ? { ...layout, scenery: layout.scenery.filter((item) => !falls.includes(item)) } : layout;
+}
+
+/** Everything that has to follow when the track or the scenery changes. */
+export function withLayout(wanted: Layout, s: State): Partial<State> {
+  const layout = withoutHanging(wanted, buildTopology(wanted));
+  const topo = buildTopology(layout);
+  const switches: Record<string, number> = {};
+  for (const [id, state] of Object.entries(s.switches)) if (topo.pieces.has(id)) switches[id] = state;
+  const held = s.held.filter((id) => topo.signals.some((signal) => signal.id === id));
+
+  const next: Partial<State> = { layout, topo, switches, held, hovered: null };
+  const stillThere = (id: string): boolean => topo.pieces.has(id) || layout.scenery.some((item) => item.id === id);
+  if (s.selected && !stillThere(s.selected)) next.selected = null;
+  const stranded = s.trains.map(({ id }) => id).filter((id) => !trainFits(topo, sim.get(id)!.at));
+  if (stranded.length) {
+    const who = s.trains.length > 1 ? `${stranded.join('、')} 号车` : '列车';
+    Object.assign(next, takeOff(stranded, s), { toast: toast(`脚下的轨道变了，${who}已收回盒子`) });
+  }
+  return { ...next, ...ghosts({ ...s, ...next }) };
+}
+
+/** The table as it is now, to come back to. */
+export function stepHere({ layout, switches, held, trains, chosen, boxed, origin }: State, whole: boolean): Step {
+  if (!whole) return { layout };
+  return { layout, setting: { switches, held, trains: trains.map((train) => ({ train, at: sim.get(train.id)!.at })), chosen, boxed, origin } };
+}
+
+const HISTORY_LIMIT = 100;
+
+/** The history once the table has been changed, with what it was like before. */
+export const withPast = ({ past }: State, before: Step): Pick<State, 'past' | 'future'> => ({ past: [...past, before].slice(-HISTORY_LIMIT), future: [] });
+
+/** The same with the table as it is now. Ask before changing it: it keeps the train that is there. */
+export const remember = (s: State, whole = false): Pick<State, 'past' | 'future'> => withPast(s, stepHere(s, whole));
+
+/** Put these trains on the table in place of those that are there. All of them stand. */
+function putAll(trains: { train: Train; at: TrainState }[]): Train[] {
+  sim.clear();
+  for (const { train, at } of trains) sim.set(train.id, standing(at));
+  return trains.map(({ train }) => (train.throttle ? { ...train, throttle: 0 } : train));
+}
+
+/** Go to another step. If it has a setting, the trains and the points are put back as they were too. */
+export function withStep({ layout, setting }: Step, s: State): Partial<State> {
+  if (!setting) return withLayout(layout, s);
+  const next = {
+    layout,
+    topo: buildTopology(layout),
+    switches: setting.switches,
+    held: setting.held,
+    trains: putAll(setting.trains),
+    chosen: setting.chosen,
+    boxed: setting.boxed,
+    origin: setting.origin,
+    waiting: {},
+    placingTrain: false,
+    seat: setting.trains.length ? s.seat : 'table',
+    selected: null,
+    hovered: null,
+    toast: null, // it is about the change that has just been undone
+  } satisfies Partial<State>;
+  return { ...next, ...ghosts({ ...s, ...next }) };
+}
+
+export type Table = Pick<State, 'layout' | 'topo' | 'switches' | 'held' | 'trains' | 'chosen' | 'boxed'>;
+
+/** The trains out of a list that fit on the track and are not in each other's way, put down on it. */
+export function putThose(topo: Topology, list: { train: Train; at: TrainState | null }[]): Train[] {
+  const good: { train: Train; at: TrainState }[] = [];
+  for (const { train, at } of list) {
+    const others = good.map(({ train: { id }, at: there }) => holdFor(topo, {}, id, standing(there)));
+    if (at && trainFits(topo, at) && inTheWay(topo, at, others) === null) good.push({ train, at });
+  }
+  return putAll(good);
+}
+
+/** A sample as it is when the table has just been set: its trains standing on it. */
+export function setTable(sample: Sample): Table {
+  const { layout, trains: list } = sample.build();
+  const topo = buildTopology(layout);
+  let switches: Record<string, number> = {};
+  const trains = putThose(
+    topo,
+    list.map(({ at, ...wanted }, i) => {
+      const spec = normalSpec(wanted);
+      const placed = placeTrain(trackOf(topo, spec), switches, at, trainLength(spec));
+      switches = withThrows(switches, placed?.throws ?? []);
+      return { train: { id: i + 1, spec, throttle: 0, direction: 1 }, at: placed?.train ?? null };
+    }),
+  );
+  return { layout, topo, switches, held: [], trains, chosen: trains[0]?.id ?? null, boxed: normalSpec(list[0]) };
+}
+
+/** The number of a train that stands or runs over a piece of track, if there is one. */
+export const trainOver = (piece: string): number | undefined => [...sim].find(([, { at }]) => at.route.some((seg) => seg.piece === piece))?.[0];
+
+/** The number of a train that would run into what another one holds before it could stop, if there is one, with the points as they are in `s`. */
+export function tooLateFor(s: State): number | undefined {
+  return s.trains.find(({ id }) => {
+    const { at, claim } = sim.get(id)!;
+    if (!claim) return false;
+    const needed = trackBeyond(s.topo, s.switches, at, claim > 0 ? 1 : -1, Math.abs(claim));
+    return clearWay(needed, othersThan(id, s).map((o) => o.hold)).by !== null;
+  })?.id;
+}

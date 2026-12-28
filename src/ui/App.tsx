@@ -1,0 +1,47 @@
+import { useStore } from '../app/store';
+import { Scene } from '../scene/Scene';
+import { Controller } from './Controller';
+import { HintBar } from './HintBar';
+import { InkFilters } from './InkFilters';
+import { DropFiles } from './layouts/DropFiles';
+import { Layouts } from './layouts/Layouts';
+import { Ledger } from './ledger/Ledger';
+import { Pins } from './ledger/Pins';
+import { PartsBox } from './parts/PartsBox';
+import { TrainShed } from './shed/TrainShed';
+import { SignalSymbols } from './SignalSymbols';
+import { Measures, TableSize } from './TableSize';
+import { Toast } from './Toast';
+import { TopBar } from './TopBar';
+import { TrainNumbers } from './TrainNumbers';
+import { useKeyboard } from './useKeyboard';
+
+export function App() {
+  const building = useStore((s) => s.mode === 'build');
+  const drawer = useStore((s) => s.drawer);
+  // the mouse is over something in the scene that a click would act on
+  const pointing = useStore((s) => s.hovered !== null);
+  useKeyboard();
+  return (
+    <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
+      <InkFilters />
+      <Scene />
+      <SignalSymbols />
+      <TrainNumbers />
+      {(drawer === 'list' || drawer === 'check') && <Pins />}
+      {drawer === 'size' && <Measures />}
+      <TopBar />
+      {building && !drawer && <PartsBox />}
+      <div className="desk">
+        <Controller />
+        {(!drawer || drawer === 'size') && <HintBar />}
+      </div>
+      {drawer === 'shed' && <TrainShed />}
+      {(drawer === 'mine' || drawer === 'samples') && <Layouts />}
+      {(drawer === 'list' || drawer === 'check') && <Ledger />}
+      {drawer === 'size' && <TableSize />}
+      <Toast />
+      <DropFiles />
+    </div>
+  );
+}

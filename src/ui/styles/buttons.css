@@ -1,0 +1,112 @@
+/* ---- buttons: an ink outline, and a wash when chosen ---- */
+
+.btn {
+  height: 32px;
+  padding: 0 11px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  font-size: 14.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--paper-light);
+}
+
+.btn:disabled {
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn:is(.quiet, .stop, .danger) {
+  border-color: var(--ink);
+  background: var(--paper-light);
+}
+
+.btn:is([aria-expanded='true'], [aria-pressed='true']) {
+  border-color: var(--ink);
+  background: var(--ochre);
+}
+
+.btn:is(.stop, .danger) {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.btn:is(.stop, .danger):hover:not(:disabled) {
+  background: #dc9c78;
+}
+
+.btn.danger {
+  height: 26px;
+}
+
+.btn.small {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+
+.btn.primary {
+  border-color: var(--ink);
+  background: var(--accent);
+  box-shadow: 1.5px 2.5px 0 rgba(48, 39, 30, 0.75);
+  color: #fbf3df;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #93401f;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: var(--line);
+  border-radius: var(--corner);
+}
+
+.segmented button {
+  padding: 4px 13px;
+  border: 1.2px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.segmented button:hover {
+  color: var(--ink);
+}
+
+.segmented button:disabled {
+  cursor: default;
+}
+
+.segmented button:is([aria-selected='true'], [aria-pressed='true']) {
+  border-color: var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+}
+
+.segmented.wide {
+  display: flex;
+}
+
+.segmented.wide button {
+  flex: 1;
+  padding: 5px 0;
+}
+
+kbd {
+  display: inline-block;
+  padding: 3px 6px;
+  border: var(--rule);
+  border-radius: 4px;
+  background: var(--paper-light);
+  font: 12px/1 var(--hand);
+}

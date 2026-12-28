@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { TRAINS, type TrainType, driveOf } from '.';
+import { CHINESE_DRIVES } from './china/drives';
+import { JAPANESE_DRIVES } from './japan/drives';
+
+describe('what makes the trains go', () => {
+  it('is known of every type, and of none that there is not', () => {
+    expect([...Object.keys(JAPANESE_DRIVES), ...Object.keys(CHINESE_DRIVES)].sort()).toEqual(TRAINS.map(({ id }) => id).sort());
+    for (const type of TRAINS) {
+      const { motors, diesel, steam } = driveOf(type);
+      expect(motors ?? diesel ?? steam, type.id).toBeTruthy();
+    }
+  });
+
+  it('is in vehicles that the train has', () => {
+    const models = (type: TrainType, count: number): string[] => type.units(count).map(({ model }) => model);
+    const known = new Set(TRAINS.flatMap((type) => models(type, type.cars.max)));
+    for (const type of TRAINS) {
+      const { motors, diesel } = driveOf(type);
+      for (const on of [motors?.on, diesel?.on]) {
+        if (!on) continue;
+        expect(models(type, type.cars.usual).some((model) => on.includes(model)), type.id).toBe(true);
+        for (const model of on) expect(known, type.id).toContain(model);
+      }
+    }
+  });
+
+  it('goes through the stages of an inverter one after the other', () => {
+    for (const type of TRAINS) {
+      const control = driveOf(type).motors?.control;
+      if (control?.by !== 'inverter') continue;
+      const ends = control.stages.map(({ upTo }) => upTo);
+      expect(ends, type.id).toEqual([...ends].sort((a, b) => a - b));
+      expect(ends.at(-1), type.id).toBe(Infinity);
+    }
+  });
+});

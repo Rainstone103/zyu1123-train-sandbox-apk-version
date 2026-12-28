@@ -1,0 +1,303 @@
+/* ---- the table in writing: the list of its parts, and what has been found out about it ---- */
+
+.drawer.ledger {
+  width: var(--ledger);
+}
+
+.ledger .shelf-bar {
+  margin-bottom: 7px;
+  padding: 0 3px 8px 5px;
+}
+
+.ledger .shelf-bar strong {
+  color: var(--accent);
+  font-size: 21px;
+  font-weight: 400;
+}
+
+.ledger .shelf-bar .sub {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* a line of the list: a picture, the parts with how many of each are on the table, and how many boxes that takes */
+.order-head,
+.order-part {
+  display: flex;
+  justify-content: space-between;
+}
+
+.order-head {
+  gap: 24px;
+  padding: 0 6px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.order-head span:first-child {
+  flex: 1;
+}
+
+.order-line {
+  display: grid;
+  grid-template-columns: 62px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* the boxes are on the same line as the first of the parts in them */
+.order-line > :not(.part-icon) {
+  align-self: baseline;
+}
+
+.order-line:hover,
+.finding-place:hover {
+  background: var(--ochre-pale);
+}
+
+.order-line[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.order-line .piece-icon {
+  max-width: 62px;
+  height: auto;
+}
+
+/* if there is no room for it beside the name, what the maker calls it is under that */
+.order-part .part-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+}
+
+.order-line .part-model {
+  margin: 0;
+}
+
+.order-given {
+  color: var(--accent);
+}
+
+.order-count {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-boxes {
+  text-align: right;
+  font-size: 15.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-note {
+  margin: 12px 5px 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ink-3);
+  color: var(--ink-3);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+
+.pier-icon {
+  fill: #c9c2b2;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+/* something that has been found, with the number that it has on the table */
+.check-sum {
+  margin: 0 5px 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.finding {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+}
+
+.finding + .finding {
+  margin-top: 2px;
+}
+
+.finding[data-shown] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.finding-place {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 24px 1fr;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 4px 7px 7px;
+  border: 0;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.finding[data-shown] .finding-place {
+  background: transparent;
+}
+
+.finding .btn {
+  flex: none;
+}
+
+.finding-number {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--warn-soft);
+  font-size: 13.5px;
+  line-height: 1;
+  place-items: center;
+}
+
+.finding-number[data-real] {
+  background: var(--ochre);
+}
+
+.finding-title,
+.finding-text {
+  display: block;
+}
+
+.finding-title {
+  font-size: 15.5px;
+}
+
+.finding-text {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  text-wrap: pretty;
+}
+
+.fault-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1.2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+  place-items: center;
+}
+
+/* nothing is wrong: the seal of whoever has looked at it */
+.check-passed {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 8px 12px;
+  font-size: 15px;
+}
+
+.seal {
+  flex: none;
+  padding: 5px 9px 6px 12px;
+  transform: rotate(-7deg);
+  border: 2.4px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 23px;
+  letter-spacing: 0.12em;
+}
+
+/* the same numbers on the table, each on a pin that stands on the spot, or a plain pin on each part of a line */
+.pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  visibility: hidden;
+}
+
+.pin svg {
+  position: absolute;
+  top: -34px;
+  left: -13px;
+  width: 26px;
+  height: 34px;
+  overflow: visible;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pin path {
+  fill: var(--warn-soft);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.pin[data-real] path {
+  fill: var(--ochre);
+}
+
+.pin:is(:hover, [aria-pressed='true']) path {
+  fill: #dc8a60;
+}
+
+.pin[data-real]:is(:hover, [aria-pressed='true']) path {
+  fill: #f0cf7c;
+}
+
+.pin.picked svg {
+  top: -26px;
+  left: -10px;
+  width: 20px;
+  height: 26px;
+  pointer-events: none;
+}
+
+.pin.picked path {
+  fill: #8fb4f2;
+}
+
+.pin span {
+  position: absolute;
+  top: -31px;
+  left: -13px;
+  width: 26px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}

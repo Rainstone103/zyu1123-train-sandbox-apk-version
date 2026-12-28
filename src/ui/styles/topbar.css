@@ -1,0 +1,96 @@
+/* ---- top bar ---- */
+
+.topbar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.topbar > * {
+  pointer-events: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1px 3px 1px 5px;
+}
+
+.brand-name {
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+
+.brand-version {
+  align-self: flex-end;
+  margin: 0 6px 5px -7px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.logo {
+  width: 26px;
+  height: 26px;
+}
+
+.logo .sheet {
+  fill: #faeacc;
+}
+
+.logo .green {
+  fill: #cdcda0;
+}
+
+.logo .ochre {
+  fill: #f0cb87;
+}
+
+.logo .rim {
+  fill: none;
+  stroke: #6b4729;
+  stroke-width: 1.5;
+}
+
+.logo :is(.sleepers, .rails) {
+  stroke: var(--ink);
+}
+
+.logo .sleepers {
+  fill: #cc7a46;
+}
+
+.logo .rails {
+  fill: #c9c0b6;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.divider {
+  width: 1.3px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+/* in the narrowest windows its buttons stand closer together */
+@media (max-width: 1120px) {
+  .actions .btn {
+    padding: 0 7px;
+  }
+
+  .divider {
+    margin: 0 3px;
+  }
+}
