@@ -948,7 +948,7 @@ export function k885(kind: string, livery: Livery): Car {
       // a bulge over the gap to the bogie, and half a ball in front of the bogie itself
       for (const side of [1, -1]) {
         kit.add(white, pill([along(12), 6.83, side * 7.75], [along(15.75), 6.83, side * 8.2], 0.84));
-        kit.add(white, bowl(along(18.5), 2.8, side * 6.8, 1.75, 1.68, 1.3));
+        kit.add(white, bowl(along(18.5), 2.8, side * 6.8, 1.75, 1.68, 1.3)).add(M.dark, tubing([[along(15.6), 5.8, side * 6.2], [along(18), 3.2, side * 6.8]], 0.45));
       }
     },
   });

@@ -460,7 +460,7 @@ function engine(livery: Livery): Car {
       apron(kit, SKIRT, [at(79.6), at(56.4)], [4.4, 3.6], 9.6, 7.15, 2.75);
       for (const d of [74.2, 71, 64]) joint(kit, at(d), 9.6, 7.15, 2.75);
       apron(kit, SKIRT, [at(REAR), at(115.7)], [0, 2.6], 9.6, 7.15, 3.5);
-      for (const d of [43.9, ENGINE - 22.65]) under(kit, at(d), 27);
+      for (const d of [43.9, ENGINE - 22.65]) under(kit, at(d), 27, 7.4);
       for (const s of [-1, 1]) for (const d of [52.1, 46.7]) kit.add(RAIL, bar([at(d), 8.2, s * 9.93], [at(d), 20.1, s * 9.93], 0.18));
     },
   });

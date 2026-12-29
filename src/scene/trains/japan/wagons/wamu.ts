@@ -1,6 +1,6 @@
 import { bar, box, pipe, rod, shade } from '../../../drawing/build';
 import { paint } from '../../../drawing/ink';
-import { type Car, Half, M, gableAt, prism, underneath } from '../../kit';
+import { type Car, Half, M, gableAt, prism, tank, underneath } from '../../kit';
 import { WHITE, notes } from './lettering';
 import { sprung } from './twoAxle';
 
@@ -65,9 +65,9 @@ export function wamu(which: keyof typeof COATS): Car {
   // steps, and the lever of the brake with a white end, which a shunter treads down
   half.plate(paint('#e7dfcb'), 53.4, 53.9, 1.4, low, hz - 0.6, hz - 0.2);
   half.ladder(56.4, 58.6, 1.5, low, hz - 0.3, 2, M.bright);
-  half.add(M.dark, bar([half.x(39.6), 3.3, hz - 0.8], [half.x(50), 3.9, hz - 0.8], 0.45), bar([half.x(39.6), 3.3, hz - 0.8], [half.x(39.6), low, hz - 1.4], 0.5));
+  half.add(M.dark, bar([half.x(39.6), 3.3, hz - 0.8], [half.x(50), 3.9, hz - 0.8], 0.45), bar([half.x(39.6), 3.3, hz - 0.8], [half.x(39.6), 6, hz - 1.4], 0.5));
   half.add(paint('#e7dfcb'), bar([half.x(50), 3.9, hz - 0.8], [half.x(51.9), 4, hz - 0.8], 0.6));
-  for (const u of [12, L - 12]) sprung(half, u, low + 0.2);
+  for (const u of [12, L - 12]) sprung(half, u, 6);
 
   const kit = half.whole();
   const outline: [number, number][] = [[hz, low], [hz, eaves], [0, ridge], [-hz, eaves], [-hz, low]];
@@ -86,7 +86,7 @@ export function wamu(which: keyof typeof COATS): Car {
     const x = (i - 3) * 8.2;
     kit.add(roof, prism([[6.6, eaves + 0.5], [5.4, eaves + 1.35], [0, ridge + 0.65], [-5.4, eaves + 1.35], [-6.6, eaves + 0.5]], x - 2.6, x + 2.6));
   }
-  kit.add(M.dark, box(L - 1, 0.5, 2 * hz - 1.4, 0, 6.2, 0), rod(1.3, 5, 'x', 2, 3.6, 2.6, 14), rod(0.5, 13, 'z', 6.5, 3.4, 0, 10));
+  kit.add(M.dark, box(L - 1, 0.5, 2 * hz - 1.4, 0, 6.2, 0), tank(2, 5, 2.6, 1.3, 3.6, 6), rod(0.5, 13, 'z', 6.5, 3.4, 0, 10), ...[-3.6, 3.6].map((z) => box(0.7, 3, 0.4, 6.5, 4.6, z)));
   underneath(kit, L, 0, 5);
   return kit;
 }

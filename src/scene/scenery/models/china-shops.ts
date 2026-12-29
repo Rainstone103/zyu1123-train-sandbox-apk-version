@@ -2,7 +2,7 @@ import { type Paint, paint } from '../../drawing/ink';
 import { CREAM, GILT, GREY, LACQUER, RED, STONE, TILES, lantern, lattice, sign, sunHeater } from '../kit/china';
 import { P, airCon, awning, bars, chillers, easel, hut, pent, potted, ribbon, washing, waterTank } from '../kit/parts';
 import { FOLK, figure, folk } from '../kit/people';
-import type { Lettering } from '../kit/sheet';
+import type { Lettering } from '../kit/pen';
 import { GROUND, INKS, STOREY, type Shop, front, onRoof, packets, shell, slidingDoors } from '../kit/shell';
 import type { Looks, Site } from '../kit/site';
 
@@ -91,7 +91,7 @@ function dumplings(): Site {
   b.drawn(sign('dumplings', 11, 3, (pen) => pen.ground('#7f9297').text('现包现煮', 5.5, 1.5, 2.3, RED, { type: 'hei', max: 10.4 })), -12.6, 9.8, -1);
   b.block(P.steel, 11, half - 2, 0.6, 4.6, -3.6, 1.4).rod(P.steel, [15, 4.6, -1], [15, 6.8, -1], 2.6, { to: 2.9, sides: 14 });
   steamers(b, 15, 6.8, -1, 2.4, 3);
-  for (const u of [-4, 10]) lantern(b, u, 12, 2.4, 1.8);
+  for (const u of [-4, 10]) lantern(b, u, 12, 2.4, 1.8, 15.1, true);
   table(b, -17, 4, [[-3.4, 0], [3.4, 0]]);
   table(b, -6, 4.4, [[-3.4, 0.2]]);
   figure(b, -20.4, 4, { ...FOLK.father, sits: true }, Math.PI / 2, 3);
@@ -111,7 +111,7 @@ function hotpot(): Site {
   slidingDoors(b, 0, 14, 13.8, -2.2, WOOD, 4);
   pent(b, TILES, -half - 1.4, half + 1.4, 18.6, 5, 3.4, 0.8);
   for (const s of [-1, 1]) b.prism(TILES, s > 0 ? [[half, 14.6], [half + 1.4, 14.6], [half + 2.2, 17.4], [half + 1.1, 16.4]] : [[-half - 1.4, 14.6], [-half, 14.6], [-half - 1.1, 16.4], [-half - 2.2, 17.4]], 4, 5, false);
-  for (const u of [-22, -13.2, -4.6, 4.6, 13.2, 22]) lantern(b, u, 11.4, 4.4, 1.8);
+  for (const u of [-22, -13.2, -4.6, 4.6, 13.2, 22]) lantern(b, u, 11.4, 4.4, 1.8, 14.9);
   b.flag(sign('flag:hotpot', 5.4, 13, (pen) => pen.ground(RED).frame(0.3, 5.1, 0.3, 12.7, 0.3, gold).down('火锅', 2.7, 11.6, 4.4, gold, { type: 'xing', apart: 0.12 })), LACQUER, half - 2.4, 33, 0.8, 1.4);
   // whoever has no table yet is given a stool and melon seeds
   for (const u of [-22, -18.6, -15.2, -11.8]) b.rod(STOOL, [u, 0.6, 2.9], [u, 3, 2.9], 1, { to: 0.8, sides: 8 });
@@ -125,7 +125,7 @@ function breakfast(): Site {
   const { b, half } = shop({ key: 'breakfast', wide: 40, floors: 2, wall: paint('#d9c6a0'), name: '老李早点', small: '包子 豆浆 油条 馄饨', ground: '#f0c23c', ink: '#b3321f', type: 'hei', deep: 8, inside: paint('#c9bb9c'), caged: true, roof: (up) => {
     waterTank(up, -11, 0, 8, true);
     for (const w of [-8, -2]) {
-      washing(up, -2, 15, 9, w, w + 9);
+      washing(up, -2, 15, 9, w, w + 9, null);
       for (const u of [-2, 15]) up.rod(P.steel, [u, 0, w], [u, 9.2, w], 0.25, { sides: 4 });
     }
   } });
@@ -155,7 +155,7 @@ function tea(): Site {
   pent(b, paint('#5f7a6a', 'pantiles'), -half - 1, half + 1, 17.8, 4.4, 2.8, 0.7);
   // the cloth that says from afar what is poured here
   b.rod(WOOD, [half - 3, 34, 0], [half - 3, 34, 6.6], 0.35, { sides: 6 });
-  b.flag(sign('flag:tea', 5, 7, (pen) => pen.ground('#e9ddbd').frame(0.25, 4.75, 0.25, 6.75, 0.3, '#5f7a4a').disc(2.5, 3.5, 2, '#5f7a4a').text('茶', 2.5, 3.5, 2.9, '#f1e8d2', { type: 'xing' })), paint('#e9ddbd'), half - 3, 26.8, 1.4, 0.3);
+  b.flag(sign('flag:tea', 5, 7, (pen) => pen.ground('#e9ddbd').frame(0.25, 4.75, 0.25, 6.75, 0.3, '#5f7a4a').disc(2.5, 3.5, 2, '#5f7a4a').text('茶', 2.5, 3.5, 2.9, '#f1e8d2', { type: 'xing' })), paint('#e9ddbd'), half - 3, 26.8, 1.4, 0.3, true);
   // a table outside, and somebody with a cup who has been there since breakfast
   b.rod(STONE, [-14, 0.6, 4], [-14, 5, 4], 1.1, { sides: 9 }).rod(STONE, [-14, 5, 4], [-14, 5.8, 4], 3, { sides: 14 }).ball(paint('#8a4a32'), -14.6, 6.6, 4, 0.9, 0.8, 0.9);
   for (const u of [-18.6, -9.6]) b.rod(STONE, [u, 0.6, 4], [u, 3.4, 4], 1.2, { to: 1.3, sides: 9 });
@@ -196,11 +196,12 @@ function grocer(): Site {
     waterTank(up, 17, 0, 8, true);
     sunHeater(up, 4, 0, 6);
     sunHeater(up, -7, 0, 6);
-    washing(up, -21, -13, 9, -6, 3);
+    washing(up, -21, -13, 9, -6, 3, null);
     for (const u of [-21, -13]) up.rod(P.steel, [u, 0, -6], [u, 9.2, -6], 0.25, { sides: 4 });
   } });
   b.drawn(packets('groceries', 30, 12, 5, ['#c5372a', '#e9c33c', '#3f8a4e', '#2f6fb0', '#d9692b', '#8a5a8a']), -4, 0.8, -8.7);
   // strips in the door against the flies
+  b.block(P.steel, 8.8, 19.4, 14.6, 15.2, -1.4, -0.8, false);
   for (let i = 0; i < 7; i++) b.rect(paint('#c9d6d2', 'bare', 0.6), 9 + i * 1.5, 10.2 + i * 1.5, 1.4, 14.6, -1.2 + (i % 2) * 0.2);
   // crates of bottles, a chest of ices, melons, and something that rocks for a coin
   const CRATES = ['#3f8a4e', '#c5402f', '#e9c33c', '#4a7fa0'];
@@ -214,6 +215,7 @@ function grocer(): Site {
   for (const [u, w] of [[21, 1.6], [23.6, 2.6], [21.6, 4]]) b.ball(paint('#5f7f45', 'ribs'), u, 2, w, 1.5, 1.35, 1.35, { round: 10, rows: 6 });
   b.at(13.6, 0.6, 4.2, () => {
     const grey = paint('#9fb0b8');
+    b.rod(P.steel, [0, 1.6, 0], [0, 2.8, 0], 0.5, { sides: 6 });
     b.block(paint('#d9a13a'), -2.6, 2.6, 0, 1.6, -1.6, 1.6, false).ball(grey, 0, 4, 0, 2.3, 1.7, 1.5, { round: 10, rows: 6 }).ball(grey, 2.4, 5.2, 0, 1.3, 1.2, 1.1, { round: 9, rows: 5 }).rod(grey, [3.4, 5, 0], [4.4, 3.2, 0], 0.4, { to: 0.25, sides: 6 });
     for (const s of [-1, 1]) b.ball(paint('#c98f8a'), 2, 5.4, s * 1.2, 0.7, 0.9, 0.2).block(paint(RED), -0.8, 0.8, 5.5, 5.9, s * 0.6 - 0.4, s * 0.6 + 0.4, false);
   });
@@ -247,7 +249,8 @@ function stationer(): Site {
       }
     }, a > Math.PI / 2 && a < 4.7 ? 0 : a);
   }
-  for (const [u, v, coat] of [[18.4, 11, '#e07a2c'], [20, 9.4, '#efe9da'], [18, 8.6, '#4a7fa0']] as const) b.ball(paint(coat), u, v, 1.6, 1.15, 1.15, 1.15, { round: 9, rows: 6 });
+  for (const [u, v, coat] of [[18.4, 11, '#e07a2c'], [20, 9.4, '#efe9da'], [18, 8.6, '#4a7fa0']] as const) b.ball(paint(coat), u, v, 1.1, 1.15, 1.15, 1.15, { round: 9, rows: 6 });
+  b.rod(P.white, [18.4, 12, 1.1], [18.4, 15.7, 1.1], 0.1, { sides: 3 });
   figure(b, 6.4, 5, folk('child'), 2.7, 0.6);
   figure(b, 10.4, 4.6, folk('pupil'), 3, 0.6);
   return b;
@@ -276,12 +279,12 @@ function photographer(): Site {
   const pictures = [portrait('wedding', '#8fa7b0', [[1.6, 1, '#3b3f48'], [3.4, 0.95, '#f3ecdc']]), portrait('family', '#c98f7a', [[1.3, 0.9, '#5f7a8c'], [3.7, 0.9, '#c96a6a'], [2.5, 0.66, '#e9c33c']]), portrait('child', '#d9b05a', [[2.5, 1.15, '#c5402f']]), portrait('student', '#b8432f', [[2.5, 1.2, '#efe9da']])];
   for (const s of [-1, 1]) {
     // the windows in which everybody looks for somebody they know
-    b.block(P.bronze, s * 13.4 - 6.4, s * 13.4 + 6.4, 0.6, 3.6, -4, 0).rect(paint('#a8584a', 'ribs'), s * 13.4 - 6.2, s * 13.4 + 6.2, 3.6, 15.2, -1.4).rect(P.bronze, s * 13.4 - 6.4, s * 13.4 - 5.9, 3.6, 15.2, -0.2).rect(P.bronze, s * 13.4 + 5.9, s * 13.4 + 6.4, 3.6, 15.2, -0.2);
+    b.block(P.bronze, s * 13.4 - 6.4, s * 13.4 + 6.4, 0.6, 3.6, -4, -0.06).rect(paint('#a8584a', 'ribs'), s * 13.4 - 6.2, s * 13.4 + 6.2, 3.6, 15.2, -1.4).rect(P.bronze, s * 13.4 - 6.4, s * 13.4 - 5.9, 3.6, 15.2, -0.2).rect(P.bronze, s * 13.4 + 5.9, s * 13.4 + 6.4, 3.6, 15.2, -0.2);
     pictures.slice(s > 0 ? 2 : 0, s > 0 ? 4 : 2).forEach((picture, i) => b.board(picture, GILT, s * 13.4 - 2.9 + i * 5.8, 5.6, -1.2, 0.3));
   }
   // a camera of the old sort, as large as a man, stands out from the wall
   b.block(P.steel, half - 3.2, half - 2.8, 31, 31.6, 0, 2).block(P.steel, half - 3.2, half - 2.8, 37, 37.6, 0, 2);
-  b.flag(sign('flag:camera', 6.4, 7.6, (pen) => pen.ground('#f0e6cf').round(0.8, 5.6, 1.6, 5.2, 0.5, '#4a4038').fill(1.4, 2.8, 5.2, 6, '#4a4038').disc(3.2, 3.4, 1.35, '#b5aa94').disc(3.2, 3.4, 0.95, navy).disc(2.9, 3.7, 0.3, '#dfe6e6').text('照相', 3.2, 0.9, 1.1, '#7a2f35', { type: 'song', apart: 0.2 })), P.bronze, half - 3, 30.4, 1, 1);
+  b.flag(sign('flag:camera', 6.4, 7.6, (pen) => pen.ground('#f0e6cf').round(0.8, 5.6, 1.6, 5.2, 0.5, '#4a4038').fill(1.4, 2.8, 5.2, 6, '#4a4038').disc(3.2, 3.4, 1.35, '#b5aa94').disc(3.2, 3.4, 0.95, navy).disc(2.9, 3.7, 0.3, '#dfe6e6').text('照相', 3.2, 0.9, 1.1, '#7a2f35', { type: 'song', apart: 0.2 })), P.bronze, half - 3, 30.4, 1, 1, true);
   b.rect(CREAM, -4.6, 4.6, 0.62, 0.7, 5);
   figure(b, 1.6, 5, FOLK.mother, 2.6, 0.6);
   figure(b, -1.8, 5.4, FOLK.girl, 2.4, 0.6);

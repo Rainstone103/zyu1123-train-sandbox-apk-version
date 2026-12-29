@@ -403,8 +403,9 @@ function truck(kit: Assembly, way: 1 | -1): void {
     plate([[-1.95, 3.8], [-4.4, 3.8], [-4.1, 2.1], [-2.35, 2.1]], 0.55, s * 8.1, FITTINGS);
     // an air filter, the lid on the brake gear, the maker's plate, and the nozzle that greases the flanges
     kit.add(FITTINGS, rod(0.47, 1.3, 'y', way * 10.7, 4.75, s * 7.8, 14), rod(0.52, 0.2, 'z', way * 4.9, 5.6, s * 6.95, 16)).add(M.dark, rod(0.18, 0.5, 'y', way * 10.7, 3.9, s * 7.8, 8));
-    kit.add(paint('#dcd9cc'), box(1.6, 0.8, 0.06, way * 7, 5.4, s * 6.88)).add(M.dark, rod(0.24, 2.4, 'y', way * -8.2, 2.1, s * 6, 10), rod(0.34, 0.8, 'y', way * -8.2, 1, s * 6, 10));
-    // sand boxes at both ends
+    kit.add(paint('#dcd9cc'), box(1.6, 0.8, 0.06, way * 7, 5.4, s * 6.88)).add(M.dark, rod(0.24, 3, 'y', way * -8.2, 2.4, s * 6, 10), rod(0.34, 0.8, 'y', way * -8.2, 1, s * 6, 10));
+    // sand boxes at both ends, the hinder one on an arm of the beam
+    kit.add(M.bogie, box(3.8, 1.2, 0.7, way * -18.9, 6.5, s * 6.5));
     for (const [x, wide] of [[19.45, 3.35], [-21.15, 3.4]]) {
       kit.add(FITTINGS, box(wide, 2.4, 1.8, way * x, 4.35, s * 7.5), box(wide + 0.15, 0.16, 1.9, way * x, 5.65, s * 7.5));
       kit.add(M.dark, box(0.4, 1.4, 1.2, way * (x - Math.sign(x) * 0.4), 6.4, s * 6.9), bar([way * x, 3.2, s * 6.6], [way * (x - Math.sign(x) * 2.2), 0.6, s * 5], 0.3));

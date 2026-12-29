@@ -37,9 +37,6 @@ const LOST = 0.16;
 /** How loud a wheel is that knocks at full speed beside the listener: well above the noise of the rolling, as it is beside a real train. */
 const KNOCK = 2.1;
 
-/** Milliseconds after which the page has come up. It stands still for a moment while the loudspeakers are opened, which nobody sees then. */
-const SETTLED = 600;
-
 /** Everything that sounds as long as the audio is on. */
 class Sounding {
   readonly mixer: Mixer;
@@ -85,7 +82,7 @@ class Sounding {
     const strikes: Strike[] = [];
     for (const train of trains) {
       const seen = moment.trains.get(train.id);
-      if (!seen) continue;
+      if (seen?.spec !== train.spec) continue;
       let voice = voices.get(train.id);
       if (!voice) voices.set(train.id, (voice = new TrainVoice(mixer, train.spec, seen, clock)));
       strikes.push(...voice.step(train, seen, moment, step, now));
@@ -148,6 +145,14 @@ function clicked({ target }: MouseEvent): void {
   });
 }
 
+let ctx: AudioContext | null = null;
+const loudspeakers = (): AudioContext => (ctx ??= new AudioContext({ latencyHint: 'interactive', sampleRate: RATE }));
+
+/** Open the loudspeakers, if they are going to be used. The page stands still for a moment while that is done. */
+export function openSound(): void {
+  if (useSettings.getState().on) loudspeakers();
+}
+
 /**
  * Begin to listen for what happens. The sound comes on by itself when all of
  * it has been made, unless it is turned off. An ordinary browser, in which the
@@ -155,21 +160,16 @@ function clicked({ target }: MouseEvent): void {
  */
 export function startSound(): void {
   const shelf = new Shelf();
-  let ctx: AudioContext | null = null;
-  const open = (): AudioContext => (ctx ??= new AudioContext({ latencyHint: 'interactive', sampleRate: RATE }));
   const wake = (): void => {
     if (!useSettings.getState().on || document.hidden) return;
     if (!sounding) {
       void shelf.fill();
-      sounding = new Sounding(open(), shelf);
+      sounding = new Sounding(loudspeakers(), shelf);
       sounding.setVolume();
     }
     if (sounding.ctx.state !== 'running') void sounding.ctx.resume();
   };
-  if (useSettings.getState().on) {
-    window.setTimeout(open, SETTLED);
-    void shelf.fill().then(wake);
-  }
+  if (useSettings.getState().on) void shelf.fill().then(wake);
   for (const touch of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(touch, wake, true);
 
   document.addEventListener('visibilitychange', () => {

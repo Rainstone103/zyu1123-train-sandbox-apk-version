@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { frameUp } from '../camera/framing';
-import { InkRenderer } from '../drawing/ink';
+import { InkRenderer } from '../drawing/draughtsman';
 import { PAINT } from '../drawing/look';
+import { sun } from '../drawing/sun';
 import { sheetPlane } from '../ground';
 import { type Shot, album } from './album';
 
 /** Where the pictures in the album are taken: a sheet of paper, a light, and a camera. */
 
 const LENS = 18;
+/** Pixels of a picture to each CSS pixel of it, along a side. */
+const FINENESS = 2;
 /** What a picture leaves free along its left, upper, right and lower edge. */
 const EDGE = [6, 5, 4, 7] as const;
 
@@ -15,6 +18,7 @@ export class Studio {
   private readonly scene = new THREE.Scene();
   private readonly light = lamp();
   private readonly ink = new InkRenderer();
+  private readonly plate = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   private readonly camera = new THREE.PerspectiveCamera(LENS, 1, 40, 60000);
   private job: Generator<void> | null = null;
 
@@ -37,6 +41,7 @@ export class Studio {
   dispose(): void {
     album.onRing(null);
     this.ink.dispose();
+    this.plate.dispose();
   }
 
   private *take(gl: THREE.WebGLRenderer, name: string, { size, sit }: Shot): Generator<void> {
@@ -54,30 +59,33 @@ export class Studio {
     this.light.target.position.set(at.x, 0, at.z);
     this.scene.add(model);
 
-    // On to a corner of the canvas, and off again before the table is drawn over it.
-    this.ink.render(gl, this.scene, this.camera, distance, size);
+    this.plate.setSize(width * FINENESS, height * FINENESS);
+    this.ink.render(gl, this.scene, this.camera, distance, { width, height }, FINENESS, this.plate);
     this.scene.remove(model);
     clear();
-
-    const picture = document.createElement('canvas');
-    const ratio = gl.getPixelRatio();
-    picture.width = Math.round(width * ratio);
-    picture.height = Math.round(height * ratio);
-    const source = gl.domElement;
-    picture
-      .getContext('2d')
-      ?.drawImage(source, 0, source.height - picture.height, picture.width, picture.height, 0, 0, picture.width, picture.height);
-    picture.toBlob((blob) => blob && album.add(name, URL.createObjectURL(blob)));
+    develop(gl, this.plate, (picture) => album.add(name, URL.createObjectURL(picture)));
   }
 }
 
-/** A light like the table's: with another kind, every shader would have to be compiled again. */
+/** Makes a picture out of what has been drawn on a plate. Nobody waits for it: the plate can be used again right away. */
+async function develop(gl: THREE.WebGLRenderer, plate: THREE.WebGLRenderTarget, done: (picture: Blob) => void): Promise<void> {
+  const { width, height } = plate;
+  const pixels = new Uint8Array(width * height * 4);
+  await gl.readRenderTargetPixelsAsync(plate, 0, 0, width, height, pixels);
+  // the graphics card counts its rows from the bottom
+  const image = new ImageData(width, height);
+  for (let y = 0; y < height; y++) image.data.set(pixels.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d')?.putImageData(image, 0, 0);
+  canvas.toBlob((blob) => blob && done(blob));
+}
+
 function lamp(): THREE.DirectionalLight {
-  const light = new THREE.DirectionalLight('#ffffff', Math.PI);
-  light.castShadow = true;
+  const light = sun();
   light.shadow.mapSize.set(2048, 2048);
   light.shadow.normalBias = 0.8;
-  light.shadow.radius = 2;
   Object.assign(light.shadow.camera, { left: -420, right: 420, top: 300, bottom: -300, near: 200, far: 6000 });
   return light;
 }

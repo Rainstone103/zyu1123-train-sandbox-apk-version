@@ -536,7 +536,7 @@ function roofGear(kit: Car, p: Look): void {
   kit.add(M.steel, ...pipe(0.13, [X(132.5), deckAt(7.9), -7.9], ...rail, [X(132.5), deckAt(7.9), 7.9]), ...[1, 3, 5, 7, 9, 11].map((i) => box(0.12, 0.55, 0.12, rail[i][0], rail[i][1] - 0.27, rail[i][2])));
 }
 
-const TANK: Omit<Tank, 'coat'> = { long: 22.8, foot: 1.9, low: 3.3, high: 7.5, top: 7.85, doors: [[0.005, 0.145], [0.152, 0.297], [0.305, 0.45], [0.695, 0.84], [0.845, 0.99]], gauge: [0.633, 1.85], hole: [0.523, 1.94], lid: '#80756a', dial: true, words: false };
+const TANK: Omit<Tank, 'coat'> = { long: 22.8, foot: 1.9, low: 3.3, high: 7.5, top: 7.78, doors: [[0.005, 0.145], [0.152, 0.297], [0.305, 0.45], [0.695, 0.84], [0.845, 0.99]], gauge: [0.633, 1.85], hole: [0.523, 1.94], lid: '#80756a', dial: true, words: false };
 
 /** Between the trucks: the tank, and behind it two tanks for air across the engine; steps below the doors, and the feet by which it is lifted. */
 function underfloor(kit: Car, p: Look): void {
@@ -567,7 +567,7 @@ function rear(kit: Car, p: Look): void {
   kit.add(M.black, box(3.45, 19.5, 8, -HALF - 1.72, 15.6, 0), box(3.4, 1.2, 1.1, -HALF - 1.7, 5, 0));
   for (const i of [0, 1, 2, 3]) kit.add(M.grille, box(0.35, 20.1, 8.6, -HALF - 0.4 - i * 0.9, 15.6, 0));
   kit.add(paint(p.blue), ...pipe(0.2, [-HALF, 22.6, 7.65], [-HALF - 0.6, 22.3, 7.65], [-HALF - 0.6, 16.8, 7.65], [-HALF, 16.5, 7.65]));
-  for (const y of [15.35, 13.1, 10.55, 8.4]) kit.add(M.steel, bar([-HALF - 0.5, y, 6.6], [-HALF - 0.5, y, 8], 0.13));
+  for (const y of [15.35, 13.1, 10.55, 8.4]) kit.add(M.steel, ...pipe(0.13, [-HALF, y, 6.6], [-HALF - 0.5, y, 6.6], [-HALF - 0.5, y, 8], [-HALF, y, 8]));
   kit.add(paint('#b9bdbd'), box(0.7, 1.5, 0.9, -HALF - 0.35, 12.3, -8.4), rod(0.46, 0.4, 'x', -HALF - 0.2, 5.98, -8.67, 16));
 }
 

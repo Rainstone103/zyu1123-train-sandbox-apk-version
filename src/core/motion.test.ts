@@ -12,6 +12,7 @@ const inCurve = (turn: number): CarPose => ({
   body: pose(0, 0, 0),
   climb: 0,
   bogies: [pose(45, 0, turn / 2), pose(-45, 0, -turn / 2)],
+  slopes: [0, 0],
 });
 const TIGHT_LEFT = 90 / 280;
 

@@ -6,7 +6,8 @@ import { container as longBox } from '../../trains/china/wagons/containers';
 import { BOX, container } from '../../trains/japan/wagons/containers';
 import { here } from '../kit/country';
 import { P, airCon, bars, bush, gable, hip, parapet, sash } from '../kit/parts';
-import { type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { drawing } from '../kit/sheet';
 import { INKS } from '../kit/shell';
 import { type Kinds, Site, type Spot, each } from '../kit/site';
 import { NAME } from './station';
@@ -160,7 +161,7 @@ function signalBox(): Site {
   b.facing(-Math.PI / 2, -X, 0, 0);
   const steps = 11;
   for (let i = 0; i < steps; i++) b.block(GIRDER, -9.6 + i * 1.5, -8 + i * 1.5, ((i + 1) * (FLOOR + 0.6)) / steps - 0.5, ((i + 1) * (FLOOR + 0.6)) / steps, 0.4, 4.4, false);
-  b.block(GIRDER, 6.4, 10.8, FLOOR + 0.6, FLOOR + 1.4, 0, 4.6, false).rect(paint('#6b7f6d'), 6.9, 10.3, FLOOR + 1.4, FLOOR + 13.4, 0.5);
+  b.block(GIRDER, 6.4, 10.8, FLOOR + 0.6, FLOOR + 1.4, 0.5, 4.6, false).rect(paint('#6b7f6d'), 6.9, 10.3, FLOOR + 1.4, FLOOR + 13.4, 0.5);
   b.prism(GIRDER, [[-10, 0.6], [-9, 0.6], [6.8, FLOOR + 0.6], [5.8, FLOOR + 0.6]], 4.2, 4.6, false).rod(GIRDER, [-9.4, 7.6, 4.4], [6.4, FLOOR + 7.4, 4.4], 0.25, { sides: 5 }).rod(GIRDER, [6.4, FLOOR + 7.4, 4.4], [10.8, FLOOR + 7.4, 4.4], 0.25, { sides: 5 });
   for (const [u, v] of [[-9.4, 0.6], [-1.6, 13], [6.4, FLOOR + 1], [10.7, FLOOR + 1]]) b.rod(GIRDER, [u, v, 4.4], [u, v + 6.8, 4.4], 0.25, { sides: 5 });
   b.rod(GIRDER, [10.4, 0.6, 4.2], [10.4, FLOOR + 0.6, 4.2], 0.5, { sides: 6 });
@@ -215,6 +216,7 @@ function engineShed(): Site {
   for (const z of [-60, 0, 60]) {
     b.at(z, 0, 0, () => {
       b.block(trim, -13, 13, EAVE + 11.4, EAVE + 14, -4, 4).block(paint('#746455', 'boards'), -13, 13, EAVE + 14, EAVE + 15.6, -3.4, 3.4, false);
+      for (const u of [-12.4, -4.2, 4.2, 12.4]) for (const w of [-3, 3]) b.block(trim, u - 0.3, u + 0.3, EAVE + 15.6, EAVE + 16.3, w - 0.3, w + 0.3, false);
       for (const s of [-1, 1]) b.facet(roof, s > 0 ? [[-14, EAVE + 15.4, 6], [14, EAVE + 15.4, 6], [14, EAVE + 17.4, 0], [-14, EAVE + 17.4, 0]] : [[14, EAVE + 15.4, -6], [-14, EAVE + 15.4, -6], [-14, EAVE + 17.4, 0], [14, EAVE + 17.4, 0]]);
     });
   }
@@ -259,12 +261,12 @@ function coalStage(): Site {
   // the chute hangs out over the track side
   b.facing(Math.PI, 0, 0, -11);
   b.prism(RUST, [[-3.6, 33], [3.6, 33], [3, 35], [-3, 35]], -1, 0.4);
-  b.at(0, 34, 0, () => b.at(0, 0, 0, () => b.block(RUST, -3, 3, -11, 0, 0, 0.6).block(RUST, -3.4, -2.8, -11, 0, 0, 2.4, false).block(RUST, 2.8, 3.4, -11, 0, 0, 2.4, false), 0, -0.62));
-  b.rod(P.iron, [-3, 44, 0.4], [-3, 27, 5.4], 0.18, { sides: 3 }).rod(P.iron, [3, 44, 0.4], [3, 27, 5.4], 0.18, { sides: 3 });
+  b.at(0, 34, 0, () => b.block(RUST, -3, 3, -11, 0, 0, 0.6).block(RUST, -3.4, -2.8, -11, 0, 0, 2.4, false).block(RUST, 2.8, 3.4, -11, 0, 0, 2.4, false), 0, 0.62);
+  b.rod(P.iron, [-3, 44, 0], [-3, 27, 5.4], 0.18, { sides: 3 }).rod(P.iron, [3, 44, 0], [3, 27, 5.4], 0.18, { sides: 3 });
   // a hoist brings it up from the heap
   b.facing(0);
   b.ball(coal, 23, 0.4, 6, 7, 6, 9, { round: 11, casts: true, rough: 0.12 }).ball(coal, 23.4, 0.2, -6, 6, 4, 7, { round: 9, casts: true, rough: 0.14 });
-  for (const z of [-2, 2]) b.rod(P.iron, [27, 1, z], [17.6, 49, z], 0.5, { sides: 5 });
+  for (const z of [-2, 2]) b.rod(P.iron, [27.1, 0.5, z], [17.6, 49, z], 0.5, { sides: 5 });
   b.block(RUST, 21.2, 24.6, 18, 22, -2.6, 2.6, false);
   // steps for whoever trims it
   for (let i = 0; i < 12; i++) b.block(timber, -26.6 + i * 0.7, -25 + i * 0.7, i * 2.8 + 0.5, i * 2.8 + 1, -3, 3, false);
@@ -309,7 +311,7 @@ function goodsShed(): Site {
   for (const u of [-66, -40, -14, 14, 40, 66]) {
     b.block(trim, u - 0.8, u + 0.8, 0, 24.8, 9.4, 11).rod(trim, [u, 18, 10.2], [Math.min(u + 5, 67), 23.8, 10.2], 0.5, { sides: 4 }).rod(trim, [u, 18, 10.2], [Math.max(u - 5, -67), 23.8, 10.2], 0.5, { sides: 4 });
   }
-  b.board(drawing('sign:goods', 20, 3.6, (pen) => pen.ground('#f1ead6').frame(0.12, 19.88, 0.12, 3.48, 0.14, '#38332e').text(here(`${NAME}貨物取扱所`, '货运营业厅'), 10, 1.8, 2, '#38332e', { type: 'plain', max: 18.4 })), trim, -23, 19.4, 0.3, 0.5);
+  b.board(drawing('sign:goods', 20, 3.6, (pen) => pen.ground('#f1ead6').frame(0.12, 19.88, 0.12, 3.48, 0.14, '#38332e').text(here(`${NAME}貨物取扱所`, '货运营业厅'), 10, 1.8, 2, '#38332e', { type: 'plain', max: 18.4 })), trim, -23, 19.4, 0, 0.8);
   // what waits: crates, sacks, barrels and a barrow
   for (const [u, w, s, v] of [[-60, 4, 5, 0], [-54.6, 4.4, 4.4, 0], [-58, 4, 4, 5], [28, 4, 5.4, 0], [33.6, 4.6, 4.4, 0]]) b.block(P.crate, u - s / 2, u + s / 2, v, v + s, w - s / 2, w + s / 2);
   for (const [u, v] of [[-31, 0], [-27, 0], [-23, 0], [-29, 2.6], [-25, 2.6], [-27, 5.2]]) b.ball(sack, u, v + 1.4, 4, 2.3, 1.5, 3, { round: 8, rows: 4 });
@@ -371,6 +373,7 @@ function substation(): Site {
   for (let i = 0; i < 8; i++) for (const z of [-15.4, -12.6]) b.rod(GIRDER, [-38 + i * 5, i % 2 ? high : low, z], [-33 + i * 5, i % 2 ? low : high, z], 0.25, { sides: 3, open: true });
   for (const x of [-29, -18, -7]) {
     b.at(x, low, -14, () => {
+      b.block(GIRDER, -0.4, 0.4, -0.35, 0.35, -1.6, 1.6, false).rod(P.dark, [0, 0, 0], [0, -6, 0], 0.25, { sides: 4 });
       for (let i = 0; i < 4; i++) b.rod(P.white, [0, -1.4 - i * 1.3, 0], [0, -2.2 - i * 1.3, 0], 1, { to: 0.5, sides: 7 });
     });
     b.rod(P.dark, [x, low - 6, -14], [x < -20 ? -32 : -12, 19.4, 10], 0.14, { sides: 3, open: true });
@@ -428,12 +431,13 @@ function gantry(): Site {
   // the trolley with the driver under it, and a box on its ropes
   const at = 22;
   b.block(paint('#c9c2b0'), at - 11, at + 11, BEAM + 10, BEAM + 17, -9, 9).block(dark, at - 12, at + 12, BEAM + 9, BEAM + 10, -13, 13).block(paint('#8d9a8e', 'ribs'), at - 11.6, at + 11.6, BEAM + 17, BEAM + 18.2, -9.6, 9.6, false);
-  b.block(P.ivory, at + 13, at + 20, BEAM - 8, BEAM + 1, -5, 3).block(P.glass, at + 13.6, at + 19.4, BEAM - 6.6, BEAM - 1, -5.2, 3.2, false);
+  b.block(P.ivory, at + 13, at + 20, BEAM - 8, BEAM + 1, -5, 3).block(P.glass, at + 13.6, at + 19.4, BEAM - 6.6, BEAM - 1, -5.2, 3.2, false).block(dark, at + 12, at + 21, BEAM + 9, BEAM + 10, -5, 3, false);
+  for (const x of [13.4, 19.6]) for (const z of [-4.6, 2.6]) b.block(dark, at + x - 0.4, at + x + 0.4, BEAM + 1, BEAM + 9, z - 0.4, z + 0.4, false);
   const lift = 24;
-  for (const x of [-7, 7]) for (const z of [-5, 5]) b.rod(P.dark, [at + x, BEAM + 9, z], [at + x, lift + 20, z], 0.2, { sides: 3, open: true });
+  for (const x of [-7, 7]) for (const z of [-5, 5]) b.rod(P.dark, [at + x, BEAM + 9, z], [at + x, lift + 20, z], 0.2, { sides: 3, open: true }).block(dark, at + x - 0.6, at + x + 0.6, lift + 17.4, lift + 18.6, z - 0.6, z + 0.6, false);
   b.block(paint('#c4483a'), at - 9, at + 9, lift + 18.6, lift + 20.4, -6, 6, false);
   b.block(paint('#7fa3bb', 'ribs'), at - 8, at + 8, lift, lift + 17.4, -12.4, 12.4);
-  for (const z of [-12.5, 12.5]) b.block(P.steel, at - 8, at + 8, lift, lift + 17.4, z - 0.12, z + 0.12, false);
+  for (const z of [-12.5, 12.5]) b.block(P.steel, at - 7.9, at + 7.9, lift + 0.1, lift + 17.3, z - 0.12, z + 0.12, false);
   return b;
 }
 
@@ -450,7 +454,7 @@ function trackHut(): Site {
   // shovels lean on the wall, sleepers and a rail lie ready, and a trolley stands on its end
   b.facing(0);
   for (const [x, lean] of [[6.6, 0], [8, 0.4]]) b.rod(P.timber, [x, 0.6, -2 + lean], [5.8, 11, 0.4 + lean], 0.22, { sides: 4 });
-  for (let i = 0; i < 6; i++) b.block(paint('#6d543f'), 6.4 + (i % 2) * 0.2, 13 + (i % 2) * 0.2, 0.5 + Math.floor(i / 3) * 1.5, 1.8 + Math.floor(i / 3) * 1.5, 2 + (i % 3) * 2.3, 3.8 + (i % 3) * 2.3, false);
+  for (let i = 0; i < 6; i++) b.block(paint('#6d543f'), 6.4 + (i % 2) * 0.2, 13 + (i % 2) * 0.2, 0.5 + Math.floor(i / 3) * 1.3, 1.8 + Math.floor(i / 3) * 1.3, 2 + (i % 3) * 2.3, 3.8 + (i % 3) * 2.3, false);
   for (const z of [-9.4, -8]) b.block(RUST, -12.6, 12.6, 0.5, 1.5, z - 0.3, z + 0.3, false);
   b.block(paint('#d9a02f'), 6.8, 12.4, 1.6, 2.4, -6.4, -1.6, false);
   for (const x of [7.8, 11.4]) for (const z of [-6.2, -1.8]) b.rod(P.dark, [x, 1.2, z - 0.3], [x, 1.2, z + 0.3], 0.9, { sides: 8 });

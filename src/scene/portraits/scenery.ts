@@ -38,6 +38,7 @@ function viewOf({ sort, height, footprint }: SceneryDef): THREE.Vector3 {
 function* sit(kind: string, look: string): Generator<void, Sitting> {
   const def = getSceneryDef(kind);
   const { model, fit } = wholeLook({ kind, variant: variantsOf(kind).get(look) ?? 0, pose: STANDS });
+  const { geometry } = model; // this is where it is made
   yield;
   const crowd = new Crowd();
   crowd.show([{ id: kind, model, fit, pose: STANDS }]);
@@ -47,7 +48,6 @@ function* sit(kind: string, look: string): Generator<void, Sitting> {
     placeAt(track, compose(STANDS, at));
     group.add(track);
   }
-  const { geometry } = model;
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const box = geometry.boundingBox!.clone();
   if (fit) box.applyMatrix4(fit);

@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { serializeFile, serializeSave } from '../core/save';
 import { sim } from './fleet';
 import { useStore } from './store';
-import { type Kept, freshName, readKept } from './store/kept';
+import { type Kept, freshName } from './store/kept';
 import { ORIGIN_KEY, STORAGE_KEY, opening, saveOf, writeOrigin } from './store/saved';
+import { readShelf } from './store/shelf';
 
 const s = () => useStore.getState();
 const said = () => s().toast?.text ?? '';
 const names = (spare = false) => s().kept.filter((k) => !!k.spare === spare).map((k) => k.name);
 /** The layouts as they would be found the next time. */
-const onShelf = () => readKept().kept;
+const onShelf = () => readShelf().kept;
 
 /** What a browser gives a page to keep things in, as large as it is said to be. */
 class Shelf {
@@ -157,7 +158,7 @@ describe('putting the table away', () => {
       expect(toast?.text).toContain(about);
       // it is out of the way of the next table, and counted with the layouts though it cannot be shown
       expect(shelf.getItem(STORAGE_KEY)).toBeNull();
-      expect(readKept()).toEqual({ kept: [], sealed: 1 });
+      expect(readShelf()).toEqual({ kept: [], sealed: 1 });
       expect(opening().toast).toBeNull();
       const [text] = shelf.items.values();
       if (about === '损坏了') expect(text).toBe(left);

@@ -23,6 +23,35 @@
   font-size: 15px;
 }
 
+/* where the files are */
+.shelf-place {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 0 6px;
+  padding-left: 5px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.shelf-place p {
+  overflow: hidden;
+  margin-right: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-place .btn {
+  flex: none;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 13.5px;
+}
+
+.shelf-place[data-shut] p {
+  color: var(--warn);
+}
+
 .nothing-kept {
   max-width: 540px;
   margin: 26px auto 20px;

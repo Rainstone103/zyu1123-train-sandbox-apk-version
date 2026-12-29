@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { type Assembly, type Model, once } from '../../drawing/build';
+import { type Assembly, type Model, once, rod } from '../../drawing/build';
 import { paint } from '../../drawing/ink';
 import { type CarShape, motorCar } from '../../scenery/kit/vehicles';
 import { Site } from '../../scenery/kit/site';
-import { loft } from '../kit';
+import { M, loft } from '../kit';
 
 /** New cars on their way from the works to the dealers. */
 
@@ -24,7 +24,7 @@ export const bareCar = (kit: Assembly, x: number, y: number, colour: string, sha
 /** Its height under a cover at distances from its middle. */
 const COVER = [[-14.4, 1.4], [-14.2, 3.4], [-13.2, 4.7], [-9, 5.4], [-7.4, 6.3], [-5, 8], [-1.5, 8.35], [2, 8.2], [5, 7], [7.6, 5.4], [11.6, 4.7], [13.6, 3.9], [14.3, 2.8], [14.4, 1.4]];
 
-/** One that is tied up in a cover against soot and stones. */
+/** One that is tied up in a cover against soot and stones, under which its tyres show. */
 export function coveredCar(kit: Assembly, x: number, y: number): void {
   const cover = once('load:cover', () =>
     loft(
@@ -40,4 +40,5 @@ export function coveredCar(kit: Assembly, x: number, y: number): void {
     ),
   );
   kit.add(paint('#93524d'), cover.clone().translate(x, y, 0));
+  for (const d of [-8.4, 8.2]) for (const z of [-4.4, 4.4]) kit.add(M.grille, rod(1.6, 1.1, 'z', x + d, y + 1.6, z, 16));
 }

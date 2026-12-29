@@ -1,13 +1,25 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INK, type Paint, inked, paint } from './ink';
+import { CROWD_SHADE, SHADE } from './sun';
 
 /** Small helpers for putting models together out of simple solids. Sizes are model millimetres. */
 
-/** A box of the given size, centred on (x, y, z). */
+const CUBE = new THREE.BoxGeometry(1, 1, 1);
+
+/** A box of the given size, centred on (x, y, z). There are thousands of them on a table, and stretching a cube is the quickest way to one. */
 export function box(sx: number, sy: number, sz: number, x = 0, y = 0, z = 0): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(sx, sy, sz);
-  g.translate(x, y, z);
+  const { position, normal, uv } = CUBE.attributes;
+  const corners = position.array.slice();
+  for (let i = 0; i < corners.length; i += 3) {
+    corners[i] = corners[i] * sx + x;
+    corners[i + 1] = corners[i + 1] * sy + y;
+    corners[i + 2] = corners[i + 2] * sz + z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(corners, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal.array.slice(), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv.array.slice(), 2));
+  g.setIndex(new THREE.BufferAttribute(CUBE.index!.array.slice(), 1));
   return g;
 }
 
@@ -40,7 +52,7 @@ export type Point = readonly [x: number, y: number, z: number];
 export function bar(from: Point, to: Point, thickness: number): THREE.BufferGeometry {
   const a = new THREE.Vector3(...from);
   const b = new THREE.Vector3(...to);
-  const g = new THREE.BoxGeometry(a.distanceTo(b), thickness, thickness);
+  const g = box(a.distanceTo(b), thickness, thickness);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ALONG_X, b.clone().sub(a).normalize()));
   g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   return g;
@@ -130,25 +142,83 @@ export function skin(profile: ReadonlyArray<readonly [number, number]>, x0: Edge
 
 /** A model: one solid with everything on it, and what to draw it with. */
 export interface Model {
-  geometry: THREE.BufferGeometry;
-  material: THREE.ShaderMaterial;
+  readonly geometry: THREE.BufferGeometry;
+  readonly material: THREE.ShaderMaterial;
   /** How much of its index, from the start, is of parts that throw a shadow. All of it unless given. */
-  casts?: number;
+  readonly casts?: number;
+  /** It has not been made yet. That is done when somebody looks at it, and takes a while. */
+  readonly missing?: boolean;
+}
+
+/** A model that is only made once somebody looks at it. */
+export class Later implements Model {
+  private own: Model | null = null;
+
+  constructor(private readonly make: () => Model) {}
+
+  private get made(): Model {
+    return (this.own ??= this.make());
+  }
+
+  get geometry(): THREE.BufferGeometry {
+    return this.made.geometry;
+  }
+
+  get material(): THREE.ShaderMaterial {
+    return this.made.material;
+  }
+
+  get casts(): number | undefined {
+    return this.made.casts;
+  }
+
+  get missing(): boolean {
+    return !this.own;
+  }
 }
 
 /** A solid with its paint on it, stripped of whatever would keep it from being merged with others. */
 function coat(solid: THREE.BufferGeometry, paint: Paint, uv: THREE.BufferAttribute): THREE.BufferGeometry {
   const { position, normal } = solid.attributes;
-  const bytes = new Uint8Array(position.count * 4);
-  for (let i = 0; i < position.count; i++) bytes.set(paint, i * 4);
+  const [all] = new Uint32Array(Uint8Array.from(paint).buffer);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', position);
   g.setAttribute('normal', normal);
   g.setAttribute('uv', uv);
-  g.setAttribute('paint', new THREE.BufferAttribute(bytes, 4, true));
-  // stock solids are indexed and most of the hand-made ones are not
-  g.setIndex(solid.index ?? Array.from({ length: position.count }, (_, i) => i));
+  g.setAttribute('paint', new THREE.BufferAttribute(new Uint8Array(new Uint32Array(position.count).fill(all).buffer), 4, true));
+  g.setIndex(orderOf(solid));
   return g;
+}
+
+/** The order of its corners. Stock solids have one, and most of the hand-made ones do not: there it is one after the other. */
+export function orderOf({ index, attributes }: THREE.BufferGeometry): THREE.BufferAttribute {
+  if (index) return index;
+  const order = new Uint32Array(attributes.position.count);
+  for (let i = 0; i < order.length; i++) order[i] = i;
+  return new THREE.BufferAttribute(order, 1);
+}
+
+/** Solids made into one. All of them have the same things on their corners. */
+export function joined(solids: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const sum = (count: (solid: THREE.BufferGeometry) => number): number => solids.reduce((all, solid) => all + count(solid), 0);
+  const corners = sum(({ attributes }) => attributes.position.count);
+  const g = new THREE.BufferGeometry();
+  for (const [name, { array, itemSize, normalized }] of Object.entries(solids[0].attributes)) {
+    const all = new (array.constructor as typeof Float32Array)(corners * itemSize);
+    let at = 0;
+    for (const { attributes } of solids) {
+      all.set(attributes[name].array, at);
+      at += attributes[name].array.length;
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(all, itemSize, normalized));
+  }
+  const order = new (corners > 65535 ? Uint32Array : Uint16Array)(sum(({ index }) => index!.count));
+  let [at, first] = [0, 0];
+  for (const { index, attributes } of solids) {
+    for (const i of index!.array) order[at++] = first + i;
+    first += attributes.position.count;
+  }
+  return g.setIndex(new THREE.BufferAttribute(order, 1));
 }
 
 /** Room round each drawing on a shared sheet, so that they do not run into each other seen from afar. */
@@ -227,7 +297,7 @@ export class Assembly {
   }
 
   model(): Model {
-    if (!this.drawings.size) return { geometry: mergeGeometries(this.solids), material: INK };
+    if (!this.drawings.size) return { geometry: joined(this.solids), material: INK };
     const { canvas, at } = pack([...this.drawings.keys()]);
     const pasted = [...this.drawings].flatMap(([drawing, solids]) => {
       const [u, v, du, dv] = at.get(drawing) as [number, number, number, number];
@@ -238,7 +308,7 @@ export class Assembly {
       }
       return solids;
     });
-    return { geometry: mergeGeometries([...this.solids, ...pasted]), material: inked(asTexture(canvas)) };
+    return { geometry: joined([...this.solids, ...pasted]), material: inked(asTexture(canvas)) };
   }
 
   mesh(): THREE.Mesh {
@@ -247,11 +317,27 @@ export class Assembly {
   }
 }
 
-/** A mesh that throws a shadow and has shadows fall on it. */
-export function solidMesh(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.castShadow = mesh.receiveShadow = true;
+/** Has a mesh throw a shadow, and shadows fall on it if light does. */
+function light<M extends THREE.Mesh>(mesh: M, shade: THREE.Material): M {
+  mesh.castShadow = true;
+  mesh.receiveShadow = !!(mesh.material as THREE.ShaderMaterial).lights;
+  mesh.customDepthMaterial = shade;
   return mesh;
+}
+
+/** A mesh that throws a shadow and has shadows fall on it. */
+export const solidMesh = (geometry: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh => light(new THREE.Mesh(geometry, material), SHADE);
+
+/** The same for up to so many copies of one model. */
+export const crowdMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, room: number): THREE.InstancedMesh => light(new THREE.InstancedMesh(geometry, material, room), CROWD_SHADE);
+
+/** Another one just like it, made of the same solids. three.js forgets what throws its shadow. */
+export function another(model: THREE.Group): THREE.Group {
+  const copy = model.clone();
+  copy.traverse((part) => {
+    if (part.castShadow) part.customDepthMaterial = SHADE;
+  });
+  return copy;
 }
 
 /** Free what a model of its own takes up on the graphics card. */
@@ -277,10 +363,14 @@ export function sheet(width: number, height: number, pxPerMm: number) {
   return { canvas, ctx, px: canvas.width / width };
 }
 
+/** What has been drawn, for the graphics card. Once it is there, the canvas is empty: it takes up as much room again, and nobody looks at it any more. */
 export function asTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  texture.onUpdate = () => {
+    canvas.width = canvas.height = 0;
+  };
   return texture;
 }
 

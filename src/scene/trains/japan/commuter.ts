@@ -253,7 +253,7 @@ export function e235(kind: string, livery: Livery): Car {
       const x = L / 2;
       // the plough, with its corners cut back, and the coupler above it
       kit.add(M.dark, slab([[x + 0.4, 6], [x - 1.6, 8.2], [x - 3, 8.2], [x - 3, -8.2], [x - 1.6, -8.2], [x + 0.4, -6]], 1.3, 3.9));
-      kit.add(M.dark, box(3, 1, 11, x - 2.2, 4.9, 0), box(1.6, 1.8, 2.2, x + 0.6, 4.9, 0));
+      kit.add(M.dark, box(3, 1, 11, x - 2.2, 4.9, 0), box(1.6, 1.8, 2.2, x + 0.6, 4.9, 0), ...[-4, 4].map((z) => box(1.2, 2.6, 1.2, x - 2.4, 5, z)));
       for (const z of [-6.3, 6.3]) kit.lamp('head', [0.95, 0.85], nose(22.4, z) + 0.1, 22.4, z);
       for (const z of [-7.7, 7.7]) kit.lamp('tail', [0.7, 0.7], nose(22.3, z) + 0.1, 22.3, z);
     },

@@ -55,6 +55,7 @@ export function thickOil(which: keyof typeof COATS): Car {
   }
   kit.add(frame, box(L - 2, 1.9, 3, 0, 5.8, 0));
   crown(kit, L, shade(body, which === 'black' ? 1.1 : 0.85));
+  for (const [x, z] of [[-9, 2.8], [-7, 2.8], [7.4, -2.8], [10.6, -2.8]]) kit.add(M.dark, box(0.6, 0.6, 3, x, 5, z));
   kit.add(M.dark, rod(0.9, 2.6, 'y', 0, 5.6, 0, 14), box(3, 2.6, 3.2, -8, 4.4, 4.6), rod(1.2, 5.4, 'x', 9, 4, -4, 14));
   underneath(kit, L, 0, 5.9);
   handbrake(kit, L / 2 + 0.2, 13.2, -5.6, sill);

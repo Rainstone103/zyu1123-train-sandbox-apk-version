@@ -159,8 +159,8 @@ export function advance(topo: Topology, switches: Switches, train: TrainState, d
   return { train: { route, front, length: train.length }, blocked, throws };
 }
 
-/** Pose at a distance measured from the start of the route, facing the front of the train. */
-export function poseOnRoute(topo: Topology, route: Seg[], coord: number): Pose {
+/** A spot at a distance measured from the start of the route, facing the front of the train, and how steeply the track climbs there, in radians. */
+function spotOnRoute(topo: Topology, route: Seg[], coord: number): { at: Pose; slope: number } {
   let c = Math.max(coord, 0);
   for (let i = 0; i < route.length; i++) {
     const seg = route[i];
@@ -171,12 +171,14 @@ export function poseOnRoute(topo: Topology, route: Seg[], coord: number): Pose {
       const along = clamp(c, 0, path.len);
       const w = compose(piece.pose, pathPoseAt(path, seg.dir > 0 ? along : path.len - along));
       if (seg.dir < 0) w.h = normAngle(w.h + Math.PI);
-      return w;
+      return { at: w, slope: Math.atan(path.grade * seg.dir) };
     }
     c -= path.len;
   }
   throw new Error('cannot place a point on an empty or broken route');
 }
+
+export const poseOnRoute = (topo: Topology, route: Seg[], coord: number): Pose => spotOnRoute(topo, route, coord).at;
 
 export interface CarSpec {
   length: number;
@@ -194,6 +196,8 @@ export interface CarPose {
   climb: number;
   /** The front bogie, the rear bogie, then the other trucks in order. */
   bogies: Pose[];
+  /** How steeply the track climbs under each of them, in radians. */
+  slopes: number[];
 }
 
 export function consistLength(cars: CarSpec[], gap: number): number {
@@ -209,9 +213,8 @@ export function carPoses(topo: Topology, train: TrainState, cars: CarSpec[], gap
   let head = train.front;
   return cars.map((car, i) => {
     head += closed[i] ?? 0;
-    const lead = poseOnRoute(topo, train.route, head - car.insets[0]);
-    const trail = poseOnRoute(topo, train.route, head - car.length + car.insets[1]);
-    const others = (car.trucks ?? []).map((back) => poseOnRoute(topo, train.route, head - back));
+    const wheels = [car.insets[0], car.length - car.insets[1], ...(car.trucks ?? [])].map((back) => spotOnRoute(topo, train.route, head - back));
+    const [{ at: lead }, { at: trail }] = wheels;
     head -= car.length + (car.gap ?? gap);
     // how much of the way from the one pivot to the other the middle of the car is
     const part = (car.length / 2 - car.insets[0]) / (car.length - car.insets[0] - car.insets[1]);
@@ -223,7 +226,8 @@ export function carPoses(topo: Topology, train: TrainState, cars: CarSpec[], gap
         h: Math.atan2(lead.y - trail.y, lead.x - trail.x),
       },
       climb: Math.atan2(lead.z - trail.z, Math.hypot(lead.x - trail.x, lead.y - trail.y)),
-      bogies: [lead, trail, ...others],
+      bogies: wheels.map(({ at }) => at),
+      slopes: wheels.map(({ slope }) => slope),
     };
   });
 }

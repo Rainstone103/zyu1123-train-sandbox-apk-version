@@ -38,7 +38,7 @@ const hours = (): Drawing =>
 /** A plank to sit on, with a back to lean against. */
 function bench(b: Site, u: number, v: number, w: number, half: number): void {
   b.block(BOARDS, u - half, u + half, v + 2.7, v + 3.2, w - 1.4, w + 1.4, false).block(BOARDS, u - half, u + half, v + 4.2, v + 6.4, w - 1.7, w - 1.2, false);
-  for (const s of [-1, 1]) b.block(BEAM, u + s * (half - 1) - 0.35, u + s * (half - 1) + 0.35, v, v + 6.4, w - 1.6, w + 1.2, false);
+  for (const s of [-1, 1]) b.block(BEAM, u + s * (half - 1) - 0.35, u + s * (half - 1) + 0.35, v, v + 6.2, w - 1.6, w + 1.2, false);
 }
 
 /** The one who is really in charge here. */
@@ -118,7 +118,7 @@ export function woodenStation(): Site {
     b.facing((s * Math.PI) / 2, s * HALF, 0, middle);
     wall((REAR - FRONT) / 2, [-10, 0, 10]);
     sash(b, s * 5, 9.2, 5.6, 6, { frame: BEAM });
-    b.drawn(s > 0 ? milk() : medicine(), s * -5, 10, 0.35, 7.4, s > 0 ? 3.6 : 3.7);
+    b.drawn(s > 0 ? milk() : medicine(), s * -5, 10, 0.2, 7.4, s > 0 ? 3.6 : 3.7);
     b.rect(BEAM, -2.2, 2.2, EAVE + 2, EAVE + 5, 0.15);
     bars(b, P.dim, -1.8, 1.8, EAVE + 2.3, EAVE + 4.7, 0.25, 6, 0.3);
   }

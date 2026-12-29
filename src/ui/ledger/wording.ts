@@ -1,4 +1,5 @@
 import type { Finding, Misfit, Wanted } from '../../core/check';
+import type { PlacedPiece } from '../../core/layout';
 import { getDef, levelForm } from '../../core/pieces';
 import { describePiece } from '../labels';
 
@@ -7,8 +8,8 @@ import { describePiece } from '../labels';
 export interface Said {
   title: string;
   text: string;
-  /** What the button does about it, and what is said once that has been done. */
-  cure?: { does: string; done: string; wanted: Wanted[] };
+  /** What the button does about it, and what is said once that has been done. With `track` all of the track is pushed a little for it. */
+  cure?: { does: string; done: string; wanted: Wanted[]; track?: PlacedPiece[] };
 }
 
 /** These pieces by name. Two that are alike are said to be two. */
@@ -42,13 +43,20 @@ const list = (ids: readonly number[]): string => ids.join('、');
 export function say(finding: Finding, nameOf: (train: number) => string): Said {
   switch (finding.kind) {
     case 'gap': {
-      const { mend, misfit } = finding;
+      const { mend, track, misfit } = finding;
       if (!mend) return { title: '差一点没接上', text: `两头${missing(misfit)}，没有哪块轨道正好补得上。把这一圈里的直线换换长短，让两头碰到一起。` };
+      if (track && !mend.length) {
+        return {
+          title: '差一点没接上',
+          text: `两头${missing(misfit)}。轨道的每个接头都有一点活动的余量，把这点误差匀进去就能合上。`,
+          cure: { does: '合拢', done: '匀进各个接头，合拢了，可以撤销', wanted: mend, track },
+        };
+      }
       const slope = misfit.step > 0.45 ? `，高低差 ${+misfit.step.toFixed(1)} mm` : '';
       return {
         title: '缺一截轨道',
-        text: `两头隔着 ${round(Math.hypot(misfit.ahead, misfit.aside))} mm${slope}，补${named(mend)}正好接上。`,
-        cure: { does: '补上', done: `补上了${named(mend)}，可以撤销`, wanted: mend },
+        text: `两头隔着 ${round(Math.hypot(misfit.ahead, misfit.aside))} mm${slope}，补${named(mend)}${track ? '，差的一点匀进各个接头，就能' : '正好'}接上。`,
+        cure: { does: '补上', done: `补上了${named(mend)}，可以撤销`, wanted: mend, ...(track && { track }) },
       };
     }
     case 'dead': {

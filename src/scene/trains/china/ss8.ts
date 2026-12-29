@@ -233,7 +233,9 @@ function underneath(kit: Car): void {
   for (const s of [-1, 1]) {
     // lids and all, from the front: an air bottle, a battery box, the big box, a cupboard, a battery box
     kit.add(FITTINGS, box(1.3, 1.1, 1.2, at(37.4), 6, s * 8.4), box(3.9, 2.2, 1.6, at(40.95), 4.4, s * 8), box(10, 4.4, 2, at(49.4), 4.2, s * 8.1), box(11.6, 0.3, 2.3, at(49.3), 6.5, s * 8.1));
-    kit.add(FITTINGS, box(5.8, 4.5, 1.6, at(58.4), 3.95, s * 7.4), box(3.7, 2.35, 1.6, at(64.2), 4.45, s * 8));
+    kit.add(FITTINGS, box(5.8, 4.5, 2.1, at(58.4), 3.95, s * 7.15), box(3.7, 2.35, 1.6, at(64.2), 4.45, s * 8));
+    // what does not lean against the case of the transformer hangs from the floor
+    kit.add(M.dark, ...[39.8, 42.1, 63.1, 65.3].map((d) => box(0.5, 1.8, 1.2, at(d), 6.3, s * 8)));
     kit.add(M.grille, ...[46, 49.4, 52.8].map((d) => box(0.35, 0.6, 0.12, at(d), 2.5, s * 9.14)));
   }
   kit.add(M.dark, box(29, 3.6, 12.4, at(51.5), 4.9, 0));
@@ -327,7 +329,7 @@ function truck(kit: Assembly, way: 1 | -1): void {
     // the upright damper of the body on its bracket, and the one that lies between the bogie and an arm of the body
     damper(kit, way * -0.13, s * 8.3, 3.2, 6.6);
     kit.add(M.bogie, box(1.8, 0.16, 1.6, way * -0.45, 3.1, s * 7.7), bar([way * 1.35, 4.9, s * 6.9], [way * 0.3, 3.1, s * 8.3], 0.2));
-    kit.add(FITTINGS, rod(0.42, 3.3, 'x', way * -3.55, 4, s * 7.9, 12), rod(0.2, 4.9, 'x', way * -3.6, 4, s * 7.9, 6), rod(0.4, 0.9, 'y', way * -4.75, 4.6, s * 7.9, 12));
+    kit.add(FITTINGS, rod(0.42, 3.3, 'x', way * -3.55, 4, s * 7.9, 12), rod(0.2, 4.9, 'x', way * -3.6, 4, s * 7.9, 6), rod(0.4, 0.9, 'y', way * -4.75, 4.6, s * 7.9, 12), box(0.7, 0.9, 1.9, way * -1.4, 4, s * 7.3));
     plate([[-5.25, 6.8], [-6.8, 6.8], [-6.5, 3.3], [-6.1, 3.3]], 0.32, s * 8.4, FITTINGS);
     kit.add(paint('#b5382f'), box(1.5, 0.8, 0.06, way * -4.05, 5.6, s * 6.88));
   }

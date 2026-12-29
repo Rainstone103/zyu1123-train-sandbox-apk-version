@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Pose } from '../../core/math';
 import { CROWD_STREET, STREET } from '../scenery/kit/sheet';
-import type { Model } from './build';
+import { type Model, crowdMesh } from './build';
 import { CROWD_INK, INK } from './ink';
 import { placeAt } from './look';
 
@@ -25,7 +25,10 @@ export class Crowd {
   readonly group = new THREE.Group();
   /** For each model, the mesh that draws every copy of it, and what each copy is. */
   private readonly meshes = new Map<Model, { mesh: THREE.InstancedMesh; owners: string[] }>();
+  /** What cannot be shown yet, by its model. */
+  private missing: [model: Model, alike: Placed[]][] = [];
 
+  /** Show these things, as far as their models are there. The others wait for `more`. */
   show(things: Placed[]): void {
     const copies = new Map<Model, Placed[]>();
     for (const thing of things) {
@@ -36,37 +39,49 @@ export class Crowd {
     for (const [model, { mesh }] of this.meshes) {
       if (!copies.has(model)) this.drop(model, mesh);
     }
+    this.missing = [];
     for (const [model, alike] of copies) {
-      let mesh = this.meshes.get(model)?.mesh;
-      if (mesh && mesh.instanceMatrix.count < alike.length) {
-        this.drop(model, mesh);
-        mesh = undefined;
-      }
-      if (!mesh) {
-        // with some room to grow, so that adding a tree does not mean starting over
-        const room = Math.ceil(alike.length * 1.25) + 4;
-        mesh = new THREE.InstancedMesh(model.geometry, CROWDED.get(model.material) ?? model.material, room);
-        mesh.castShadow = !alike[0].flat;
-        mesh.receiveShadow = true;
-        const { geometry, casts } = model;
-        if (casts !== undefined) {
-          mesh.onBeforeShadow = () => geometry.setDrawRange(0, casts);
-          mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
-        }
-        this.group.add(mesh);
-      }
-      const target = mesh;
-      alike.forEach(({ pose, fit }, i) => {
-        placeAt(holder, pose);
-        holder.updateMatrix();
-        if (fit) holder.matrix.multiply(fit);
-        target.setMatrixAt(i, holder.matrix);
-      });
-      target.count = alike.length;
-      target.instanceMatrix.needsUpdate = true;
-      target.computeBoundingSphere();
-      this.meshes.set(model, { mesh: target, owners: alike.map(({ id }) => id) });
+      if (model.missing) this.missing.push([model, alike]);
+      else this.put(model, alike);
     }
+  }
+
+  /** Make one of the models that are not there yet, and show what looks like it. Returns whether there are others. */
+  more(): boolean {
+    const next = this.missing.shift();
+    if (next) this.put(...next);
+    return this.missing.length > 0;
+  }
+
+  private put(model: Model, alike: Placed[]): void {
+    let mesh = this.meshes.get(model)?.mesh;
+    if (mesh && mesh.instanceMatrix.count < alike.length) {
+      this.drop(model, mesh);
+      mesh = undefined;
+    }
+    if (!mesh) {
+      // with some room to grow, so that adding a tree does not mean starting over
+      const room = Math.ceil(alike.length * 1.25) + 4;
+      mesh = crowdMesh(model.geometry, CROWDED.get(model.material) ?? model.material, room);
+      mesh.castShadow = !alike[0].flat;
+      const { geometry, casts } = model;
+      if (casts !== undefined) {
+        mesh.onBeforeShadow = () => geometry.setDrawRange(0, casts);
+        mesh.onAfterShadow = () => geometry.setDrawRange(0, Infinity);
+      }
+      this.group.add(mesh);
+    }
+    const target = mesh;
+    alike.forEach(({ pose, fit }, i) => {
+      placeAt(holder, pose);
+      holder.updateMatrix();
+      if (fit) holder.matrix.multiply(fit);
+      target.setMatrixAt(i, holder.matrix);
+    });
+    target.count = alike.length;
+    target.instanceMatrix.needsUpdate = true;
+    target.computeBoundingSphere();
+    this.meshes.set(model, { mesh: target, owners: alike.map(({ id }) => id) });
   }
 
   /** What a copy drawn by one of the meshes is. */

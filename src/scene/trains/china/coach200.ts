@@ -276,8 +276,8 @@ export function gap(kit: Car, end: number, body: string, wing: { from: number; t
 }
 
 /** The dark middle of a bogie behind the wheels, with the dampers on its outer side. */
-export function under(kit: Car, pivot: number, long: number): void {
-  kit.add(M.black, box(long, 2.9, 0.8, pivot, 4.6, 0));
+export function under(kit: Car, pivot: number, long: number, floor = 6.05): void {
+  kit.add(M.black, box(long, floor - 3.15, 0.8, pivot, (floor + 3.15) / 2, 0));
 }
 
 /** What hangs under a coach: skirts between the bogies and at the ends that have a door. */

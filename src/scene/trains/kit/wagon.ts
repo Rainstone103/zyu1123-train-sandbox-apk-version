@@ -66,14 +66,15 @@ export function underneath(kit: Car, L: number, sole: number, gap: number): void
   const reach = gap / 2 + 0.6;
   for (const s of [-1, 1]) {
     kit.add(M.dark, box(reach, 1.5, 1.9, s * (L / 2 + reach / 2 - 0.6), 5.5, 0), box(0.7, 2.2, 3.2, s * (L / 2 + 0.2), 5.5, 0));
-    kit.add(M.dark, bar([s * (L / 2 + 0.4), 5, 2.6], [s * (L / 2 + gap / 2), 3.4, 1.4], 0.4));
+    kit.add(M.dark, bar([s * (L / 2 + 0.4), 5, 1.5], [s * (L / 2 + gap / 2), 3.4, 1.4], 0.4));
   }
   if (sole) brakes(kit, L, sole);
 }
 
-/** The sill along the middle of the floor, a brake cylinder on one side of it and an air tank on the other. */
+/** The sill along the middle of the floor, a brake cylinder on one side of it and an air tank on the other, both on brackets. */
 function brakes(kit: Car, L: number, sole: number): void {
   kit.add(M.dark, box(L - 2, 1.8, 2.4, 0, sole - 0.9, 0));
+  for (const [x, z] of [[5, 2.6], [8, 2.6], [-3.6, -2.6], [-7.2, -2.6]]) kit.add(M.dark, box(0.6, 0.6, 3.4, x, sole - 1, z));
   kit.add(M.dark, rod(1.15, 4.6, 'x', 6.5, sole - 1.7, 4.4, 14), rod(1.3, 5.6, 'x', -5.4, sole - 1.8, -4.4, 14), bar([8.8, sole - 1.7, 4.4], [15, sole - 1.7, 1.4], 0.3));
 }
 

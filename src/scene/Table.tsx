@@ -2,29 +2,24 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useStore } from '../app/store';
 import { depthOf, widthOf } from '../core/board';
-import { discard } from './drawing/build';
 import { MAT, PAINT } from './drawing/look';
+import { sun } from './drawing/sun';
 import { BOARD_THICKNESS, gridLines, sheetPlane, tableTop } from './ground';
 
 /** What everything stands on, and the light that falls on it. */
 
 /** Where the light comes from, seen from the middle of the table: over the left shoulder, as a draughtsman has it. */
 const FROM = new THREE.Vector3(-1250, 2100, 1500);
-/** How far to the side and how far up from the middle a shadow is looked for, in the plane that the light falls on squarely. */
-const REACH = { across: 1900, up: 1500 };
 /** The tallest houses. */
 const TALL = 220;
+/** Millimetres to a pixel of the shadows, and how many pixels there are across at the most: shadows are less sharp on a very large table. */
+const GRAIN = 0.93;
+const FINEST = 4096;
 
-/** The one light there is. It only decides what is hatched. Its shadows take in the whole of the table, and are less sharp on a very large one. */
+/** The light on the table. Its shadows take in the whole of it, and no more. */
 export function Light() {
   const board = useStore((s) => s.layout.board);
-  const light = useMemo(() => {
-    const it = new THREE.DirectionalLight();
-    it.castShadow = true;
-    it.shadow.mapSize.set(4096, 4096);
-    it.shadow.radius = 2;
-    return it;
-  }, []);
+  const light = useMemo(sun, []);
   useEffect(() => () => light.dispose(), [light]);
 
   useLayoutEffect(() => {
@@ -33,15 +28,17 @@ export function Light() {
     light.target.position.copy(middle);
     light.position.copy(middle).add(FROM);
     light.target.updateMatrixWorld();
-    // the corners of the table as the light sees them
+    // the corners of the table as the light sees them, in the plane that it falls on squarely
     const right = new THREE.Vector3(0, 1, 0).cross(FROM).normalize();
     const up = FROM.clone().cross(right).normalize();
     const reach = (axis: THREE.Vector3): number => (Math.abs(axis.x) * width + Math.abs(axis.z) * depth) / 2 + axis.y * TALL + 60;
-    const [across, high] = [Math.max(REACH.across, reach(right)), Math.max(REACH.up, reach(up))];
-    const { camera } = light.shadow;
+    const [across, high] = [reach(right), reach(up)];
+    const grain = Math.max(GRAIN, (2 * across) / FINEST, (2 * high) / FINEST);
+    const { camera, mapSize } = light.shadow;
+    mapSize.set(Math.ceil((2 * across) / grain), Math.ceil((2 * high) / grain));
     Object.assign(camera, { left: -across, right: across, top: high, bottom: -high, near: 100, far: 7000 });
     camera.updateProjectionMatrix();
-    light.shadow.normalBias = 1.2 * Math.max(across / REACH.across, high / REACH.up);
+    light.shadow.normalBias = (1.2 * grain) / GRAIN;
   }, [board, light]);
 
   return (
@@ -57,7 +54,7 @@ export function Table() {
   const building = useStore((s) => s.mode === 'build');
   const sheet = useMemo(() => sheetPlane(PAINT.sheet), []);
   const table = useMemo(() => tableTop(board), [board]);
-  useEffect(() => () => discard(table), [table]);
+  useEffect(() => () => table.geometry.dispose(), [table]);
   const grid = useMemo(() => gridLines(board), [board]);
   useEffect(() => () => grid.dispose(), [grid]);
   return (

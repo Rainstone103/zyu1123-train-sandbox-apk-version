@@ -3,7 +3,7 @@ import { type Pose, clamp } from '../../core/math';
 import type { Ride } from '../../core/motion';
 import type { CarPose } from '../../core/train';
 import { type TrainType, type Unit, countryOf, liveryOf, wagonOf } from '../../data/trains';
-import { discard } from '../drawing/build';
+import { another, crowdMesh, discard } from '../drawing/build';
 import { CROWD_INK } from '../drawing/ink';
 import { TRACK, placeAt } from '../drawing/look';
 import { STOCK, type Stack } from '../trains';
@@ -15,7 +15,7 @@ import { axlesOf, bogieFrame, type BogieStyle, setLamps, styleKey, wheelset } fr
  * few that nobody uses are kept, in case they are wanted again.
  */
 const bodies = new Map<string, { body: THREE.Group; users: number }>();
-const SPARE = 10;
+const SPARE = 4;
 
 /** What tells a body from the others. A goods wagon is the same behind every engine of its country. */
 const nameOf = (type: TrainType, liveryId: string, kind: string): string =>
@@ -92,8 +92,7 @@ const holder = new THREE.Object3D();
 const matrix = new THREE.Matrix4();
 
 function crowded(model: { geometry: THREE.BufferGeometry }, count: number): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(model.geometry, CROWD_INK, count);
-  mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = crowdMesh(model.geometry, CROWD_INK, count);
   mesh.frustumCulled = false; // they are never where they were when it was measured
   return mesh;
 }
@@ -133,7 +132,7 @@ export class TrainModel {
       });
       this.axles.push(...(stock.axles?.(kind) ?? []).map((x) => head + length / 2 - x));
       head += length + gap;
-      const body = entry.body.clone();
+      const body = another(entry.body);
       this.group.add(body);
       return { body, gear: stock.gear?.(kind, body) };
     });
@@ -184,6 +183,7 @@ export class TrainModel {
       trucks.turn += clamp(moved / wheel, -BLUR, BLUR);
       at.forEach(([vehicle, truck], i) => {
         placeAt(holder, poses[vehicle].bogies[truck], TRACK.railTop);
+        holder.rotation.set(0, holder.rotation.y, poses[vehicle].slopes[truck], 'YZX');
         holder.updateMatrix();
         frames?.setMatrixAt(i, holder.matrix);
         axles.forEach((x, k) => {

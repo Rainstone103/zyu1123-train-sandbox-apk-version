@@ -44,7 +44,7 @@ export function toki(load: 'tubes' | 'sheet'): Car {
   half.plate(steel, 0, L, 5.6, floor, hz - 0.8, hz + 0.1);
   half.plate(steel, 0.4, L - 0.4, rim - 0.35, rim + 0.05, hz - 0.45, hz + 0.3);
   half.plate(paint('#e7dfcb'), 58.6, 59.2, 1.6, 5.6, hz - 0.6, hz - 0.1);
-  half.add(M.dark, bar([half.x(44), 3.4, hz - 1], [half.x(57), 4.2, hz - 1], 0.45));
+  half.add(M.dark, bar([half.x(44), 3.4, hz - 1], [half.x(57), 4.2, hz - 1], 0.45), bar([half.x(44), 3.4, hz - 1], [half.x(44), 5.8, hz - 0.6], 0.45));
 
   const kit = half.whole();
   // the ends: boards with their upper corners cut off, stiffened by two posts and by ribs across

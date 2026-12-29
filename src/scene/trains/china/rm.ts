@@ -360,7 +360,7 @@ function dove(kit: Car, side: Side): void {
 function frame(kit: Car): void {
   for (const side of SIDES) kit.add(M.dark, box(62, 2.4, 0.9, at(34), 7.2, side * 3.3));
   // the saddle between the cylinders carries the smokebox
-  kit.add(M.dark, box(62, 0.6, 6.2, at(34), 8.2, 0), box(5.6, 8, 10.4, at(6.6), 8.6, 0), box(9, 1.3, 7, at(-1.2), 6.4, 0), box(13, 2, 8, at(71), 9.6, 0), box(5, 1.4, 3, at(75), 6, 0));
+  kit.add(M.dark, box(62, 0.6, 6.2, at(34), 8.2, 0), box(5.6, 8, 10.4, at(6.6), 8.6, 0), box(9, 1.3, 7, at(-1.2), 6.4, 0), box(13, 2, 8, at(71), 9.6, 0), box(5, 3.6, 3, at(75), 7.1, 0));
   for (const x of WORKS.axles) {
     kit.add(M.dark, rod(0.85, 9.4, 'z', x, WORKS.wheel, 0, 12));
     for (const side of SIDES) {
@@ -682,7 +682,7 @@ function injector(kit: Car, side: Side, livery: Livery): void {
   const runs: Point[][] = [[[71.4, 9.4], [66.8, 8.95], [55.4, 8.15]], [[71, 8.6], [68, 8.2], [54, 7.8], [50.6, 7.5]], [[70, 7.4], [60, 7.1], [53.6, 7.1], [49.8, 6.6], [48, 9], [47.2, 10.6]]];
   runs.forEach((run, i) => kit.add(i && dressed(livery) ? M.steel : IRON, ...pipe(0.38, ...run.map(([d, y]): Spot => [at(d), y, side * (7.75 + i * 0.12)]))));
   if (side < 0) {
-    kit.add(IRON, ...pipe(0.42, [at(58.7), 14.4, -7.8], [at(58.9), 13, -7.8], [at(60), 11.3, -7.8], [at(63.6), 10.3, -7.6]));
+    kit.add(IRON, ...pipe(0.42, [at(58.7), 15.2, -7.8], [at(58.9), 13, -7.8], [at(60), 11.3, -7.8], [at(63.6), 10.3, -7.6]));
     kit.add(SCARLET, bar([at(63), 11.2, -8.6], [at(59), 8, -8.35], 0.3), bar([at(59), 8, -8.35], [at(57.7), 10.3, -8.3], 0.3)); // it opens the ash pan
   }
   // the end of the ash pan's shaft in its bearing
@@ -743,7 +743,7 @@ function bunker(kit: Car, livery: Livery): void {
   kit.add(IRON, box(long, 20.8 - low, TANK * 2 - 0.04, middle, (20.8 + low) / 2, 0), box(0.3, 2.6, TANK * 2 - 0.2, aft(116.8), 22, 0));
   for (const side of SIDES) kit.add(IRON, slabUp(flank, 0.13, side * (TANK - 0.15)), ...strip(RIM.slice(0, 2), 0.26, side * (TANK - 0.3), side * (TANK + 0.08)));
   // the hood in front reaches as high as the roof of the cab
-  kit.add(IRON, drawn(mirrored([[TANK, 22], ...ROOF.map(([z, y]): Point => [(z * TANK) / 9.9, y])]), aft(85.3), aft(HEAD)));
+  kit.add(IRON, drawn(mirrored([[TANK - 0.03, 22], ...ROOF.map(([z, y]): Point => [(z * (TANK - 0.03)) / 9.9, y])]), aft(85.3), aft(HEAD)));
   coal(kit, aft(114.6), aft(86.8), 7.4, (x, z) => 24 - Math.max(aft(x) - 104, 0) * 0.06 - Math.abs(z / 9) ** 2.4 * 1.4);
   for (const d of [121.5, 127]) kit.add(IRON, manhole(aft(d), 20.8));
 }
@@ -780,7 +780,7 @@ function trailing(kit: Assembly): void {
   const beam: Point[] = [[-4.6, 5.46], [4, 5.46], [4.9, 6.5], [5.3, 7.3], [4.7, 7.4], [4.1, 6.6], [3.4, 6.1], [-4.6, 6.1]];
   for (const side of SIDES) {
     const z = side * 7.1;
-    kit.add(M.dark, slabUp(beam, 0.4, z), box(4.6, 0.36, 0.9, -1.6, 6.85, z), box(2.3, 2.9, 1.1, 0, 3.6, z), rod(0.95, 0.4, 'z', 0, 3.4, side * 7.8, 18));
+    kit.add(M.dark, slabUp(beam, 0.4, z), box(4.6, 0.36, 0.9, -1.6, 6.85, z), ...[-3.3, 0.1].map((x) => box(0.5, 0.9, 0.6, x, 6.35, z)), box(2.3, 2.9, 1.1, 0, 3.6, z), rod(0.95, 0.4, 'z', 0, 3.4, side * 7.8, 18));
     for (const x of [-1.7, 1.7]) kit.add(M.dark, box(0.6, 4, 0.8, x, 3.7, z));
     kit.add(M.dark, box(4.2, 0.5, 0.7, 0, 1.75, z));
   }

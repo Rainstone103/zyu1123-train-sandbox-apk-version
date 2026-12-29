@@ -1,6 +1,6 @@
-import { type FreePort, type Layout, type Topology, canJoin, endsOf } from '../layout';
+import { type FreePort, type Layout, type PlacedPiece, type Topology, buildTopology, canJoin, endsOf, portKey } from '../layout';
 import { DEG, normAngle, seenFrom } from '../math';
-import { type Wanted, between, buffersAt, defAt, goIn } from './mend';
+import { type Wanted, between, buffersAt, defAt, goIn, pressed, wantedId } from './mend';
 
 /** The open ends of the track: those that should have met, those that lead nowhere, and pieces that are joined to nothing at all. */
 
@@ -20,6 +20,8 @@ export interface Gap {
   misfit: Misfit;
   /** What closes it. */
   mend: Wanted[] | null;
+  /** If that does not close it by itself: all the track, with those parts in it, pushed until the ends meet. */
+  track?: PlacedPiece[];
 }
 
 /** An end that leads nowhere. Those of a double line, side by side, are taken together. */
@@ -53,8 +55,14 @@ const allButMeet = ({ ahead, aside, askew, step }: Misfit): boolean => ahead < A
 
 /** The open ends that are open no more once these pieces lie there. One for two tracks closes two gaps at once. */
 const closedBy = (wanted: readonly Wanted[], free: readonly FreePort[]): FreePort[] => {
-  const theirs = wanted.flatMap((one, i) => endsOf({ id: `mend-${i}`, ...one }));
+  const theirs = wanted.flatMap((one, i) => endsOf({ id: wantedId(i), ...one }));
   return free.filter((end) => theirs.some((other) => canJoin(end, other)));
+};
+
+/** The same once all the track lies like this. */
+const closedIn = (track: PlacedPiece[], free: readonly FreePort[]): FreePort[] => {
+  const { joints } = buildTopology({ pieces: track });
+  return free.filter(({ ref }) => joints.has(portKey(ref.piece, ref.port)));
 };
 
 /** What the ends of one side of a piece for two tracks have in common. Any other end is by itself. */
@@ -84,7 +92,15 @@ export function endsIn(layout: Layout, topo: Topology): Ends {
     for (const end of closedBy(mend, free)) done.add(end);
     gaps.push({ ends, misfit: misfitOf(...ends), mend });
   }
-  // then those that no part fits into
+  // then what closes if the track gives way a little
+  for (const ends of pairs.sort((p, q) => apart(...p) - apart(...q))) {
+    if (ends.some((end) => done.has(end))) continue;
+    const found = pressed(layout, topo, ...ends);
+    if (!found) continue;
+    for (const end of closedIn(found.track, free)) done.add(end);
+    gaps.push({ ends, misfit: misfitOf(...ends), mend: found.wanted, track: found.track });
+  }
+  // and those that nothing closes
   const missed = pairs.map((ends) => ({ ends, misfit: misfitOf(...ends) })).filter(({ misfit }) => allButMeet(misfit));
   const between2 = new Set<string>();
   for (const { ends, misfit } of missed.sort((p, q) => apart(...p.ends) - apart(...q.ends))) {

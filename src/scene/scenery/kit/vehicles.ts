@@ -65,8 +65,8 @@ export function wheels(b: Site, half: number, r: number, at: readonly number[], 
   b.at(0, 0, 0, () => {
     for (const x of at) {
       for (const s of [-1, 1]) {
-        b.rod(TYRE, [x, r, s * (half - wide)], [x, r, s * (half + 0.05)], r, { sides });
-        b.at(x, r, s * (half + 0.1), () => {
+        b.rod(TYRE, [x, r, s * (half - wide)], [x, r, s * (half + 0.16)], r, { sides });
+        b.at(x, r, s * (half + 0.22), () => {
           b.disc(hub, 0, 0, r * 0.52, 0, round);
           if (hub !== HUB) b.disc(TYRE, 0, 0, r * 0.2, 0.06, 8);
         }, s > 0 ? 0 : Math.PI);
@@ -216,7 +216,7 @@ export function boxTruck(b: Site, cab: string, box: string, sign?: Drawing): voi
   flanks(b, half + 0.2, (side) => {
     side.rect(HUB, -28, 17.4, 5.4, 6.1, 0.1).rect(HUB, -28, 17.4, 23.7, 24.4, 0.1);
     if (sign) side.drawn(sign, -5.3, 9);
-    side.rect(UNDER, -10, 8, 2.4, 3, 0);
+    side.rect(UNDER, -10, 8, 2.4, 3, 0).rect(UNDER, -8.6, -8, 3, 5.4, 0).rect(UNDER, 6, 6.6, 3, 5.4, 0);
   });
   b.at(0, 0, 0, () => {
     b.rect(HUB, -7.4, 7.4, 5.8, 24, 28.1).rect(paint(box), -6.8, -0.15, 6.6, 23.4, 28.2).rect(paint(box), 0.15, 6.8, 6.6, 23.4, 28.2);
@@ -236,8 +236,12 @@ export function trailer(b: Site, cab: string, load: (b: Site) => void): void {
   for (const x of [-49.6, -20, 12, 33.6]) hull(b, UNDER, [[x - 1, 5.4], [x + 1, 5.4], [x + 1, 6.7], [x - 1, 6.7]], half, false);
   b.at(0, 6.7, 0, () => load(b));
   b.at(0, 0, 0, () => {
+    b.block(UNDER, -8, 8, 4.4, 6, 50.4, 51, false);
     for (const s of [-1, 1]) b.rect(TAIL, s * 6.2 - 1.3, s * 6.2 + 1.3, 4.6, 5.8, 51.1);
     b.rect(PLATE, -1.7, 1.7, 3.2, 4.6, 51.1);
+    // the axles at the back, and the springs between them and the frame
+    for (const w of [31, 39, 47]) b.rod(UNDER, [-6, 3.1, w], [6, 3.1, w], 0.7, { sides: 5 });
+    for (const s of [-1, 1]) b.block(UNDER, s * 3.4 - 0.4, s * 3.4 + 0.4, 3, 4.9, 29, 49, false);
   }, Math.PI);
   wheels(b, half, 3.1, [44, 24.6, -31, -39, -47], 2.6);
 }
@@ -281,7 +285,7 @@ export function bus(b: Site, { body, band, line = '#efe6cf' }: Livery, to: strin
     b.rect(GLASS, -6.6, 6.6, 11, 17.6, long + 0.12).rect(paint(band), -8.3, 8.3, 4.4, 8.4, long + 0.08).rect(TAIL, -7.4, -5.6, 5.2, 8, long + 0.15).rect(TAIL, 5.6, 7.4, 5.2, 8, long + 0.15).rect(PLATE, -1.7, 1.7, 3, 4.3, long + 0.15);
     for (const v of [5, 5.8, 6.6]) b.rect(SIDE_TRIM, -3.4, 3.4, v, v + 0.3, long + 0.15);
   }, Math.PI);
-  for (const s of [-1, 1]) b.block(UNDER, s * 9 - 0.4, s * 9 + 0.4, 12, 16, long - 0.6, long + 0.4, false);
+  for (const s of [-1, 1]) b.block(UNDER, s * 9 - 0.4, s * 9 + 0.4, 12, 16, long - 0.6, long + 0.4, false).block(UNDER, s * 8.4 - 0.6, s * 8.4 + 0.6, 15.2, 15.8, long - 0.6, long - 0.1, false);
   wheels(b, half, 3.2, [22, -18.6], 2.4);
 }
 
@@ -289,7 +293,7 @@ export function bus(b: Site, { body, band, line = '#efe6cf' }: Livery, to: strin
 export function fireEngine(b: Site): void {
   const [half, red, chrome] = [7.8, paint('#b7352a'), paint('#c9c7bc')];
   lorryCab(b, '#b7352a', 26.6, half, 15.4, 17);
-  chassis(b, -26.6, 12, half, 5);
+  chassis(b, -26.5, 12, half, 5);
   hull(b, red, [[-26.6, 4], [10.8, 4], [10.8, 16.4], [-26.6, 16.4]], half);
   flanks(b, half, (side) => {
     side.shape(GLASS, [[12.4, 9.4], [17.6, 9.4], [17.6, 15.4], [12.4, 15.4]]).rect(paint('#efe6cf'), -26.4, 10.6, 5, 5.7, 0.1);
@@ -327,6 +331,10 @@ export function tractor(b: Site, colour: string): void {
     b.rod(UNDER, [5, 9.6, 1.2], [5, 13.6, 1.2], 0.45, { sides: 6 });
     for (const s of [-1, 1]) b.rod(UNDER, [-7.4, 5, s * 3], [-7.6, 15.4, s * 3], 0.4, { sides: 5 });
     b.rod(UNDER, [-7.6, 15.2, -3], [-7.6, 15.2, 3], 0.4, { sides: 5 });
+    // the axles
+    b.rod(UNDER, [-6, 4.2, -3], [-6, 4.2, 3], 0.8, { sides: 6 }).rod(UNDER, [7, 3, -3], [7, 3, 3], 0.6, { sides: 6 });
+    // and what it draws, on two arms
+    for (const s of [-1, 1]) b.rod(UNDER, [-7.4, 4, s * 1.2], [-11, 3.6, s * 2.4], 0.4, { sides: 5 });
     b.block(paint('#8f8a80'), -11.6, -10.6, 2, 5, -4.4, 4.4, false);
     for (let i = 0; i < 6; i++) b.rod(paint('#8f8a80'), [-11.2, 2.6, -4 + i * 1.6], [-11.8, 0.4, -4 + i * 1.6], 0.35, { sides: 4 });
   }, -Math.PI / 2);

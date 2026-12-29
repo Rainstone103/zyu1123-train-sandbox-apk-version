@@ -328,16 +328,17 @@ function rightAndFront(p: Paint51): Car {
   lockers(half, p, 67.2, 91.8, 10.87, even(67.4, 90, 6));
   half.add(M.grille, box(0.1, 2.2, 2.1, X(18.42), 9.4, 8.3));
 
-  // under the deck: tanks, and the boxes with the sand
-  for (const [a, b] of [[35.3, 30.1], [63.2, 59.1]]) half.add(M.dark, slabUp([[X(b), 2.1], [X(a), 5.6], [X(a + 10.5), 5.6], [X(a + 10.5), 2.1]].reverse() as Point[], 0.9, 7.5));
+  // under the deck: tanks in straps, and the boxes with the sand, each below the pipe that fills it
+  for (const [a, b] of [[35.3, 30.1], [63.2, 59.1]]) half.add(M.dark, slabUp([[X(b), 2.1], [X(a), 5.6], [X(a + 10.5), 5.6], [X(a + 10.5), 2.1]].reverse() as Point[], 0.9, 7.5), ...[2, 8.5].map((d) => box(0.7, 1.8, 1.8, X(a + d), 6.4, 7.5)));
   for (const d of [5, 10.2, 19.5, 24.7]) {
     half.add(M.dark, box(2.1, 2, 1.1, X(d), 3.5, 8), box(2.1, 2, 1.1, X(2 * HALF - d), 3.5, 8));
     half.add(M.bogie, box(2.5, 0.2, 1.5, X(d), 4.6, 8), box(2.5, 0.2, 1.5, X(2 * HALF - d), 4.6, 8));
+    half.add(M.bogie, rod(0.4, 2.7, 'y', X(d), 5.9, 8, 10), rod(0.4, 2.7, 'y', X(2 * HALF - d), 5.9, 8, 10));
   }
 
   // the front: beam, coupler, hoses, plough, steps and the bars that shunters hold on to
   const tip = HALF + 2.05;
-  half.add(paint(p.beam), box(1.6, 3.9, 16.6, tip - 0.85, 5.86, 0));
+  half.add(paint(p.beam), box(1.6, 3.9, 16.5, tip - 0.85, 5.86, 0));
   half.paste(beam(p), facePolygon([[-7.7, 3.88], [7.7, 3.88], [8.42, 4.6], [8.42, 7.83], [-8.42, 7.83], [-8.42, 4.6]], tip));
   half.add(M.bogie, box(2.8, 1.7, 1.5, tip + 1.2, 5.87, 0), box(1.3, 2.3, 2.3, tip + 2.1, 5.87, 0));
   half.add(M.dark, ...plough(tip + 0.9));

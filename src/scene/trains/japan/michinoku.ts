@@ -305,7 +305,7 @@ function winged(kit: Car, x: number): void {
     kit.add(paint('#4a4742'), rod(0.75, 3.4, 'y', x, 24.5, s * 4.5, 10));
     kit.add(wing, slabUp(oval(x, 26.8, 1.9, 0.75, 18), 2.1, s * 3.4));
   }
-  kit.add(M.steel, box(2, 0.8, 2.6, x, 26.8, 0), bar([x, 27.1, 0], [x + 4.9, 27.9, 0], 0.5), bar([x + 4.9, 27.9, 0], [x, 29.7, 0], 0.36));
+  kit.add(M.steel, box(2, 0.8, 2.6, x, 26.8, 0), bar([x, 27.1, 0], [x + 4.9, 27.9, 0], 0.5), bar([x + 4.9, 27.9, 0], [x, 29.7, 0], 0.36), box(1.7, 0.24, 0.5, x, 29.74, 0));
   for (const dx of [-0.7, 0.7]) {
     kit.add(M.steel, box(0.32, 0.28, 8.2, x + dx, 29.8, 0));
     for (const z of [-1, 1]) kit.add(M.steel, bar([x + dx, 29.8, z * 4.1], [x + dx, 28.7, z * 5.6], 0.24));

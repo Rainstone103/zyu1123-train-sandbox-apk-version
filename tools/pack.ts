@@ -14,6 +14,7 @@ const WORK = `${OUT}/work`;
 const PACKAGES = [
   { name: 'TrainSandbox-Windows.exe', targets: Platform.WINDOWS.createTarget('nsis', Arch.x64) },
   { name: 'TrainSandbox-Mac-AppleSilicon.dmg', targets: Platform.MAC.createTarget('dmg', Arch.arm64) },
+  { name: 'TrainSandbox-Mac-Intel.dmg', targets: Platform.MAC.createTarget('dmg', Arch.x64) },
 ];
 
 /** A new one for every package, since electron-builder writes into it. */
@@ -24,7 +25,7 @@ const config = (artifactName: string): Configuration => ({
   copyright: 'Copyright © 2026 zyu1123',
   directories: { output: WORK },
   // the page has the code of its libraries in it already
-  files: ['desktop/*.ts', 'dist', '!node_modules'],
+  files: ['desktop/*.{ts,cjs}', '!desktop/*.test.ts', 'dist', '!node_modules'],
   extraResources: [
     { from: 'LICENSE', to: 'licenses/LICENSE.txt' },
     { from: 'dist/licenses.md', to: 'licenses/libraries.md' },
@@ -38,8 +39,17 @@ const config = (artifactName: string): Configuration => ({
     executableName: 'TrainSandbox',
     electronLanguages: ['zh-CN', 'zh-TW', 'ja', 'en-US'],
   },
-  // a double click installs it for this user, without asking for a password, and opens it
-  nsis: { differentialPackage: false, packElevateHelper: false },
+  // asks where to put it, and installs it for this user, without asking for a password
+  nsis: {
+    oneClick: false,
+    include: 'desktop/installer.nsh',
+    // beside the words on its last page
+    installerSidebar: 'desktop/images/installer.bmp',
+    // the first one is for whoever has none of them: it is the language of the application
+    installerLanguages: ['zh_CN', 'zh_TW', 'ja_JP', 'en_US'],
+    differentialPackage: false,
+    packElevateHelper: false,
+  },
   mac: {
     // has no pictures of its own for 16 and 32 pixels, which macOS 26 and later put on a grey plate
     icon: 'desktop/images/mac.icns',

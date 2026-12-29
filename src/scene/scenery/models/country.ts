@@ -3,8 +3,8 @@ import { getSceneryDef } from '../../../core/scenery';
 import { Assembly, box, sheet } from '../../drawing/build';
 import { paint } from '../../drawing/ink';
 import { here } from '../kit/country';
-import { fruits, stoneLantern } from '../kit/garden';
-import { P, bars, bush, gable, pent, sapling, sash } from '../kit/parts';
+import { fruitTree, stoneLantern } from '../kit/garden';
+import { P, bars, bush, gable, pent, sash } from '../kit/parts';
 import { type Drawing, drawing } from '../kit/sheet';
 import { type Kinds, Site, type Spot, each } from '../kit/site';
 
@@ -106,7 +106,7 @@ function furrows(b: Site, x0: number, x1: number, z0: number, z1: number, count:
   const wide = (z1 - z0) / count;
   return Array.from({ length: count }, (_, i) => {
     const z = z0 + (i + 0.5) * wide;
-    b.at(0, 0, 0, () => b.prism(EARTH, [[z - wide * 0.42, 0.4], [z + wide * 0.42, 0.4], [z + wide * 0.24, high], [z - wide * 0.24, high]], x0, x1, false), -Math.PI / 2);
+    b.at(0, 0, 0, () => b.prism(EARTH, [[z - wide * 0.42, 0.4], [z + wide * 0.42, 0.4], [z + wide * 0.24, high], [z - wide * 0.24, high]], -x1, -x0, false), -Math.PI / 2);
     return z;
   });
 }
@@ -135,14 +135,14 @@ function vegetables(): Site {
   }
   // beans climb on poles that lean against each other
   for (const z of [5, 16]) {
-    b.at(0, 0, 0, () => b.prism(EARTH, [[z - 4, 0.4], [z + 4, 0.4], [z + 2.8, 1.4], [z - 2.8, 1.4]], 2, 33, false), -Math.PI / 2);
+    b.at(0, 0, 0, () => b.prism(EARTH, [[z - 4, 0.4], [z + 4, 0.4], [z + 2.8, 1.4], [z - 2.8, 1.4]], -33, -2, false), -Math.PI / 2);
     for (let i = 0; i < 8; i++) {
       const x = 3.6 + i * 4;
       for (const s of [-1, 1]) b.rod(paint('#a58d5b'), [x, 1, z + s * 2.6], [x, 12.4, z - s * 0.5], 0.2, { sides: 4 }).ball(P.leaves, x, 4.6 + ((i * 3) % 4), z + s * 1.6, 1.5, 3.2, 0.9, { round: 7, rows: 4, rough: 0.2 });
     }
     b.rod(paint('#a58d5b'), [2.6, 11.4, z], [32.6, 11.4, z], 0.2, { sides: 4 });
   }
-  for (const [x, v] of [[-10, 4.4], [8, 3], [20, 3.4]]) b.ball(paint('#c4483a'), x, v, 7.6, 0.4, 0.5, 0.4, { round: 5, rows: 3 });
+  for (const [x, v] of [[-10, 3.1], [8, 3], [20, 3.4]]) b.ball(paint('#c4483a'), x, v, 7.6, 0.4, 0.5, 0.4, { round: 5, rows: 3 });
   return b;
 }
 
@@ -248,9 +248,7 @@ function orchard(leaves: string, fruit: string): Site {
   for (let i = 0; i < 12; i++) {
     const [u, w] = [-51 + (i % 4) * 34 + (((i * 7) % 5) - 2) * 0.7, -32 + Math.floor(i / 4) * 32 + (((i * 3) % 5) - 2) * 0.7];
     const [high, r] = [15 + ((i * 5) % 4) * 0.8, 9 + ((i * 3) % 4) * 0.4];
-    sapling(b, u, 0.6, w, high, r, coat);
-    fruits(b, u, 0.6 + high, w, r * 1.03, fruit, 13, 0.95);
-    b.at(u, 0, w, () => fruits(b, 0, 0.6 + high, 0, r * 1.03, fruit, 11, 0.95), Math.PI);
+    fruitTree(b, u, 0.6, w, high, r, coat, fruit, 13, 0.95, 11);
     b.at(u, 0.65, w, () => b.disc(paint('#8a8352', 'ground'), 0, 0, r * 0.9, 0, 12), 0, Math.PI / 2);
     if (i % 3 === 0) b.ball(paint(fruit), u + 5, 1, w + 6, 0.5, 0.5, 0.5, { round: 6, rows: 4 }).ball(paint(fruit), u + 2.6, 1, w + 7.4, 0.5, 0.5, 0.5, { round: 6, rows: 4 });
   }
@@ -329,7 +327,7 @@ function thatchedHouse(): Site {
   for (const w of [-22, -13, -4, 5, 14, 23]) b.rod(frame, [-5, TOP - 4.6, w], [5, TOP - 4.6, w], 0.6, { sides: 5 });
   for (const turn of [0, Math.PI]) {
     b.at(0, 0, 0, () => {
-      b.prism(paint('#7d6249', 'ribs'), [[-24.6, EAVE], [24.6, EAVE], [0, TOP - 9]], Z - 1.2, Z, false);
+      b.prism(paint('#7d6249', 'ribs'), [[-24.6, EAVE], [24.6, EAVE], [0, TOP - 9]], Z - 1.2, Z + 0.05, false);
       for (const [v, half, count] of [[EAVE + 3, 15, 4], [EAVE + 16.4, 8, 2]] as const) {
         b.block(frame, -half - 5, half + 5, v - 1.8, v - 1, Z, Z + 0.7, false);
         for (let i = 0; i < count; i++) {
@@ -510,7 +508,7 @@ function waterMill(): Site {
   // a trough brings the water from the back
   b.facing(0);
   b.block(wood, 10.6, 18, 27.4, 28, 1, 24, false).block(wood, 10.6, 11.2, 28, 30.4, 1, 24, false).block(wood, 17.4, 18, 28, 30.4, 1, 24, false).block(water, 11.2, 17.4, 28, 29.6, 1, 24, false);
-  for (const z of [10, 22]) for (const x of [11, 17.6]) b.block(wood, x - 0.6, x + 0.6, 3, 27.4, z - 0.6, z + 0.6, false);
+  for (const z of [10, 22]) for (const x of [11, 17.6]) b.block(wood, x - 0.6, x + 0.6, 0.5, 27.4, z - 0.6, z + 0.6, false);
   b.block(water, 11.4, 17.2, 16, 29.4, 0.4, 1, false);
   b.facing(Math.PI, 9.5 - 19, 0, -11);
   b.rect(wood, -6, 2, 2, 15.6, 0.1).rect(paint('#5f4a3a', 'ribs'), -5.4, 1.4, 2, 15, 0.2);

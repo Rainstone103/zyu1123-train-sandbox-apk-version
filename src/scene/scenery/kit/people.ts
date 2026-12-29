@@ -92,7 +92,7 @@ export function figure(b: Site, u: number, w: number, look: Figure, turn = 0, v 
         b.rod(SHOE, [1.9, 10.6, 1], [2.3, 13.2, 1.2], 0.14, { sides: 3 }).shape(thing, [[2.2, 12], [5, 12.4], [5, 14.2], [2.4, 13.6]], 1.2).at(0, 0, 0, () => b.shape(thing, [[-5, 12.4], [-2.2, 12], [-2.4, 13.6], [-5, 14.2]], -1.2), Math.PI);
         break;
       case 'balloon':
-        b.rod(SHOE, [1.8 * k, 5.6 * k, 0.8], [2.6, 11.4, 0.4], 0.07, { sides: 3, open: true }).ball(thing, 2.7, 13, 0.4, 1.35, 1.6, 1.35, { round: 10, rows: 6 });
+        b.rod(SHOE, [1.9 * k, 5.4 * k, (walks ? -0.85 : 0.4) * k], [2.6, 11.4, 0.4], 0.07, { sides: 3, open: true }).ball(thing, 2.7, 13, 0.4, 1.35, 1.6, 1.35, { round: 10, rows: 6 });
         break;
       case 'parasol':
         b.rod(SHOE, [1.7, 7.4, 1.1], [0.7, 14.2, 0.2], 0.13, { sides: 3 }).rod(thing, [0.85, 12.2, 0.3], [0.62, 14, 0.15], 3.9, { to: 0.15, sides: 10 });

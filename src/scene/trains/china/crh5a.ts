@@ -557,7 +557,7 @@ function gangway(kit: Car, end: number, open: boolean, first: boolean): void {
   if (!open) return add(cover, ring(drawnIn(0.25), 22.25, CROWN - 0.25));
   const rest: [number, number][] = [...slice(drawnIn(0.25), 22.25, 26.04), [INNER, 22.25]];
   for (const side of [rest, mirror(rest)]) add(cover, side);
-  add('#45413d', [[INNER, 22.1], [INNER, FLOOR - 0.1], [-INNER, FLOOR - 0.1], [-INNER, 22.1]]);
+  add('#45413d', [[INNER, 22.2], [INNER, FLOOR - 0.1], [-INNER, FLOOR - 0.1], [-INNER, 22.2]]);
 }
 
 /** White brackets on the edge over a bogie, `out` towards the end of the car. */
@@ -585,10 +585,10 @@ export function crh5a(kind: string, livery: Livery): Car {
       const pivots = [20 - L / 2, L / 2 - (cab ? 34.4 : 20)];
       for (const x of pivots) {
         const out = Math.sign(x) as 1 | -1;
-        kit.add(M.black, box(20, 3, 0.8, x, 3.3, 0));
+        kit.add(M.black, box(20, 4.7, 0.8, x, 4.15, 0));
         brackets(kit, x, out);
-        // the damper that keeps the bogie from weaving, on its forward side
-        for (const z of [-8.3, 8.3]) kit.add(M.dark, rod(0.42, 5.4, 'x', x - out * 1.6, 4.5, z, 12), rod(0.3, 3, 'x', x + out * 2.4, 4.5, z, 10));
+        // the damper that keeps the bogie from weaving, on its forward side, and the bracket under the floor that it pushes against
+        for (const z of [-8.3, 8.3]) kit.add(M.dark, rod(0.42, 5.4, 'x', x - out * 1.6, 4.5, z, 12), rod(0.3, 3, 'x', x + out * 2.4, 4.5, z, 10), box(0.6, 2.3, 0.6, x - out * 4.2, 5.3, z));
       }
       const on: Top = { kit, hull, length: L, first };
       if (!cab) return roof(on, kind, drawings);

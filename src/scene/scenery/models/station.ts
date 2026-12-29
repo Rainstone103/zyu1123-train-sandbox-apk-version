@@ -3,7 +3,8 @@ import { type Paint, paint } from '../../drawing/ink';
 import { cider, medicine, milk, spa } from '../kit/adverts';
 import { here } from '../kit/country';
 import { P, airCon, awning, bars, gable, pent, posy, sapling, sash, vending } from '../kit/parts';
-import { type Drawing, type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { type Drawing, drawing } from '../kit/sheet';
 import { INKS, fascia } from '../kit/shell';
 import { Site, type Spot } from '../kit/site';
 import { goblin } from '../kit/town';
@@ -37,7 +38,7 @@ const face = (): Drawing =>
   });
 
 /** A clock in a ring of iron, its face so far in front of the wall. */
-export const clock = (b: Site, u: number, v: number, w: number, r: number): Site => b.rod(P.dark, [u, v, w - 0.9], [u, v, w], r, { sides: 18, open: true }).roundel(face(), u, v, r, w);
+export const clock = (b: Site, u: number, v: number, w: number, r: number): Site => b.rod(P.dark, [u, v, w - 1.2], [u, v, w], r, { sides: 18, open: true }).roundel(face(), u, v, r, w);
 
 /** Four seats of moulded plastic on a rail, facing the viewer. */
 function seats(b: Site, u: number, v: number, w: number, colours: readonly string[]): void {
@@ -217,6 +218,7 @@ export function station(): Site {
     });
     b.block(paint('#c9b58c'), 8.6, 15, 0, 14.8, -4.6, 4.6).rect(P.glass, 9.4, 14.2, 6.4, 12.4, 4.75).block(P.steel, -15, -8.6, 0, 6, -0.3, 0.3, false);
     b.board(drawing('sign:gates', 16, 2.8, (pen) => pen.ground(navy).fill(0, 16, 0, 0.35, STRIPE).text('改札口', 4.6, 1.55, 1.8, cream, { type: 'round', apart: 0.15 }).text('Ticket Gate', 11.6, 1.55, 1.15, cream, { type: 'latin', max: 7 })), P.dark, 0, 11.4, 4.8, 0.5);
+    for (const u of [-6, 6]) b.block(P.dark, u - 0.15, u + 0.15, 14.2, 15.3, 4.9, 5.2, false);
   });
 
   // the forecourt: a pillar box, a telephone, a stop for the bus, flowers and a tree
@@ -226,7 +228,7 @@ export function station(): Site {
     const alu = paint('#cfd3c4');
     b.block(alu, -2.4, 2.4, 14, 15.4, -2.4, 2.4, false).block(P.concrete, -2.4, 2.4, 0, 0.6, -2.4, 2.4, false);
     for (const [u, w] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) b.block(alu, u - 0.2, u + 0.2, 0.6, 14, w - 0.2, w + 0.2, false);
-    b.block(alu, -2, 2, 4.4, 4.8, 2.1, 2.3, false).block(paint('#5f9a5a'), -1.1, 1.1, 5.4, 9, -2, -0.6, false).rect(P.ivory, -0.7, 0.8, 7.2, 8.5, -0.55);
+    b.block(alu, -2, 2, 4.4, 4.8, 2.1, 2.3, false).block(alu, -2.2, 2.2, 4.9, 5.4, -2.2, -0.4, false).block(paint('#5f9a5a'), -1.1, 1.1, 5.4, 9, -2, -0.6, false).rect(P.ivory, -0.7, 0.8, 7.2, 8.5, -0.55);
     b.drawn(drawing('sign:telephone', 4.8, 1.4, (pen) => pen.ground('#5f9a5a').text('公衆電話', 2.4, 0.7, 0.82, cream, { type: 'round', apart: 0.08 })), 0, 14, 2.45);
   });
   b.rod(P.white, [20, 0.6, 11.4], [20, 13, 11.4], 0.35, { sides: 6 }).at(20, 14.6, 11.4, () => {
@@ -245,6 +247,7 @@ export function station(): Site {
   pent(b, paint('#8d9a8e', 'ribs'), -48, 48, 18.6, 6.4, 1.4, 0.7);
   for (const u of [-46, -16.6, 16.6, 46]) b.block(beam, u - 0.5, u + 0.5, 0.6, 16.6, 5, 6, false);
   b.board(drawing('sign:exit', 15, 2.8, (pen) => pen.ground('#efc13a').text('出口', 4.2, 1.4, 1.9, '#2a2420', { type: 'heavy', apart: 0.2 }).text('Exit', 9, 1.4, 1.5, '#2a2420', { type: 'latin' }).poly([[11.6, 1.7], [13, 1.7], [13, 2.2], [14.2, 1.4], [13, 0.6], [13, 1.1], [11.6, 1.1]], '#2a2420')), P.dark, 0, 13.2, 5.6, 0.5);
+  for (const u of [-6.5, 6.5]) b.block(P.dark, u - 0.15, u + 0.15, 16, 16.8, 5.7, 6, false);
   for (const u of [-39, -25]) sash(b, u, 6.6, 9, 6.6, { frame: beam, inside: 'both', leaves: 4 });
   sash(b, 42.6, 6.6, 7.4, 6.6, { frame: beam, inside: 'one', leaves: 3 });
   b.block(P.steel, 16.7, 37.3, 5.4, 12.6, 0, 0.4, false).drawn(nameBoard(), 27, 5.6, 0.5, 20.1, 6.7);
@@ -291,7 +294,7 @@ function quay(adverts: readonly (readonly [what: Drawing, x: number, width: numb
 
 /** The big sign with the name on its two legs. */
 function signpost(b: Site, u: number, w: number): void {
-  for (const turn of [0, Math.PI]) b.at(u, 5.6, w, () => b.drawn(nameBoard(), 0, 0, 0.35), turn);
+  for (const turn of [0, Math.PI]) b.at(u, 5.6, w, () => b.drawn(nameBoard(), 0, 0, 0.4), turn);
   b.block(P.white, u - 13.6, u + 13.6, 5.5, 14.8, w - 0.3, w + 0.3);
   for (const s of [-1, 1]) b.block(P.steel, u + s * 14, u + s * 14 + s * 0.01 + 0.6, 0, 15.2, w - 0.35, w + 0.35, false);
 }
@@ -322,10 +325,10 @@ export function roofedPlatform(): Site {
   const eave = 21;
   for (const u of [-46.67, 0, 46.67]) {
     b.block(steel, u - 0.7, u + 0.7, 0, eave + 0.6, -2.7, -1.3);
-    for (const [w, v] of [[7.4, eave + 0.9], [-10, eave]] as const) b.rod(steel, [u, eave - 5.4, -2], [u, v, w], 0.45, { sides: 4, open: true });
+    for (const [w, v] of [[7.4, eave + 1.9], [-10, eave + 0.7]] as const) b.rod(steel, [u, eave - 5.4, -2], [u, v, w], 0.45, { sides: 4, open: true });
     plates(b, u, 4.4, -2, 0.7);
   }
-  b.block(steel, -LONG, LONG, eave + 0.1, eave + 0.9, -2.4, -1.6);
+  b.block(steel, -LONG, LONG, eave + 0.1, eave + 1.4, -2.4, -1.6);
   // the roof slopes gently away from the trains, so that nobody who gets out is dripped on
   b.at(0, 0, 0, () => {
     const [w0, w1, v0, v1] = [-11.6, 10.2, eave + 0.7, eave + 2.2];
@@ -337,12 +340,15 @@ export function roofedPlatform(): Site {
     b.facet(trim, [at(low, LONG), at(back, LONG), at(top, LONG), at(high, LONG)]).facet(trim, [at(low, -LONG), at(high, -LONG), at(top, -LONG), at(back, -LONG)]);
   });
   // what hangs from it: lamps, the number of the line, a clock with two faces
-  for (const u of [-58, -35, -12, 12, 35, 58]) b.block(paint('#f4e6b0', 'bare'), u - 4, u + 4, eave - 0.9, eave - 0.4, 3.4, 4.1, false);
+  for (const u of [-58, -35, -12, 12, 35, 58]) {
+    b.block(paint('#f4e6b0', 'bare'), u - 4, u + 4, eave - 0.9, eave - 0.4, 3.4, 4.1, false);
+    for (const x of [u - 3, u + 3]) b.block(steel, x - 0.12, x + 0.12, eave - 0.4, eave + 1.8, 3.65, 3.85, false);
+  }
   for (const turn of [0, Math.PI]) {
     b.at(-24, 14.6, 1, () => b.drawn(lineSign(), 0, 0, 0.35), turn).at(4.8, 0, -2, () => clock(b, 0, 16.6, 0.8, 2.1), turn);
   }
-  b.block(P.dark, -36.2, -11.8, 14.5, 18.7, 0.7, 1.3, false).block(steel, 4.6, 5, 18.6, eave, -2.2, -1.8, false);
-  for (const u of [-34, -14]) b.block(steel, u - 0.15, u + 0.15, 18.7, eave + 1, 0.85, 1.15, false);
+  b.block(P.dark, -36.2, -11.8, 14.5, 18.7, 0.7, 1.3, false).block(steel, 4.6, 5, 18.6, eave + 0.2, -2.2, -1.8, false);
+  for (const u of [-34, -14]) b.block(steel, u - 0.15, u + 0.15, 18.7, eave + 1.6, 0.85, 1.15, false);
   signpost(b, 23, -6.4);
   seats(b, -23, 0, -5.8, ['#d98a3a', '#5a8f9a', '#d98a3a', '#5a8f9a']);
   vending(b, -40, -9.6, '#c03a2c');

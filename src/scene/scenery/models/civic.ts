@@ -2,7 +2,8 @@ import { type Paint, paint } from '../../drawing/ink';
 import { here } from '../kit/country';
 import { FRAME, P, airCon, bars, bicycle, bush, chillers, easel, hut, parapet, pent, ribbon, sapling, sash, vending, waterTank } from '../kit/parts';
 import { FOLK, figure, folk } from '../kit/people';
-import { type Drawing, type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { type Drawing, drawing } from '../kit/sheet';
 import { INKS, slidingDoors } from '../kit/shell';
 import { type Kinds, Site } from '../kit/site';
 import { TOWN, badge } from '../kit/town';
@@ -186,7 +187,10 @@ function school(): Site {
       const v = 0.6 + floor * STOREY;
       b.rect(P.bronze, -9, -4, v + 0.4, v + 12.6, 0.15);
       if (floor) b.block(P.steel, -10.6, 9, v - 0.6, v, 0, 4.6, false).block(P.steel, -10.6, 9, v + 6, v + 6.5, 4.2, 4.6, false);
-      if (floor < 2) for (let i = 0; i < 9; i++) b.block(P.steel, -2.4 + i * 1.2, -1 + i * 1.2, v + (floor ? 0 : 0) + (i * STOREY) / 9, v + (i * STOREY) / 9 + 0.6, 0.6, 4.4, false);
+      if (floor > 1) continue;
+      const rise = STOREY / 9;
+      for (let i = 0; i < 9; i++) b.block(P.steel, -2.4 + i * 1.2, -1 + i * 1.2, v + i * rise, v + i * rise + 0.6, 0.6, 4.4, false);
+      for (const w of [0.4, 4.2]) b.prism(P.steel, [[-2.4, v], [-1, v], [8.6, v + 8 * rise], [7.2, v + 8 * rise + 0.6]], w, w + 0.4, false);
     }
     for (const u of [-10, 8.6]) b.block(P.steel, u - 0.4, u + 0.4, 0.6, 2 * STOREY + 7, 4, 4.6, false);
   }
@@ -299,8 +303,8 @@ function fireStation(): Site {
     b.block(paint('#d0503c', 'bare'), u - 5, u + 5, 17, 18.6, 1.4, 2.8, false);
   }
   for (const u of [-24, -12, 0, 12, 24]) ribbon(b, u - 4.6, u + 4.6, GROUND + 5, 8, 3, 'nhn');
-  b.board(sign('fire', 26, 3.6, (pen) => pen.ground('#b7352a').text(here(`${TOWN}消防署`, '消防站'), 13, 1.8, 2.7, cream, { type: 'clerk', max: 24, apart: 0.1 })), stone, 0, TALL - 1.6, 0.3, 0.7);
-  for (const s of [-1, 1]) b.ball(paint('#c4483a', 'bare'), s * 29, 18.4, 1.8, 1.3, 1.6, 1.3, { round: 9, rows: 6 });
+  b.board(sign('fire', 26, 3.6, (pen) => pen.ground('#b7352a').text(here(`${TOWN}消防署`, '消防站'), 13, 1.8, 2.7, cream, { type: 'clerk', max: 24, apart: 0.1 })), stone, 0, TALL - 1.6, 0, 1);
+  for (const s of [-1, 1]) b.ball(paint('#c4483a', 'bare'), s * 29, 18.4, 1.8, 1.3, 1.6, 1.3, { round: 9, rows: 6 }).block(P.steel, s * 29 - 0.4, s * 29 + 0.4, 19.7, 20.3, 0, 2.2, false);
   // where the engines come out nobody may stand
   b.facing(Math.PI);
   b.at(10, 0, 0, () => {
@@ -318,7 +322,7 @@ function fireStation(): Site {
   }
   b.facing(0);
   for (const [x, z] of [[24, 5], [36, 5], [24, 17], [36, 17]]) b.block(P.steel, x - 0.6, x + 0.6, 80, 91, z - 0.6, z + 0.6, false);
-  b.block(crimson, 21, 39, 91, 92.6, 2, 20).rod(P.steel, [30, 92.6, 11], [30, 96, 11], 0.3, { sides: 5 }).ball(paint('#d9b04a'), 30, 87.6, 11, 2.2, 2.4, 2.2, { round: 10, rows: 5 });
+  b.block(crimson, 21, 39, 91, 92.6, 2, 20).rod(P.steel, [30, 92.6, 11], [30, 96, 11], 0.3, { sides: 5 }).rod(P.steel, [30, 89.6, 11], [30, 91, 11], 0.3, { sides: 5 }).ball(paint('#d9b04a'), 30, 87.6, 11, 2.2, 2.4, 2.2, { round: 10, rows: 5 });
   b.facing(Math.PI, 30, 0, 3);
   b.drawn(sign('fire-119', 6, 6, (pen) => pen.ground('#b7352a').text(here('火の', '小心'), 3, 4.2, 2.1, cream, { type: 'heavy' }).text(here('用心', '火烛'), 3, 1.8, 2.1, cream, { type: 'heavy' })), 0, 64.4, 0.15);
   slidingDoors(b, 0, 9, 13.4, 0.15, FRAME);

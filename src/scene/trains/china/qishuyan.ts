@@ -201,7 +201,7 @@ export function hangers(kit: Car, coat: Paint, x: number, e: 1 | -1, hopper = fa
     kit.add(coat, plate([[-8.62, 7.6], [-10.74, 7.6], [-10.79, 5.82], [-9.79, 5.84], [-8.68, 6.94]], 9.35, 9.75));
     if (hopper) {
       const at = (v: number, h: number, a: number): Spot => [x + e * v, h, s * a];
-      kit.add(coat, plate([[-18.1, 5.3], [-18.1, 4.05], [-18.85, 3.1], [-19.75, 3.1], [-20.5, 4.05], [-20.5, 5.3]], 7, 8.8), rod(0.55, 0.3, 'y', ...at(-19.3, 5.45, 7.9), 14));
+      kit.add(coat, plate([[-18.1, 5.3], [-18.1, 4.05], [-18.85, 3.1], [-19.75, 3.1], [-20.5, 4.05], [-20.5, 5.3]], 7, 8.8), rod(0.55, 0.3, 'y', ...at(-19.3, 5.45, 7.9), 14), ...[-18.5, -20.1].map((v) => box(0.24, 2.4, 0.3, ...at(v, 6.4, 7.2))));
       kit.add(M.bogie, ...pipe(0.28, at(-19.3, 3.2, 7.9), at(-19, 2.2, 7.6), at(-16.6, 1.05, 5.7), at(-16, 0.7, 5)));
     } else sandbox(kit, coat, x - e * 19.05, 2.2, s, x - e * 16);
   }
@@ -215,9 +215,10 @@ export function hoisting(pen: SidePen, chain: number, jack: number, color: strin
   for (const x of [chain, jack]) pen.quiet(x - 0.4, x + 0.4, 7.7, 8.85);
 }
 
-/** A square sand box with a lid, whose middle is at x, and the pipe from its funnel to the wheel at `to`. */
+/** A square sand box with a lid, whose middle is at x, on two straps under the floor, and the pipe from its funnel to the wheel at `to`. */
 export function sandbox(kit: Car, coat: Paint, x: number, long: number, s: number, to: number): void {
   const at = (t: number, h: number, a: number): Spot => [x + (to - x) * t, h, s * a];
+  kit.add(coat, ...[-0.36, 0.36].map((t) => box(0.24, 3, 0.3, x + t * long, 6.1, s * 7.2)));
   kit.add(coat, box(long, 1.24, 1.85, x, 4.04, s * 7.9), box(long + 0.16, 0.12, 2, x, 4.7, s * 7.9), rod(0.6, 0.2, 'y', x, 4.86, s * 7.9, 14), rod(0.28, 0.7, 'y', x, 3.08, s * 7.9, 10, 0.7));
   kit.add(M.bogie, ...pipe(0.22, at(0, 2.8, 7.9), at(0.3, 2.3, 7.7), at(0.87, 1.3, 5.9), at(1, 0.7, 5)));
 }
@@ -281,8 +282,9 @@ export function tank(kit: Car, { coat, long, foot, low, high, top, doors, gauge,
   kit.add(paint(coat), prism(s > 0 ? half : half.map(([z, y]): Point => [-z, y]).reverse(), x - long / 2, x + long / 2), box(long + 0.2, top - high + 0.05, 0.3, x, (top + high - 0.05) / 2, s * 9.95));
 }
 
-/** A tank for air across the engine at x, from near its middle to a domed end on one side. */
+/** A tank for air across the engine at x, from near its middle to a domed end on one side, in two straps. */
 export function airTank(kit: Car, coat: Paint, x: number, y: number, r: number, s: number): void {
   const part = (a0: number, a1: number, r0: number, r1: number): THREE.BufferGeometry => rod(s > 0 ? r0 : r1, a1 - a0, 'z', x, y, (s * (a0 + a1)) / 2, 22, s > 0 ? r1 : r0);
+  kit.add(coat, ...[3.4, 7.4].map((a) => box(0.6, 1.4, 0.6, x, y + r + 0.45, s * a)));
   kit.add(coat, part(2, 8.9, r, r), part(8.9, 9.35, r, r * 0.88), part(9.35, 9.62, r * 0.88, r * 0.55), part(9.6, 9.72, 0.72, 0.72));
 }

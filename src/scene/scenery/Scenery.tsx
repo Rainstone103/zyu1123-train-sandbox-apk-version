@@ -6,7 +6,7 @@ import { getSceneryDef } from '../../core/scenery';
 import { pointing, useCrowd } from '../crowds';
 import { once, solidMesh } from '../drawing/build';
 import { MAT } from '../drawing/look';
-import { sceneryLook, wholeLook } from './looks';
+import { type Look, sceneryLook, wholeLook } from './looks';
 
 /** A flat patch a little larger than the ground an item covers. */
 function plateGeometry(kind: string): THREE.BufferGeometry {
@@ -20,14 +20,26 @@ function Plate({ kind, material }: { kind: string; material: THREE.Material }) {
   return <mesh geometry={plateGeometry(kind)} material={material} position-y={0.35} rotation-x={-Math.PI / 2} />;
 }
 
-/** The patch under an item that is picked out. */
-function Marked({ id, material }: { id: string | null; material: THREE.Material }) {
+/** A wash over all of something that looks like this. */
+function Washed({ look: { model, fit }, material }: { look: Look; material: THREE.Material }) {
+  const mesh = useMemo(() => {
+    const all = new THREE.Mesh(model.geometry, material);
+    if (fit) all.applyMatrix4(fit);
+    return all;
+  }, [model, fit, material]);
+  return <primitive object={mesh} />;
+}
+
+/** A wash over an item that is picked out, and over the ground that it stands on. */
+function Marked({ id, over, under }: { id: string | null; over: THREE.Material; under: THREE.Material }) {
   const item = useStore((s) => (id ? s.layout.scenery.find((i) => i.id === id) : undefined));
-  if (!item) return null;
+  const look = useMemo(() => item && sceneryLook(item), [item]);
+  if (!item || !look) return null;
   const { x, y, z, h } = item.pose;
   return (
     <group position={[x, z, -y]} rotation-y={h}>
-      <Plate kind={item.kind} material={material} />
+      <Washed look={look} material={over} />
+      <Plate kind={item.kind} material={under} />
     </group>
   );
 }
@@ -49,6 +61,7 @@ function HeldItem() {
   return (
     <group position={[x, z, -y]} rotation-y={h}>
       <primitive object={mesh} />
+      {look && prop.blocked && <Washed look={look} material={MAT.blockedAll} />}
       <Plate kind={prop.item.kind} material={material} />
     </group>
   );
@@ -68,8 +81,8 @@ export function Scenery() {
   return (
     <>
       <primitive object={crowd.group} {...(active ? handlers : {})} />
-      <Marked id={selected} material={MAT.selected} />
-      <Marked id={hovered === selected ? null : hovered} material={MAT.hover} />
+      <Marked id={selected} over={MAT.selectedAll} under={MAT.selected} />
+      <Marked id={hovered === selected ? null : hovered} over={MAT.hoverAll} under={MAT.hover} />
       <HeldItem />
     </>
   );

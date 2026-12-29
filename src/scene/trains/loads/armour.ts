@@ -123,7 +123,7 @@ export function carrier96(b: Site, colour: string): void {
   b.facet(coat, [[-inner, high, w1], [inner, high, w1], [inner, high, w0], [-inner, high, w0]]);
   wheels(b, half, 3.5, [15.2, 5.4, -5.8, -15.4], 2.4, coat);
   flanks(b, half, (side) => {
-    side.rect(coat, -21, 20.4, 7.1, 7.7, 0.5);
+    side.rect(coat, -21, 20.4, 7.1, 7.7, 0.15);
     for (const [x0, x1] of [[-13, -8], [0, 4.4]]) side.rect(DARK, x0, x1, 7.9, 8.1, 0.2);
   });
   for (const s of [-1, 1]) {

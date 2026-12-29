@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { SceneryItem } from '../../core/layout';
 import { getSceneryDef, isChinese, isFlat, japaneseOf } from '../../core/scenery';
-import { type Assembly, type Model, once } from '../drawing/build';
+import { type Assembly, Later, type Model, once } from '../drawing/build';
 import { signal, standOf } from '../signals/model';
 import { inChina } from './kit/country';
 import { type Kinds, type Site, choose, pick } from './kit/site';
@@ -110,7 +110,7 @@ export function sceneryLook(item: Omit<SceneryItem, 'id'>): Look {
   const { name, make } = making(item);
   const size = GROWTH[item.kind];
   return {
-    model: once(`look:${item.kind}:${name}`, () => atHome(item.kind, make).model()),
+    model: once(`look:${item.kind}:${name}`, () => new Later(() => atHome(item.kind, make).model())),
     fit: size && grown(item.variant, ...size),
     flat: isFlat(item.kind),
   };
@@ -120,7 +120,7 @@ export function sceneryLook(item: Omit<SceneryItem, 'id'>): Look {
 export function wholeLook(item: Omit<SceneryItem, 'id'>): Look {
   const look = sceneryLook(item);
   const { through } = getSceneryDef(item.kind);
-  return through?.level ? { ...look, model: once(`whole:${item.kind}`, () => atHome(item.kind, () => crossing(through.at, true)).model()) } : look;
+  return through?.level ? { ...look, model: once(`whole:${item.kind}`, () => new Later(() => atHome(item.kind, () => crossing(through.at, true)).model())) } : look;
 }
 
 /** The name of the look that an item has. */

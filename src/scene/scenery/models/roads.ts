@@ -5,7 +5,8 @@ import { type Paint, paint } from '../../drawing/ink';
 import { cider, medicine, milk, spa } from '../kit/adverts';
 import { here } from '../kit/country';
 import { P, bars, bush, powerPole } from '../kit/parts';
-import { type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { drawing } from '../kit/sheet';
 import { INKS } from '../kit/shell';
 import { type Kinds, Site, type Spot, each } from '../kit/site';
 import { TOWN } from '../kit/town';
@@ -335,7 +336,7 @@ function footbridge(): Site {
     for (const z of [-5.4, 5.4]) b.block(trim, s * 60.4 - 0.9, s * 60.4 + 0.9, 0, DECK - 2, z - 0.9, z + 0.9);
   }
   b.facing(Math.PI, 0, DECK, -HALF);
-  b.board(drawing('footbridge:name', 25, 3.4, (pen) => pen.ground('#f1ead6').frame(0.12, 24.88, 0.12, 3.28, 0.16, '#24696b').text(here(`${NAME}駅 のりかえ口`, '天桥 往各站台'), 12.5, 1.7, 2, '#24696b', { type: 'round', max: 23 })), P.steel, 0, 0.8, 0.3, 0.4);
+  b.board(drawing('footbridge:name', 25, 3.4, (pen) => pen.ground('#f1ead6').frame(0.12, 24.88, 0.12, 3.28, 0.16, '#24696b').text(here(`${NAME}駅 のりかえ口`, '天桥 往各站台'), 12.5, 1.7, 2, '#24696b', { type: 'round', max: 23 })), P.steel, 0, 0.8, 0, 0.7);
   return b;
 }
 
@@ -362,7 +363,7 @@ function trafficLight(): Site {
   // it hangs across the road, and looks at those who come along it from the right
   for (const turn of [Math.PI / 2, -Math.PI / 2]) {
     b.at(0, 34.4, 9.6, () => {
-      b.block(box, -4.2, 4.2, 0, 2.9, turn > 0 ? 0 : -0.7, turn > 0 ? 0.8 : 0, false);
+      b.block(box, -4.2, 4.2, 0, 2.9, 0, 0.8, false);
       const face = 0.95;
       ([['#3f8f74', -2.6], ['#6f6038', 0], ['#6f3a30', 2.6]] as const).forEach(([colour, u]) => b.disc(lens(colour), u, 1.45, 1.05, face, 12));
       b.block(box, -4, 4, 2.6, 2.9, 0.8, 1.9, false);
@@ -418,7 +419,7 @@ function busStop(): Site {
   for (const s of [-13, 9]) b.block(paint('#b9c9c4', 'bare'), s - 0.12, s + 0.12, 3.4, 15.4, -4.6, 0.8, false);
   // a bench, and what goes where
   b.block(P.timber, -11, 1, 2.8, 3.4, -3.8, -0.8, false).block(P.timber, -11, 1, 5, 7.2, -4.3, -3.9, false);
-  for (const u of [-9.6, -0.4]) b.block(steel, u - 0.25, u + 0.25, 0, 2.8, -3.6, -1, false);
+  for (const u of [-9.6, -0.4]) b.block(steel, u - 0.25, u + 0.25, 0, 2.8, -3.6, -1, false).block(steel, u - 0.25, u + 0.25, 2.8, 6.8, -4.6, -3.7, false);
   b.block(steel, 3, 7.6, 4, 12, -4.7, -4.3, false).drawn(timetable(), 5.3, 4.4, -4.2);
   b.rod(P.white, [15.4, 0, 2.4], [15.4, 14, 2.4], 0.35, { sides: 6 }).at(15.4, 15.6, 2.4, () => {
     b.rod(P.white, [0, 0, -0.2], [0, 0, 0.2], 2.3, { sides: 18, open: true });

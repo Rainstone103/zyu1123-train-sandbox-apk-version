@@ -108,7 +108,8 @@ function readTrain(v: unknown): SavedTrain | null {
 function readObject(text: string): (Record<string, unknown> & { version: number }) | null {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    // some editors put a mark in front
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return null;
   }
@@ -183,6 +184,8 @@ export function serializeSave(data: SaveData): string {
 
 /** A layout with a name to it: as it is put away, and as it is sent to somebody. */
 export interface LayoutFile {
+  /** What it is known by to the application that keeps it. One that is sent to somebody has none. */
+  id?: string;
   name: string;
   /** When it was put away, in milliseconds since 1970. */
   time: number;
@@ -195,10 +198,29 @@ export interface LayoutFile {
 export const LONGEST_NAME = 40;
 
 /** A name as it can be shown on one line: nothing in it but what can be read. */
-export const tidyName = (name: string): string => name.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, LONGEST_NAME).trim();
+export const tidyName = (name: string): string =>
+  name
+    .replace(/[\p{C}\s]+/gu, ' ')
+    .trim()
+    .slice(0, LONGEST_NAME)
+    .replace(/[\uD800-\uDBFF]$/, '') // the first half of a picture that has been cut in two
+    .trim();
+
+/** One system or another does not allow these in the name of a file, */
+const FORBIDDEN = /[\\/:*?"<>|]+/g;
+/** nor this at one end of it. */
+const LOOSE = /^\.+|[. ]+$/g;
+/** And with these Windows means something else, whatever comes after the dot. */
+const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i;
+
+/** What a file is called that goes by this name. */
+export const fileNameOf = (name: string): string => name.replace(FORBIDDEN, '_').replace(LOOSE, '_').replace(RESERVED, '$1_') || '_';
 
 /** Why there is no layout to be had from a file: a later version of the application has written it, or it is damaged, or something else altogether. */
 export type Unreadable = 'newer' | 'broken';
+
+/** What an id looks like. No layout that comes with the application has one like that. */
+const ID = /^(k[a-z\d]{6,30}|file:.{1,200})$/;
 
 /** Nothing is ever laid higher than this. */
 const HIGHEST = 1000;
@@ -218,6 +240,7 @@ export function parseFile(text: string): LayoutFile | Unreadable {
   if (taken && Math.max(widthOf(taken), depthOf(taken)) > MOST + 10) return 'broken';
   if ([...data.pieces, ...data.scenery].some(({ pose }) => Math.abs(pose.z) > HIGHEST)) return 'broken';
   return {
+    ...(typeof raw.id === 'string' && ID.test(raw.id) && { id: raw.id }),
     name: typeof raw.name === 'string' ? tidyName(raw.name) : '',
     time: isNum(raw.time) ? raw.time : 0,
     ...(raw.spare === true && { spare: true }),

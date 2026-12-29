@@ -1,14 +1,17 @@
 import { sampleById } from '../../../core/samples';
 import { type LayoutFile, type Unreadable, parseFile, tidyName } from '../../../core/save';
 import { dropCursor } from '../cursor';
-import { type Kept, dropKept, freshName, inOrder, newId, surplus, writeKept } from '../kept';
+import { moveFolder } from '../folder';
+import { type Kept, freshName, inOrder, newId, surplus } from '../kept';
 import { saveOf, tableFrom } from '../saved';
 import { type Slice, type State, homeOf } from '../state';
+import { putAway, takeStock, throwAway } from '../stock';
 import { EMPTY_HANDS, type Table, remember, setTable, toast, withLayout } from '../table';
 
 /** Layouts are put away, and others are put up: samples, those that have been put away, and those that come as files. */
 
 const FULL = '存满了：先删掉几张，或者导出成文件以后再删';
+const REFUSED = '没存进去：存布局的文件夹打不开，或者写不进去。在“我的布局”里可以换个位置';
 
 const UNREADABLE: Record<Unreadable, string> = {
   newer: '是更新的版本存的，更新火车沙盘以后才打得开',
@@ -26,13 +29,19 @@ function isUnkept(s: State): boolean {
   return !isBare(s) && !(from && s.origin?.layout === s.layout);
 }
 
-export const layouts: Slice<'clearTable' | 'loadSample' | 'keep' | 'openKept' | 'renameKept' | 'discard' | 'bringIn' | 'setNaming'> = (set, get) => {
-  /** Write one down, in place of the one with its id if there is one, and of those that are to `go` for it. Returns whether there was room for it. */
+type Doings = 'clearTable' | 'loadSample' | 'keep' | 'openKept' | 'renameKept' | 'discard' | 'bringIn' | 'setNaming' | 'lookAgain' | 'movePlace';
+
+export const layouts: Slice<Doings> = (set, get) => {
+  /** Write one down, in place of the one with its id if there is one, and of those that are to `go` for it. Returns whether that could be done. */
   const store = (entry: Kept, go: readonly Kept[] = []): boolean => {
-    if (!writeKept(entry, go)) return false;
-    set((s) => ({ kept: inOrder([entry, ...s.kept.filter((k) => k.id !== entry.id && !go.includes(k))]) }));
+    const put = putAway(entry, go);
+    if (!put) return false;
+    set((s) => ({ kept: inOrder([put, ...s.kept.filter((k) => k.id !== put.id && !go.includes(k))]) }));
     return true;
   };
+
+  /** Why it could not. */
+  const refusal = (): string => (globalThis.layoutFolder ? REFUSED : FULL);
 
   /** The table is about to be cleared for `opened`, or for nothing. Put it away if nobody has. Returns what there is to say of that, after the `change` itself. */
   const rescue = (change: string, opened?: string): State['toast'] => {
@@ -101,8 +110,8 @@ export const layouts: Slice<'clearTable' | 'loadSample' | 'keep' | 'openKept' | 
       const model = home && !home.spare ? home.name : s.origin && sampleById(s.origin.id)?.name;
       const name = unnamed ? freshName(model ?? '布局 1', s.kept) : old.name;
       const id = old?.id ?? newId();
-      if (!store({ id, name, time: Date.now(), data: saveOf(s) })) {
-        s.notify(FULL);
+      if (!store({ id, name, time: Date.now(), data: saveOf(s), file: old?.file })) {
+        s.notify(refusal());
         return;
       }
       set({ origin: { id, layout: s.layout }, toast: toast(`存好了：“${name}”`, true) });
@@ -123,13 +132,16 @@ export const layouts: Slice<'clearTable' | 'loadSample' | 'keep' | 'openKept' | 
       // whoever gives one a name wants to keep it
       const { spare: _, ...rest } = old;
       const others = kept.filter((k) => k.id !== id);
-      if (!store({ ...rest, name: freshName(name, others) })) notify(FULL);
+      if (!store({ ...rest, name: freshName(name, others) })) notify(refusal());
     },
 
     discard: (id) => {
       const gone = get().kept.find((k) => k.id === id);
       if (!gone) return;
-      dropKept(id);
+      if (!throwAway(gone)) {
+        get().notify('没能删掉：存布局的文件夹打不开，或者不让改');
+        return;
+      }
       set(({ kept }) => ({ kept: kept.filter((k) => k.id !== id), naming: null, toast: toast(`删掉了“${gone.name}”`, true) }));
     },
 
@@ -142,11 +154,17 @@ export const layouts: Slice<'clearTable' | 'loadSample' | 'keep' | 'openKept' | 
           trouble ??= `“${fileName}”${UNREADABLE[file]}`;
           continue;
         }
+        // it comes right out of the folder
+        const known = file.id && get().kept.find(({ id, time }) => id === file.id && time === file.time);
+        if (known) {
+          taken.push(known.id);
+          continue;
+        }
         const name = file.name || tidyName(fileName.replace(/\.json$/i, '')) || '布局 1';
         const id = newId();
         // what somebody has sent is there to be kept
         if (store({ id, name: freshName(name, get().kept), time: Date.now(), data: file.data })) taken.push(id);
-        else trouble ??= FULL;
+        else trouble ??= refusal();
       }
       const { openKept, notify } = get();
       if (files.length === 1 && taken.length) openKept(taken[0]);
@@ -157,5 +175,19 @@ export const layouts: Slice<'clearTable' | 'loadSample' | 'keep' | 'openKept' | 
     },
 
     setNaming: (id) => set({ naming: id }),
+
+    lookAgain: async () => {
+      const stock = await takeStock();
+      if (stock) set(stock);
+    },
+
+    movePlace: async () => {
+      const moved = await moveFolder();
+      if (!moved) return;
+      const { lookAgain, notify } = get();
+      await lookAgain();
+      if ('trouble' in moved) notify(`没有搬：${moved.trouble}`);
+      else notify(`以后布局都存在“${moved.path}”里${moved.count ? `，原来的 ${moved.count} 张也搬过去了` : ''}`, true);
+    },
   };
 };

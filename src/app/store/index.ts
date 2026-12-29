@@ -4,8 +4,8 @@ import { driving } from './actions/driving';
 import { layouts } from './actions/layouts';
 import { looking } from './actions/looking';
 import { tables } from './actions/tables';
-import { readKept } from './kept';
 import { opening } from './saved';
+import { readShelf } from './shelf';
 import type { State } from './state';
 
 /**
@@ -20,8 +20,9 @@ export const useStore = create<State>()((set, get) => ({
   ...opening(),
   past: [],
   future: [],
-  // after the table, which is with them now if it could not be read
-  ...readKept(),
+  // after the table, which is with them now if it could not be read. The folder is looked into later
+  ...readShelf(),
+  place: null,
   naming: null,
   tool: { type: 'select' },
   ghost: null,

@@ -229,6 +229,9 @@ export function buildCar(plan: CarPlan): Car {
     plan.roof ?? M.roof,
     skin(arch(shape), (z, y) => setback(shape, rear, y, z) - length / 2, (z, y) => nose(y, z)),
   );
+  // a floor for the gear to hang from, flush with the lower edge of the sides
+  const [back, tip] = [rear, front].map((end) => length / 2 - setback(shape, end, shape.bottom, shape.half) - 0.4);
+  kit.add(M.dark, box(back + tip, 0.3, 2 * (wall(shape)[0][0] - 0.2), (tip - back) / 2, shape.bottom + 0.2, 0));
   const { front: ahead = !plan.face, rear: behind = !plan.bothEnds } = plan.gangways ?? {};
   if (ahead) kit.add(M.bellows, box(1.6, 12.6, 7.2, length / 2 + 0.8, shape.bottom + 8.3, 0));
   if (behind) kit.add(M.bellows, box(1.6, 12.6, 7.2, -length / 2 - 0.8, shape.bottom + 8.3, 0));

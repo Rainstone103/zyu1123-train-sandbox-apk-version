@@ -1,6 +1,6 @@
 import { type Point, bar, box, pipe, rod, shade } from '../../../drawing/build';
 import { paint } from '../../../drawing/ink';
-import { type Car, Half, M, SASH, arched, gableAt, prism, underneath } from '../../kit';
+import { type Car, Half, M, SASH, arched, gableAt, prism, tank, underneath } from '../../kit';
 import { WHITE, notes } from './lettering';
 import { sprung } from './twoAxle';
 
@@ -91,7 +91,7 @@ export function yo(): Car {
   for (const u of [15.4, 27]) {
     kit.add(paint('#6a655e'), box(3.4, 0.9, 3, half.x(u), eaves + rise + 0.3, 0), box(4.8, 0.7, 4.2, half.x(u), eaves + rise + 1, 0));
   }
-  kit.add(M.dark, rod(0.55, 1.7, 'y', half.x(21.4), eaves + rise + 0.6, 2.6, 10), rod(1.2, 5.4, 'x', 6, 3.8, -3.6, 14));
+  kit.add(M.dark, rod(0.55, 1.7, 'y', half.x(21.4), eaves + rise + 0.6, 2.6, 10), tank(6, 5.4, -3.6, 1.2, 3.8, sill - 0.5));
   underneath(kit, L, 0, 4.9);
   return kit;
 }

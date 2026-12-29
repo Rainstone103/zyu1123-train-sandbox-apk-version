@@ -289,10 +289,11 @@ function under(kit: Car): void {
     corner(kit, s);
   }
   kit.add(M.grille, box(0.3, 5, 14.6, ...at(4.6, 4.2, 0)));
-  hose(kit, at, -0.5, 5.6, 4.5, 3.3, paint('#d8a92f'));
-  hose(kit, at, -0.5, 5.5, 2.95, 3.1, paint(WHITE));
-  hose(kit, at, -0.5, 5.5, -2.85, 3.1, paint('#b03a34'));
-  hose(kit, at, -0.5, 5.6, -4.3, 3.3, paint('#d8a92f'));
+  // the hoses, each on its pipe out of the beam
+  for (const [y, a, drop, cock] of [[5.6, 4.5, 3.3, '#d8a92f'], [5.5, 2.95, 3.1, WHITE], [5.5, -2.85, 3.1, '#b03a34'], [5.6, -4.3, 3.3, '#d8a92f']] as const) {
+    hose(kit, at, -0.5, y, a, drop, paint(cock));
+    kit.add(M.black, rod(0.2, 1.6, 'x', ...at(0, y, a), 8));
+  }
   plough(kit);
 }
 
@@ -394,7 +395,7 @@ function roofGear(kit: Car): void {
   for (const [d, a, r, long] of [[11.2, 1.5, 0.42, 3.4], [10.4, -1.3, 0.52, 4.2]]) {
     kit.add(paint('#a8622c'), rod(r * 0.45, 0.9, 'x', ...at(d + 0.45, 26.5, a), 16, r));
     kit.add(horn, rod(0.26, long - 1.7, 'x', ...at(d + 0.4 + long / 2, 26.5, a), 10), rod(0.42, 0.9, 'x', ...at(d + long, 26.5, a), 12));
-    kit.add(M.grille, rod(r * 0.6, 0.05, 'x', ...at(d - 0.02, 26.5, a), 12));
+    kit.add(M.grille, rod(r * 0.6, 0.05, 'x', ...at(d - 0.02, 26.5, a), 12), box(0.5, 0.9, 0.4, ...at(d + long - 0.8, 26, a)));
   }
   kit.add(CAGE, box(1.9, 0.85, 2.2, ...at(13.6, 26, 3)));
   kit.add(M.light, box(1.2, 0.08, 1.7, ...at(13.8, 26.45, 3)));
@@ -438,7 +439,7 @@ function truck(kit: Assembly, leads: boolean): void {
       const x = e * (!leads && e < 0 ? 15.9 : 14.85);
       kit.add(BOX, stretched(across([[9.65, 3.03], [9.65, 5.08], [8.95, 5.45], [8, 5.45], [6.3, 4.4], [6.3, 3.03]]), x - 1.7, x + 1.7), box(3.4, 0.5, 0.8, x - e * 1.6, 4.9, s * 6.6));
       kit.add(LID, rod(0.48, 0.16, 'y', x, 5.52, s * 8.6, 16), rod(0.4, 0.1, 'y', x, 5.65, s * 8.6, 14));
-      kit.add(HOSE, ...pipe([at(x + e * 1.2, 3.05, 8.4), at(x + e * 1.1, 2.1, 8), at(x + e * 0.4, 1.65, 7.1), at(e * 14, 1.7, 5.7)], 0.17));
+      kit.add(HOSE, ...pipe([at(x + e * 1.2, 3.05, 8.4), at(x + e * 1.1, 2.1, 8), at(x + e * 0.4, 1.65, 7.1), at(e * 13.6, 1.7, 5.2)], 0.17));
       kit.add(CASTING, slabUp([[e * 12.7, 1.2], [e * 13.9, 1.2], [e * 13.8, 2.1], [e * 13.2, 2.1]], 0.35, s * 5));
     }
     // the cable that brings the current back through an axle hangs from an arm of the body
@@ -452,14 +453,14 @@ function truck(kit: Assembly, leads: boolean): void {
       kit.add(paint('#8f867b'), stretched(across([[6.7, 4], [6.5, 3.4], [6.65, 2.8], [7.1, 2.45], [7.6, 2.45], [8.05, 2.8], [8.2, 3.4], [8, 4]]), -13.2, -12.85), box(0.6, 0.55, 0.7, ...at(-13.6, 2.6, 7.4)));
     } else {
       // an air cleaner with two bent pipes
-      kit.add(paint('#c0ac92'), rod(0.54, 1.25, 'y', ...at(-12.6, 4.83, 8.85), 16)).add(CASTING, rod(0.56, 0.14, 'y', ...at(-12.6, 5.5, 8.85), 16), box(1.6, 0.9, 0.2, ...at(-12.6, 5.6, 7.9)));
+      kit.add(paint('#c0ac92'), rod(0.54, 1.25, 'y', ...at(-12.6, 4.83, 8.85), 16)).add(CASTING, rod(0.56, 0.14, 'y', ...at(-12.6, 5.5, 8.85), 16), box(1.6, 0.9, 0.2, ...at(-12.6, 5.6, 7.9)), box(0.6, 0.5, 1.2, ...at(-12.6, 6, 7.4)));
       kit.add(CABLE, ...pipe([at(-12.6, 5.5, 8.85), at(-12.5, 6.2, 8.7), at(-12.1, 6.45, 8.6), at(-11.5, 6, 8.5), at(-11.3, 5.2, 8.4), at(-11.6, 3.2, 8.2), at(-12.1, 2.3, 7.8)], 0.17));
     }
   }
   // the receiver of the signals in the rail hangs behind the first wheel, on one side only
   if (!leads) kit.add(DIM, box(1.5, 0.9, 0.9, 2.9, 2, -6.3), box(0.3, 2, 0.4, 2.6, 3.2, -6.7), rod(0.32, 1, 'x', 3.9, 2.5, -6.4, 10)).add(CREAM, rod(0.55, 0.4, 'y', 2.6, 1.35, -6.4, 14));
   kit.add(M.dark, ...[5.4, -5.4].map((x) => rod(2.05, 8.6, 'z', x, 4.1, 0, 20)));
-  kit.add(M.grille, box(25, 2.12, 8.6, 0, 5.62, 0));
+  kit.add(M.grille, box(25, 2.06, 8.6, 0, 5.6, 0));
   // the backs of the wheels are dark within their rims
   kit.add(SOOT, ...[AXLE, -AXLE].flatMap((x) => [-1, 1].map((s) => rod(2.87, 0.1, 'z', x, WHEEL, s * 4.42, 28))));
   for (const [x, long] of [[12.9, 1.2], [0, 1.2], leads ? [-12.9, 1.2] : [-13.4, 2]]) kit.add(DIM, box(long, 1.35, 12, x, 6, 0));

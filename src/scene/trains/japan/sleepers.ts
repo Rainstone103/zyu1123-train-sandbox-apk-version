@@ -405,7 +405,7 @@ export function sleeper(kind: string, livery: Livery): Car {
         }
       }
       // the floor is a step lower where the doors are
-      if (coach.door !== undefined) kit.add(body, box(6.4, 1, 18.4, L / 2 - coach.door, 6.3, 0));
+      if (coach.door !== undefined) kit.add(body, box(6.3, 1, 18.4, L / 2 - coach.door - 0.05, 6.3, 0));
       kit.add(M.dark, box(L - 20, 0.8, 5, 0, 7.4, 0), hung(-20, 11, 5, 4.4, 4.6, 7.4), hung(-4, 9, 5, 4.4, 4.2, 7.4), hung(8, 8, 5, 4.4, 4.6, 7.4));
       kit.add(M.dark, tank(24, 14, 5, 1.6), hung(-14, 13, -5, 4.4, 4.6, 7.4), hung(6, 11, -5, 4.4, 4.2, 7.4), tank(25, 13, -5, 1.6));
       coupler(kit, -L / 2, -1);
@@ -417,7 +417,7 @@ export function sleeper(kind: string, livery: Livery): Car {
         if (typeof size === 'number') kit.add(body, rod(size * 1.4, 0.4, 'x', x + 0.1, y, z, 20));
         kit.lamp('tail', size, x + 0.25, y, z);
         // the cables that hang beside the coupling
-        for (const dz of [-1.8, 0, 1.8]) kit.add(M.dark, box(0.9, 1.5, 1.1, L / 2 - 1, 5.8, z + dz));
+        for (const dz of [-1.8, 0, 1.8]) kit.add(M.dark, box(1.9, 2.1, 1.1, L / 2 - 1.5, 6.1, z + dz));
         kit.add(M.steel, bar([L / 2 - 0.8, 5.4, z], [L / 2 - 0.6, 3.6, z * 0.72], 0.3));
       }
       const flat = nose(11.8);

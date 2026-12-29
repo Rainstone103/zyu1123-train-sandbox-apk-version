@@ -238,7 +238,7 @@ export function maite49(livery: Livery): Car {
   ];
   kit.add(paint('#d8cfb8'), slab(plan(9.2, 0), 19.75, 19.95));
   kit.add(board, slab(plan(9.2, 0), 7.2, DECK.floor));
-  kit.add(M.dark, slab(plan(7.8, 1), 5, 7.2), box(5.4, 1.9, 17.8, DECK.wall + 3.2, 6.3, 0), box(2.4, 1.6, 1.8, DECK.end + 0.6, 5.7, 0));
+  kit.add(M.dark, slab(plan(7.8, 1), 5, 7.2), box(5.4, 1.9, 17.8, DECK.wall + 3.2, 6.3, 0), box(3.2, 1.6, 1.8, DECK.end + 0.2, 5.7, 0));
 
   // the railing, on posts of which two at each side go up to the roof
   const line = [[DECK.wall + 0.3, 8.9], ...[8.9, 8.5, 7.8, 6.8, 5, 2.5, 0].map((z) => [rim(z) - 0.2, z])];

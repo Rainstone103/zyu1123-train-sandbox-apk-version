@@ -86,7 +86,7 @@ function build(kind: string, livery: Livery, snow: boolean): Car {
       } else {
         // with a lip that juts out under the nose
         kit.add(plough, tapered(prow(x + 0.2, 8, 9.5, 13), prow(x - 2, 8.2, 9.9, 13), 1.2, 5.3), slab(prow(x - 0.3, 8.8, 9.9, 13), 5.2, 6.1));
-        kit.add(M.light, box(4, 0.5, 0.9, x - 38, 25.4, 0));
+        kit.add(M.light, box(4, 0.5, 0.9, x - 38, 25.4, 0), ...[-1.4, 1.4].map((d) => box(0.5, 1, 0.6, x - 38 + d, 24.8, 0)));
       }
       // the round cover over the coupler
       const ring = oval(0, 11, 5.1, snow ? 4.9 : 5.6, 72);

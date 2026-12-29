@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Assembly, once } from '../drawing/build';
+import { Assembly, crowdMesh, once } from '../drawing/build';
 import { CROWD_INK, haze, paint } from '../drawing/ink';
 
 /**
@@ -121,9 +121,9 @@ export class Smoke {
     let mesh = this.meshes.get(vapour);
     if (!mesh) {
       const { geometry, material } = billow(vapour);
-      mesh = new THREE.InstancedMesh(geometry, material, MOST);
+      mesh = crowdMesh(geometry, material, MOST);
       mesh.count = 0;
-      mesh.receiveShadow = true; // like everything else drawn with this material, or it would need a shader of its own
+      mesh.castShadow = false;
       mesh.frustumCulled = false;
       this.meshes.set(vapour, mesh);
       this.group.add(mesh);

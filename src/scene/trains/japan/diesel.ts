@@ -190,7 +190,7 @@ export function kiha58(kind: string, livery: Livery): Car {
         kit.lamp('head', 0.7, lamp + 0.6, 22.45, s * 6.7);
         kit.add(cream, rod(0.62, 0.6, 'x', nose(10.7, 7.5) + 0.1, 10.7, s * 7.5, 18));
         kit.lamp('tail', 0.4, nose(10.7, 7.5) + 0.35, 10.7, s * 7.5);
-        kit.add(M.steel, box(0.5, 3.2, 0.5, x - 3.4, 4.6, s * 5.8));
+        kit.add(M.steel, box(0.5, 4, 0.5, x - 3.4, 5, s * 5.8));
       }
       kit.add(M.dark, box(0.5, 1.4, 14.6, x - 3, 2.7, 0));
       // jumper cable, coupler

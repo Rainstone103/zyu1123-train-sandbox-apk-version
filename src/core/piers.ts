@@ -38,7 +38,7 @@ const formOf = ({ kind, frame, tint }: PieceDef): PierForm => {
 };
 
 /** How far each sort of bridge reaches down below its track where it rests on a pier. */
-const SEATS: Partial<Record<NonNullable<PieceDef['frame']>, number>> = { viaduct: 7, girder: 5, through: 4, trough: 3, pony: 3, truss: 2.4, bowed: 2.4 };
+const SEATS: Partial<Record<NonNullable<PieceDef['frame']>, number>> = { viaduct: 7, girder: 5, through: 4, trough: 3, pony: 1.9, truss: 2.4, bowed: 2.4 };
 const seatOf = ({ kind, frame }: PieceDef): number => (frame ? (SEATS[frame] ?? 0) : kind === 'double' ? 7 : 0);
 
 /** Where a piece needs a pier under it: at each of its ends that lies above the table. A bridge spans all that is between them. */

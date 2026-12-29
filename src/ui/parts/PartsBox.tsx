@@ -3,6 +3,7 @@ import { useStore } from '../../app/store';
 import { type PieceDef, canSlope, getDef } from '../../core/pieces';
 import { type SignalLabel, TINTS, describePiece } from '../labels';
 import { PieceIcon } from './PieceIcon';
+import { pulling } from './pulling';
 import { SceneryParts } from './SceneryParts';
 import { ShelfNames } from './ShelfNames';
 import { SignalIcon } from './SignalIcon';
@@ -21,7 +22,7 @@ function useKept<K extends 'tab' | 'shelf' | 'bed'>(key: K): [(typeof kept)[K], 
 
 function Card(props: { held: boolean; onPick(): void; icon: ReactNode; name: string; detail: string; model?: string; modelNote?: string }) {
   return (
-    <button className="part" aria-pressed={props.held} onClick={props.onPick} title={props.modelNote}>
+    <button className="part" aria-pressed={props.held} {...pulling(props.held, props.onPick)} title={props.modelNote}>
       <span className="part-icon">{props.icon}</span>
       <span>
         <span className="part-name">{props.name}</span>
@@ -178,7 +179,7 @@ export function PartsBox() {
   return (
     <aside className="panel parts" aria-label="零件盒">
       <h2>零件盒</h2>
-      <p className="sub">点一样拿起来，再到桌面上放下</p>
+      <p className="sub">点一样拿起来放到桌上，拖过去也行</p>
       <div className="segmented wide" role="tablist" aria-label="零件种类">
         <button role="tab" aria-selected={tab === 'track'} onClick={() => setTab('track')}>
           轨道

@@ -104,6 +104,29 @@ p {
   cursor: pointer;
 }
 
+/* until the first picture is there, nothing but paper is to be seen, and after a while a word about it */
+.scene:not([data-drawn]) canvas {
+  visibility: hidden;
+}
+
+.laying {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-content: center;
+  color: var(--ink-3);
+  font-size: 19px;
+  pointer-events: none;
+  animation: laying-in 0.3s 0.6s both;
+}
+
+@keyframes laying-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* the filters in here only have to exist; nothing shows them */
 .ink-filters {
   position: absolute;

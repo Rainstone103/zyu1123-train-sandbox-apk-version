@@ -81,7 +81,7 @@ function block(kit: Assembly, path: PathDef): void {
   const { len: face } = path;
   kit.add(GREY_GRAVEL, sweep(path, bank(8.4, 5.6, 2, 6.6), face + 0.6, face + 9));
   kit.add(CONCRETE, solid(6, 10, 12.4, face + 4, 7.4, 0)).add(PALE, solid(0.8, 2.6, 13.4, face + 0.7, railTop + 5.4, 0));
-  kit.add(RED, solid(0.4, 1, 13.4, face + 0.3, railTop + 5.4, 0));
+  kit.add(RED, solid(0.4, 1, 13.3, face + 0.3, railTop + 5.4, 0));
 }
 
 /** Puts the rails of a piece on it, and returns them once more for the outline of the piece. */

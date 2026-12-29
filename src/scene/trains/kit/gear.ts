@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Assembly, bar, box, rod } from '../../drawing/build';
 import { M } from './materials';
 
@@ -7,11 +8,13 @@ export function hung(x: number, length: number, z: number, depth: number, height
   return box(length, height, depth, x, floor - height / 2, z);
 }
 
-export const tank = (x: number, length: number, z: number, r = 1.2, y = 4.7): THREE.BufferGeometry =>
-  rod(r, length, 'x', x, y, z, 12);
+/** An air tank that lies along the car, in two straps that hold it to the floor. */
+export const tank = (x: number, length: number, z: number, r = 1.2, y = 4.7, floor = 7.2): THREE.BufferGeometry =>
+  mergeGeometries([rod(r, length, 'x', x, y, z, 12), ...[-0.3, 0.3].map((at) => box(0.5, floor - y, r * 1.7, x + at * length, (floor + y) / 2, z))]);
 
+/** A coupler, and behind it the block under the floor that it is held in. */
 export function coupler(kit: Assembly, x: number, end: 1 | -1, y = 5.3): void {
-  kit.add(M.dark, box(2.4, 1.2, 1.7, x + end * 0.9, y, 0));
+  kit.add(M.dark, box(2.4, 1.2, 1.7, x + end * 0.9, y, 0), box(3, 2.6, 2.4, x - end * 1.7, y + 0.9, 0));
 }
 
 /** A diamond pantograph, raised, with its frame standing on the roof at `top` and its knees `spread` out. */
@@ -29,7 +32,8 @@ export function diamond(kit: Assembly, x: number, top: number, reach = 8.3, spre
       kit.add(M.steel, bar([x + side * 1.3, base + 0.1, z], [x + side * spread, knee, z], 0.3));
       kit.add(M.steel, bar([x + side * spread, knee, z], [x + side * 0.7, head, z * 0.8], 0.28));
     }
-    kit.add(M.steel, box(0.28, 0.28, 5.4, x + side * spread, knee, 0));
+    // the shaft that the lower arms turn on, and the bar between their knees
+    kit.add(M.steel, box(0.3, 0.3, 7, x + side * 1.3, base, 0), box(0.28, 0.28, 5.4, x + side * spread, knee, 0));
     kit.add(M.steel, box(0.35, 0.3, 9.4, x + side * 0.9, head + 0.2, 0));
     // the shoe turns down at its ends
     for (const z of [-1, 1]) {
@@ -50,7 +54,7 @@ export function singleArm(kit: Assembly, x: number, top: number, towards: 1 | -1
   kit.add(M.steel, box(7.4, 0.35, 0.8, x, base, 0));
   kit.add(M.steel, bar([x - towards * 2.6, base + 0.2, 0], knee, 0.55));
   kit.add(M.steel, bar([x - towards * 1.2, base + 0.1, 0.7], [knee[0] - towards * 0.5, knee[1] - 0.7, 0.4], 0.2));
-  kit.add(M.steel, bar(knee, [x, head, 0], 0.4));
+  kit.add(M.steel, bar(knee, [x, head, 0], 0.4), box(2, 0.24, 0.5, x, head + 0.04, 0)); // the shoes lie on its end
   for (const dx of [-0.9, 0.9]) {
     kit.add(M.steel, box(0.32, 0.28, 8.2, x + dx, head + 0.2, 0));
     for (const z of [-1, 1]) kit.add(M.steel, bar([x + dx, head + 0.2, z * 4.1], [x + dx, head - 1, z * 5.6], 0.24));

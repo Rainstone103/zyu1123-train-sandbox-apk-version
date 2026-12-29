@@ -1,4 +1,4 @@
-import { bar, box, pipe, shade } from '../../../drawing/build';
+import { box, pipe, shade } from '../../../drawing/build';
 import { paint } from '../../../drawing/ink';
 import { type Car, Half, M, handbrake, heaped, mirroredAt, underneath } from '../../kit';
 import { WHITE, notes } from './lettering';
@@ -47,7 +47,7 @@ export function seki(): Car {
     kit.add(steel, box(0.5, rim - low, 2 * hz, x, (low + rim) / 2, 0), box(1.6, 0.5, 2 * hz, x + s * 0.8, rim - 0.25, 0), box(1.8, 0.35, 2 * hz - 0.6, x + s * 0.7, flange, 0));
     for (const z of [-5, 0, 5]) kit.add(steel, box(0.8, rim - low - 1, 0.5, x + s * 0.4, (low + rim) / 2, z));
     kit.add(edge, box(1.6, 2.1, 17.4, s * (L / 2 - 0.8), low + 0.8, 0));
-    for (const y of [13, 15.5, 18]) kit.add(M.steel, bar([x + s * 1, y, s * 5.6], [x + s * 1, y, s * 7.8], 0.24));
+    for (const y of [13, 15.5, 18]) kit.add(M.steel, ...pipe([[x, y, s * 5.6], [x + s, y, s * 5.6], [x + s, y, s * 7.8], [x, y, s * 7.8]], 0.24));
   }
   kit.add(paint('#4f4b46'), heaped(-L / 2 + 1.9, L / 2 - 1.9, hz - 0.1, rim - 1, 2.6, 3));
   underneath(kit, L, 5.2, 6.3);

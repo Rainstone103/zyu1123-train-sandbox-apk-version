@@ -1,6 +1,6 @@
 import { type Paint, paint } from '../../drawing/ink';
 import { GILT, GREEN, GREY_DARK, PAVING, RED, STONE, TILES, VERGE, couplets, lantern, lattice, luck, sign, sunHeater } from '../kit/china';
-import { car, fruits, kitchenGarden } from '../kit/garden';
+import { car, fruitTree, kitchenGarden } from '../kit/garden';
 import { P, airCon, bars, bicycle, gable, hip, hut, parapet, pent, posy, potted, sapling, sash, washing, waterTank } from '../kit/parts';
 import { FOLK, dog, figure } from '../kit/people';
 import { INKS, slidingDoors } from '../kit/shell';
@@ -33,11 +33,11 @@ function hen(b: Site, u: number, w: number, turn: number, coat = paint('#a8683f'
   }, turn);
 }
 
-/** A door of two leaves with lines of luck round it. */
+/** A door of two leaves with lines of luck round it. It stands before the foot of the wall. */
 function door(b: Site, u: number, wood: Paint, half = 2.8, high = 12): void {
-  b.rect(GREY_DARK, u - half - 0.5, u + half + 0.5, 0.5, high + 0.9, 0.1).rect(wood, u - half, u + half, 0.8, high + 0.4, 0.2).rect(P.dark, u - 0.12, u + 0.12, 0.8, high + 0.4, 0.3);
+  b.block(GREY_DARK, u - half - 0.5, u + half + 0.5, 0.5, high + 0.9, 0, 0.55, false).rect(wood, u - half, u + half, 0.8, high + 0.4, 0.65).rect(P.dark, u - 0.12, u + 0.12, 0.8, high + 0.4, 0.75);
   couplets(b, u, 0.5, half + 0.4, high + 0.6, 0.3);
-  for (const s of [-1, 1]) b.at(u + (s * half) / 2, 5.4, 0.34, () => b.drawn(luck(), 0, 0, 0, 1.9, 1.9));
+  for (const s of [-1, 1]) b.at(u + (s * half) / 2, 5.4, 0.79, () => b.drawn(luck(), 0, 0, 0, 1.9, 1.9));
 }
 
 /** The wall of a yard from the front of the house to the street, with a gap for the gate as seen from there. */
@@ -62,7 +62,7 @@ function whitewashed(): Site {
   const b = plot(PAVING);
   const [HX, FRONT, BACK, EAVE] = [20, -3, 19, 29];
   const middle = (FRONT + BACK) / 2;
-  b.block(LIME, -HX, HX, 0.5, EAVE, FRONT, BACK).block(STONE, -HX - 0.4, HX + 0.4, 0.5, 2.8, FRONT - 0.4, BACK + 0.4, false);
+  b.block(LIME, -HX, HX, 0.5, EAVE, FRONT, BACK).block(STONE, -HX - 0.6, HX + 0.6, 0.5, 2.8, FRONT - 0.4, BACK + 0.4, false);
   gable(b, BLACK, { width: 2 * HX - 3, depth: BACK - FRONT, eave: EAVE, rise: 8, over: 1.4, z: middle, thick: 1, verge: VERGE, ridge: VERGE });
   const each = 4.6;
   for (const s of [-1, 1]) {
@@ -97,7 +97,7 @@ function whitewashed(): Site {
   b.block(LIME, -6, 6, 0.5, 18, -1.6, 0.3).rect(paint('#5b4331'), -3, 3, 0.5, 11, 0.45).rect(P.dark, -0.12, 0.12, 0.5, 11, 0.55);
   for (const s of [-1, 1]) {
     b.block(STONE, s * 3.6 - 0.6, s * 3.6 + 0.6, 0.5, 11.6, 0.3, 0.9, false).disc(GILT, s * 0.9, 5.8, 0.4, 0.6, 8);
-    lantern(b, s * 5.2, 9.4, 2, 1.25);
+    lantern(b, s * 5.2, 9.4, 2, 1.25, 11.8, true);
     horn(b, VERGE, s * 7, 19, s, -1.1, -0.2, 0.7);
   }
   b.block(STONE, -4.2, 4.2, 11, 12.2, 0.3, 0.9, false).rect(GREY_DARK, -5, 5, 13, 16.6, 0.4);
@@ -125,14 +125,14 @@ function brickFarm(): Site {
     b.block(STONE, u - 5.2, u + 5.2, 5, 5.8, 0, 0.9, false).rect(P.white, u - 4.8, u + 4.8, 5.8, 13.6, 0.1);
     for (const k of [-1, 0, 1]) b.rect(frame, u + k * 3.1 - 1.5, u + k * 3.1 + 1.5, 6.1, 13.3, 0.2).rect(P.glass, u + k * 3.1 - 1.1, u + k * 3.1 + 1.1, 6.5, 10.2, 0.3).rect(P.glass, u + k * 3.1 - 1.1, u + k * 3.1 + 1.1, 10.7, 12.9, 0.3);
   }
-  for (const [u, coat] of [[-6.6, CORN], [-5.4, CORN], [5.4, CHILLI], [6.6, CORN], [19.4, CORN], [20.6, CHILLI]] as const) string(b, coat, u, 13.8, 0.9);
+  for (const [u, coat] of [[-6.6, CORN], [-5.4, CORN], [5.4, CHILLI], [6.6, CORN], [19.4, CORN], [20.6, CHILLI]] as const) string(b, coat, u, 13.8, 0.6);
   b.facing(0, 0, 0, BACK);
   for (const u of [-14, 0, 14]) sash(b, u, 8, 5, 4.4, { frame, glass: P.dim });
   yardWall(b, BRICK, STONE, 9, 25, FRONT, [-15, -3]);
   // the gate: two pillars and a beam, doors of iron, and what every family wishes for
   b.facing(Math.PI, 0, 0, 0.4 - Z);
-  for (const u of [-14, -4]) b.block(BRICK, u - 1.4, u + 1.4, 0.5, 14, -2, 0.4);
-  b.block(BRICK, -15.4, -2.6, 14, 17.8, -2, 0.4).block(RED_TILES, -16.4, -1.6, 17.8, 18.8, -2.8, 0.4, false);
+  for (const u of [-14, -4]) b.block(BRICK, u - 1.4, u + 1.4, 0.5, 14, -2.1, 0.4);
+  b.block(BRICK, -15.4, -2.6, 14, 17.8, -2.1, 0.4).block(RED_TILES, -16.4, -1.6, 17.8, 18.8, -2.8, 0.4, false);
   b.drawn(sign('gate:north', 9, 2.4, (pen) => pen.ground('#f0e4c8').frame(0.1, 8.9, 0.1, 2.3, 0.2, '#4c7f8c').text('家和万事兴', 4.5, 1.2, 1.5, RED, { type: 'kai', apart: 0.06 })), -9, 14.8, 0.5);
   b.block(BRICK, -12.6, -5.4, 12, 14, -2, 0.4, false).block(paint('#a5382b'), -12.6, -5.4, 0.8, 12, -1.2, -0.8, false).rect(P.dark, -9.1, -8.9, 0.8, 12, -0.7);
   for (const u of [-12, -9.6, -8.4, -6]) for (const v of [3, 6, 9]) b.disc(GILT, u + (u < -9 ? 0.6 : -0.6), v, 0.35, -0.65, 6);
@@ -140,8 +140,7 @@ function brickFarm(): Site {
   b.facing(0);
   kitchenGarden(b, -22, -3, -17.6, -13.6);
   b.facing(Math.PI);
-  sapling(b, 13, 0.5, 10, 16, 5);
-  fruits(b, 13, 16, 10, 5, '#dc7a2e', 14, 0.7);
+  fruitTree(b, 13, 0.5, 10, 16, 5, P.leaves, '#dc7a2e', 14, 0.7);
   for (const [u, w, turn] of [[-15, 9, 0.8], [-6, 12, -1.6], [2, 7, 2.4]]) hen(b, u, w, turn, turn > 2 ? P.white : undefined);
   figure(b, -4, 5, FOLK.farmer, 0.5, 0.5);
   return b;
@@ -165,9 +164,9 @@ function tiled(): Site {
   // a skirt of glazed tiles round the top, as on a palace
   pent(b, glaze, -HX - 0.6, HX + 0.6, TALL + 2.6, 2.8, 2.4, 0.6);
   // a shutter for whatever has wheels, and the door
-  b.rect(P.steel, -16.4, -3.6, 0.5, 14, 0.1).rect(paint('#a9b0ae', 'boards'), -15.8, -4.2, 0.5, 13.4, 0.2).block(P.steel, -16.4, -3.6, 13.4, 15.2, 0, 1.4, false);
+  b.block(P.steel, -16.4, -3.6, 0.5, 14, 0, 0.4, false).rect(paint('#a9b0ae', 'boards'), -15.8, -4.2, 0.5, 13.4, 0.5).block(P.steel, -16.4, -3.6, 13.4, 15.2, 0, 1.4, false);
   door(b, 8, paint('#9a4032'), 3.4, 12.6);
-  b.rect(GILT, 5.2, 7.4, 8.4, 11.6, 0.3).rect(GILT, 8.6, 10.8, 8.4, 11.6, 0.3);
+  b.rect(GILT, 5.2, 7.4, 8.4, 11.6, 0.75).rect(GILT, 8.6, 10.8, 8.4, 11.6, 0.75);
   for (const floor of [0, 1]) {
     const v = GROUND + floor * FLOOR;
     b.block(P.white, -HX, HX, v - 1, v + 0.3, 0, 5.4);
@@ -179,7 +178,7 @@ function tiled(): Site {
       for (const k of [-0.33, 0.33]) b.rect(P.white, u + k * half - 0.2, u + k * half + 0.2, v + 4, v + 12.2, 0.32);
     }
     b.rect(P.white, -3.2, 3.2, v + 0.3, v + 12.6, 0.1).rect(blue, -2.8, 2.8, v + 0.6, v + 12.2, 0.2).rect(P.white, -0.2, 0.2, v + 0.3, v + 12.2, 0.32);
-    if (!floor) washing(b, 5, 17, v + 13, 3.6, 2);
+    if (!floor) washing(b, 5, 17, v + 13, 3.6, 2, v + 0.3);
   }
   for (const s of [-1, 1]) {
     b.rod(P.white, [s * (HX - 1), 0.5, 4.4], [s * (HX - 1), GROUND - 1, 4.4], 0.9, { sides: 10, casts: true });
@@ -265,12 +264,12 @@ function villa(): Site {
     window(u, 21, 3.4, 7.4);
   }
   window(0, 18.4, 3.6, 8, true);
-  b.rect(P.white, -4.6, 4.6, 0.5, 14.4, 0.1).rect(paint('#7f3226'), -3.8, 3.8, 0.8, 13.6, 0.2).rect(P.dark, -0.14, 0.14, 0.8, 13.6, 0.3);
+  b.block(P.white, -4.6, 4.6, 0.5, 14.4, 0, 0.4, false).rect(paint('#7f3226'), -3.8, 3.8, 0.8, 13.6, 0.5).rect(P.dark, -0.14, 0.14, 0.8, 13.6, 0.6);
   for (const s of [-1, 1]) {
-    b.rect(GILT, s * 1.9 - 1, s * 1.9 + 1, 7, 12, 0.3).at(s * 1.9, 3, 0.35, () => b.drawn(luck(), 0, 0, 0, 2, 2));
+    b.rect(GILT, s * 1.9 - 1, s * 1.9 + 1, 7, 12, 0.6).at(s * 1.9, 3, 0.65, () => b.drawn(luck(), 0, 0, 0, 2, 2));
     // the porch, and the balcony on it
     b.block(STONE, s * 6.4 - 1.5, s * 6.4 + 1.5, 0.5, 3, 5.6, 8.6, false).rod(P.white, [s * 6.4, 3, 7.1], [s * 6.4, 14.6, 7.1], 1.05, { to: 0.9, sides: 12, casts: true }).block(P.white, s * 6.4 - 1.5, s * 6.4 + 1.5, 14.6, 15.6, 5.6, 8.6, false);
-    lantern(b, s * 3.4, 12.6, 7, 1.4);
+    lantern(b, s * 3.4, 12.6, 7, 1.4, 15.7);
   }
   b.block(P.white, -8.4, 8.4, 15.6, 17.4, 0, 9.2).block(P.white, -8.4, 8.4, 22, 22.7, 8.4, 9.2, false);
   for (let i = 0; i <= 8; i++) b.rod(P.white, [-7.8 + i * 1.95, 17.4, 8.8], [-7.8 + i * 1.95, 22, 8.8], 0.42, { sides: 5, open: true });
@@ -319,6 +318,7 @@ function stilts(): Site {
   const rail = (u0: number, u1: number, w: number): void => {
     b.block(beam, u0, u1, FLOOR + 5.4, FLOOR + 6, w - 0.4, w + 0.2, false).block(beam, u0, u1, FLOOR + 1, FLOOR + 1.5, w - 0.3, w + 0.1, false);
     bars(b, beam, u0 + 0.6, u1 - 0.6, FLOOR + 1.5, FLOOR + 5.4, w, Math.round((u1 - u0) / 1.5), 0.34);
+    for (const u of [u0 + 0.4, u1 - 0.4]) b.block(beam, u - 0.4, u + 0.4, FLOOR, FLOOR + 6, w - 0.4, w + 0.2, false);
   };
   b.facing(Math.PI, 0, 0, FRONT);
   rail(-21, 12, 5.4);
@@ -328,7 +328,7 @@ function stilts(): Site {
   for (const u of [-10.5, 10.5]) lantern(b, u, EAVE - 4.6, 4.2, 1.5);
   for (const s of [-1, 1]) {
     b.facing((s * Math.PI) / 2, s * HX, 0, 0);
-    rail(s > 0 ? -5 : -5.4, s > 0 ? 12.4 : 5, 4.4);
+    rail(s > 0 ? -5 : -12.4, s > 0 ? 12.4 : 5, 4.4);
     b.at(0, 0, 0, () => lattice(b, s * -3, FLOOR + 5, 5, 5.4, beam));
   }
   b.facing(0, 0, 0, BACK);
@@ -398,7 +398,7 @@ function halt(): Site {
   for (const u of [-19, 19]) window(u);
   b.board(sign('halt:out', 7, 1.8, (pen) => pen.ground('#2f6496').text('出 站 口', 3.5, 0.9, 1.3, cream, { type: 'hei' })), P.steel, 0, 12.4, 7, 0.3);
   b.block(OAK, -23, -11, 3, 3.6, 1.6, 4, false).block(OAK, -22, -21, 0.5, 3, 1.8, 3.8, false).block(OAK, -13, -12, 0.5, 3, 1.8, 3.8, false);
-  b.rod(P.iron, [10.6, 13, 2], [10.6, 11.4, 2], 0.14, { sides: 4 }).rod(GILT, [10.6, 9.8, 2], [10.6, 11.4, 2], 1, { to: 0.4, sides: 9 });
+  b.rod(P.iron, [10.6, 15.6, 2], [10.6, 11.4, 2], 0.14, { sides: 4 }).rod(GILT, [10.6, 9.8, 2], [10.6, 11.4, 2], 1, { to: 0.4, sides: 9 });
   figure(b, 14, 5, FOLK.stationmaster, 0.2, 0.5);
   for (const s of [-1, 1]) {
     b.facing((s * Math.PI) / 2, s * HX, 0, (FRONT + BACK) / 2);

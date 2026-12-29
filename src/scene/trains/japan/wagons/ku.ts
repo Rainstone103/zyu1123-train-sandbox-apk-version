@@ -85,7 +85,7 @@ export function ku(which: 'orange' | 'tricolour'): Car {
     // at either end a frame that one drives through, and the plates that make a way to the next wagon, standing upright
     const end = coat(s > 0 ? L : 0);
     kit.add(end, pierced(2 * hz, low, edge, [[1.6, 2 * hz - 1.6]], sill, deck).rotateY(Math.PI / 2).translate(s * (L / 2 - 0.4) - 0.4, 0, hz));
-    for (const z of [-4.8, 4.8]) for (const y of [sill, edge - 0.4]) kit.add(end, box(0.4, 3.6, 3.8, s * (L / 2 - 0.2), y + 1.8, z));
+    for (const z of [-4.8, 4.8]) for (const y of [sill, edge - 0.4]) kit.add(end, box(0.4, 3.6, 3.8, s * (L / 2 - 0.16), y + 1.8, z));
     kit.add(M.dark, box(26, 2.6, 5.4, s * 24, 3.7, s * 5.2), rod(1.15, 0.3, 'z', s * 15, 3.6, s * 8.4, 16));
   }
   const colours = ['#e3dccb', '#a8483f', '#4f7393', '#c9a24e', '#6f8a6a', '#b9bbb6', '#d9d1bd', '#7a4a4a'];

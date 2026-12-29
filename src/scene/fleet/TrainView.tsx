@@ -1,18 +1,20 @@
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { type Train, powerOf, sim, unitsOf } from '../../app/fleet';
+import { type Train, type TrainSpec, powerOf, sim, unitsOf } from '../../app/fleet';
 import { stepSim } from '../../app/sim';
 import { useStore } from '../../app/store';
+import type { Topology } from '../../core/layout';
 import { Ride } from '../../core/motion';
 import { carPoses, trainFits } from '../../core/train';
-import { mannerOf, trainType } from '../../data/trains';
+import { type TrainType, type Unit, mannerOf, trainType } from '../../data/trains';
 import { CLICK_SLOP } from '../crowds';
 import { TRACK, placeAt } from '../drawing/look';
+import { workshop } from '../drawing/workshop';
 import { Exhaust } from './exhaust';
 import { running } from './running';
 import { Smoke } from './smoke';
-import { TrainModel } from './trainModel';
+import { TrainModel, prepare } from './trainModel';
 
 /** A frame that took too long must not fling the trains down the line. */
 const LONGEST_STEP = 0.05;
@@ -55,26 +57,60 @@ function canTake(id: number): boolean {
   return tool.type === 'select' && !placingTrain && chosen !== id && seat !== 'cab';
 }
 
+/** A train that is on the table to be seen, and what it was made after. */
+interface OnShow {
+  spec: TrainSpec;
+  type: TrainType;
+  units: Unit[];
+  model: TrainModel;
+  ride: Ride;
+  exhaust: Exhaust;
+  travelled: number;
+  /** The track that it was last seen on. */
+  topo?: Topology;
+}
+
 /** One train: its cars where the track takes them, swaying and leaning, and what comes out of its chimneys. */
 function TrainView({ train: { id, spec, direction }, smoke }: { train: Train; smoke: Smoke }) {
   const invalidate = useThree((s) => s.invalidate);
-  const type = trainType(spec.type);
-  const units = useMemo(() => unitsOf(spec), [spec]);
   const holder = useMemo(() => new THREE.Group(), []);
-  const onShow = useRef<{ model: TrainModel; ride: Ride; exhaust: Exhaust; travelled: number } | null>(null);
+  const onShow = useRef<OnShow | null>(null);
+  const putAway = (): void => {
+    onShow.current?.model.group.removeFromParent();
+    onShow.current?.model.dispose();
+    onShow.current = null;
+    running.delete(id);
+  };
 
+  const facing = useRef(direction);
   useLayoutEffect(() => {
-    const model = new TrainModel(type, units, spec.livery);
-    onShow.current = { model, ride: new Ride(units, mannerOf(type)), exhaust: new Exhaust(model, smoke), travelled: 0 };
-    holder.add(model.group);
-    return () => {
-      holder.remove(model.group);
-      onShow.current = null;
-      running.delete(id);
-      model.dispose();
-    };
-  }, [holder, smoke, id, type, units, spec.livery]);
-  useLayoutEffect(() => onShow.current?.model.light(direction), [type, units, spec.livery, direction]);
+    facing.current = direction;
+    onShow.current?.model.light(direction);
+  }, [direction]);
+
+  // some of its cars may have to be made first, and for as long as that takes the train stays as it was, unless it is on another table now
+  useLayoutEffect(() => {
+    if (onShow.current?.topo !== useStore.getState().topo) putAway();
+    const [type, units] = [trainType(spec.type), unitsOf(spec)];
+    const cars = prepare(type, units, spec.livery);
+    invalidate();
+    return workshop.take(() => {
+      if (!cars.next().done) return true;
+      const model = new TrainModel(type, units, spec.livery);
+      model.light(facing.current);
+      putAway();
+      onShow.current = { spec, type, units, model, ride: new Ride(units, mannerOf(type)), exhaust: new Exhaust(model, smoke), travelled: 0 };
+      holder.add(model.group);
+      return false;
+    });
+  }, [holder, smoke, spec, invalidate]);
+  const name = `train:${id}`;
+  useLayoutEffect(() => () => {
+    putAway();
+    // the mouse is over it no longer, although it has not moved
+    const { hovered, hover } = useStore.getState();
+    if (hovered === name) hover(null);
+  }, []);
 
   useFrame((_, dt) => {
     const moving = sim.get(id);
@@ -82,22 +118,23 @@ function TrainView({ train: { id, spec, direction }, smoke }: { train: Train; sm
     if (!moving || !train) return;
     const step = stepOf(dt);
     const { at, v, a } = moving;
-    const { model, ride, exhaust } = train;
+    const { spec: made, type, units, model, ride, exhaust } = train;
     const { top, pull, brake } = powerOf(type);
+    const { topo } = useStore.getState();
+    train.topo = topo;
     train.travelled += v * step;
     const jostling = ride.couple(v, step);
-    const poses = carPoses(useStore.getState().topo, at, units, type.gap, ride.closed);
+    const poses = carPoses(topo, at, units, type.gap, ride.closed);
     const rocking = ride.rock(poses, v / top, a / brake, train.travelled / top, step);
     model.place(poses, train.travelled, ride);
     exhaust.step({ travelled: train.travelled, speed: v, effort: (a * Math.sign(v)) / pull }, step);
-    running.set(id, { units, poses, leans: ride.leans, travelled: train.travelled, axles: model.axles, beat: model.beat });
+    running.set(id, { spec: made, units, poses, leans: ride.leans, travelled: train.travelled, axles: model.axles, beat: model.beat });
     if (jostling || rocking) invalidate();
   }, -2);
 
   const handle = useMemo(() => new Handle(id), [id]);
   const handlers = useMemo(() => {
     const { hover, clickTrain } = useStore.getState();
-    const name = `train:${id}`;
     return {
       onPointerMove: (e: ThreeEvent<PointerEvent>) => {
         if (!canTake(id)) return;
@@ -118,7 +155,7 @@ function TrainView({ train: { id, spec, direction }, smoke }: { train: Train; sm
 
   return (
     <>
-      <primitive object={holder} name={`train:${id}`} />
+      <primitive object={holder} name={name} />
       <primitive object={handle} {...handlers} />
     </>
   );

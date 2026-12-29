@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD } from './board';
 import { SAMPLES } from './samples';
-import { LONGEST_NAME, type SaveData, parseFile, parseSave, serializeFile, serializeSave, tidyName } from './save';
+import { LONGEST_NAME, type SaveData, fileNameOf, parseFile, parseSave, serializeFile, serializeSave, tidyName } from './save';
 
 describe('saving', () => {
   const { layout } = SAMPLES[0].build();
@@ -147,7 +147,23 @@ describe('a layout as a file', () => {
   it('never has a name that breaks the page', () => {
     expect(tidyName('  山\n线\t \u0007 图  ')).toBe('山 线 图');
     expect(tidyName('长'.repeat(200))).toHaveLength(LONGEST_NAME);
+    // a picture is two letters long, and half of one is nothing
+    expect(tidyName(`${'长'.repeat(LONGEST_NAME - 1)}🚂`)).toBe('长'.repeat(LONGEST_NAME - 1));
     expect(parseFile(file({ name: { toString: 'no' } }))).toMatchObject({ name: '' });
     expect(parseFile(file({ time: 'yesterday', spare: 'yes' }))).toMatchObject({ time: 0 });
+  });
+
+  it('keeps the id that the application has given it, and no other', () => {
+    expect(parseFile(serializeFile({ id: 'kmjq1x2ab3cd', name: '江边', time: 5, data }))).toEqual({ id: 'kmjq1x2ab3cd', name: '江边', time: 5, data });
+    // the samples are called like that
+    for (const id of ['town', '', 7, null]) expect(parseFile(file({ id }))).not.toHaveProperty('id');
+  });
+
+  it('is read whatever an editor has put in front of it', () => {
+    expect(parseFile(`\uFEFF${file({})}`)).toMatchObject({ name: '江边' });
+  });
+
+  it('is called like the layout, as far as every system allows that', () => {
+    expect(['江边的小镇', 'a/b: 山线?', '..山线.. ', '1.5 倍', 'CON', 'con.2', 'console', '???'].map(fileNameOf)).toEqual(['江边的小镇', 'a_b_ 山线_', '_山线_', '1.5 倍', 'CON_', 'con_.2', 'console', '_']);
   });
 });

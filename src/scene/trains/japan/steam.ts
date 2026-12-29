@@ -130,10 +130,11 @@ function numberPlate(kit: Car, text: string, x: number, y: number): void {
   kit.sign(6.4, 1.9, draw, (board) => board.translate(x, y, 0));
 }
 
-/** Coal, heaped over a floor from x0 to x1 and `half` to either side. */
+/** Coal, heaped over a floor from x0 to x1 and `half` to either side: a layer of it, and the lumps on top. */
 function heap(kit: Car, x0: number, x1: number, half: number, y: number): void {
   const coal = paint('#353638', 'stones');
   const span = Math.round(x1 - x0);
+  kit.add(coal, box(span, 1.6, half * 2 + 1.4, (x0 + x1) / 2, y - 0.1, 0));
   for (let i = 0; i < span; i++) {
     const lump = new THREE.IcosahedronGeometry(1.5 + ((i * 7) % 5) * 0.28, 0);
     lump.translate(x0 + ((i * 11) % span), y + ((i * 5) % 4) * 0.7, -half + ((i * 7) % (half * 2 + 1)));
@@ -181,8 +182,8 @@ export function d51(livery: Livery): THREE.Group {
   for (const z of [-5.5, 5.5]) kit.add(M.dark, rod(1.65, 0.4, 'z', 30.8, 23.1, z, 22));
   kit.add(M.brass, rod(0.5, 2, 'y', -14.6, 23.2, 0.9, 10), rod(0.5, 2, 'y', -12.7, 23.2, 0.9, 10));
   kit.add(IRON, rod(1, 2.2, 'z', -21.4, 23.6, 0, 16), rod(1, 2.2, 'z', -25, 23.6, 0, 16), rod(0.6, 6, 'x', -23, 23.1, 0, 10));
-  // headlamp
-  kit.add(IRON, rod(1.45, 1.8, 'x', 33.8, 25.2, 0, 22));
+  // headlamp, on a foot that stands on the smokebox
+  kit.add(IRON, rod(1.45, 1.8, 'x', 33.8, 25.2, 0, 22), box(0.8, 2.6, 1, 32.8, 23, 0));
   kit.lamp('head', 1.2, 34.8, 25.2, 0);
 
   // cab, with its long roof reaching back over the tender
@@ -220,15 +221,16 @@ export function d51(livery: Livery): THREE.Group {
     // smoke deflectors
     const plate: [number, number][] = [[25.6, 12.9], [32.2, 12.9], [38.4, 7.4], [38.4, 18.2], [35.4, 21.5], [25.6, 21.5]];
     kit.add(IRON, slabUp(plate, 0.18, side * 8.7));
-    // pump and pipes
-    kit.add(IRON, rod(1.15, 6.2, 'y', side > 0 ? -12.4 : -4, 9.7, side * 8.1, 14));
-    kit.add(M.steel, bar([-29, 19.6, side * 5.2], [25, 19.2, side * 5.2], 0.3), bar([-29, 11.4, side * 9], [-14, 10.2, side * 9], 0.35));
+    // pump and pipes: on the right the steam comes down to it through the board
+    const pump = side > 0 ? -12.4 : -4;
+    kit.add(IRON, rod(1.15, 6.2, 'y', pump, 9.7, side * 8.1, 14), rod(0.45, side > 0 ? 2.6 : 0.6, 'y', pump, side > 0 ? 13.8 : 12.6, side * 8.1, 10));
+    kit.add(M.steel, bar([-29, 19.6, side * 5.2], [25, 19.2, side * 5.2], 0.3), bar([-30.2, 11.5, side * 9], [pump - 0.6, 10.2, side * 9], 0.35));
     // steps up to the front beam
-    kit.add(IRON, box(1, 4.6, 1.6, 38, 4.4, side * 8.2));
+    kit.add(IRON, box(1.6, 4.6, 1.6, 38.3, 4.4, side * 8.2));
   }
 
   // frames, buffer beam, coupler, cowcatcher
-  kit.add(M.dark, box(66, 2.6, 5, 2, 7.6, 0), box(1.4, 3, 17.4, 39.6, 7.6, 0), box(2.2, 1.8, 2, 40.8, 6.4, 0));
+  kit.add(M.dark, box(70, 2.6, 5, 4, 7.6, 0), box(1.4, 3, 17.4, 39.6, 7.6, 0), box(2.2, 1.8, 2, 40.8, 6.4, 0));
   kit.add(IRON, slab([[38.6, -8.6], [38.6, 8.6], [36.8, 8.6], [36.8, -8.6]], 1.4, 4.2), box(10, 0.4, 14, 35.4, 12.2, 0));
   kit.add(M.dark, box(14, 3, 11, -32, 6.4, 0));
   kit.lamp('tail', 0.5, 40.4, 9.6, 7.4);
@@ -250,7 +252,7 @@ export function tenderD51(): Car {
   kit.add(paint('#ece7da', 'bare'), box(32, 0.3, 0.3, 3, 20.2, 9.06), box(32, 0.3, 0.3, 3, 20.2, -9.06));
   heap(kit, -10, 17, 6, 17.6);
   kit.add(M.dark, box(1.2, 2.4, 15, -23.8, 6.4, 0), box(2, 1.6, 1.8, -24.4, 5.6, 0));
-  kit.add(IRON, rod(1, 1.4, 'x', -23.6, 18.4, 0, 18));
+  kit.add(IRON, rod(1, 1.4, 'x', -23.6, 18.4, 0, 18), box(0.7, 1, 0.9, -23, 17.1, 0));
   for (const z of [-6.8, 6.8]) kit.add(M.bright, bar([-23.8, 7, z], [-23.8, 17, z], 0.25));
   return kit;
 }
@@ -366,12 +368,13 @@ export function c62(livery: Livery): THREE.Group {
     kit.add(M.steel, bar([24.8, 20.1, side * 6], [-32, 20, side * 6], 0.24));
     kit.add(IRON, rod(1.55, 12.6, 'x', -1.8, 11.7, side * 7.4, 22));
     for (const y of [14, 13.3, 12.6]) kit.add(M.bright, bar([8.5, y, side * 9], [-8.4, y, side * 9], 0.2));
+    for (const x of [7.6, 0, -7.6]) kit.add(M.steel, bar([x, 14.5, side * 9], [x, 12.5, side * 9], 0.24));
     // steps
-    kit.add(IRON, box(0.3, 4, 0.5, 41.4, 4.6, side * 8.9), box(1.6, 0.3, 1.8, 41.2, 2.6, side * 8.7), box(0.4, 7.6, 0.4, -40.4, 7.2, side * 8.8), box(0.4, 7.6, 0.4, -44.6, 7.2, side * 8.8));
+    kit.add(IRON, box(0.3, 4.8, 0.5, 41.4, 5, side * 8.9), box(1.6, 0.3, 1.8, 41.2, 2.6, side * 8.7), box(0.4, 7.6, 0.4, -40.4, 7.2, side * 8.8), box(0.4, 7.6, 0.4, -44.6, 7.2, side * 8.8));
     for (const y of [3.6, 6.1, 8.6]) kit.add(IRON, box(4.2, 0.3, 1.4, -42.5, y, side * 8.6));
   }
-  // on the left the air pump, and on the board in front of it the feed pump behind its shield
-  kit.add(IRON, rod(1.9, 3.3, 'y', -12.2, 13, -7.9, 24), rod(1.35, 3.6, 'y', -11, 9.1, -8.1, 20), rod(1.35, 3.6, 'y', -13.8, 9.1, -8.1, 20));
+  // on the left the air pump, with the pipe that brings its steam, and on the board in front of it the feed pump behind its shield
+  kit.add(IRON, rod(1.9, 3.3, 'y', -12.2, 13, -7.9, 24), rod(1.35, 3.6, 'y', -11, 9.1, -8.1, 20), rod(1.35, 3.6, 'y', -13.8, 9.1, -8.1, 20), rod(0.9, 0.8, 'y', -12.4, 11.1, -8, 16), rod(0.45, 2.4, 'y', -12.2, 15.6, -7.9, 10));
   for (const y of [11.6, 14.3]) kit.add(M.brass, rod(1.96, 0.3, 'y', -12.2, y, -7.9, 24));
   kit.add(IRON, box(3.4, 2.3, 2, -4, 16.6, -7.7), rod(0.95, 3, 'x', -7, 16.4, -7.7, 16));
   kit.add(IRON, slabUp([[5, 14.8], [1.8, 14.8], [1.8, 17.6], [2.6, 17.5], [4, 16.4]], 0.9, -7.8));
@@ -403,7 +406,9 @@ export function c62(livery: Livery): THREE.Group {
     return [z, 22.75 + 2.8 * Math.sqrt(Math.max(1 - (z / 9.8) ** 2, 0))];
   });
   kit.add(IRON, skin(roof, -49.8, front + 0.5), prism(roof.map(([z, y]) => [z, y - 0.12]), back, front + 0.4));
-  kit.add(IRON, box(3.4, 0.4, 15, -51.2, 23.5, 0), box(4, 0.7, 6, -39, 25.6, 0));
+  // the middle of it reaches further back, over the front of the tender
+  const lip = roof.filter(([z]) => Math.abs(z) < 7.7);
+  kit.add(IRON, prism([...lip.map(([z, y]): [number, number] => [z, y - 0.05]), ...lip.map(([z, y]): [number, number] => [z, y - 0.4]).reverse()], -52.9, -49.5), box(4, 0.7, 6, -39, 25.6, 0));
 
   // firebox, ash pan and frames
   kit.add(IRON, box(14.5, 6.5, 12.6, -25, 11.3, 0));
@@ -445,9 +450,9 @@ export function tenderC62(): Car {
   heap(kit, -11, 18, 6, 19.6);
   kit.add(IRON, rod(1.4, 0.8, 'y', -18, 19.2, 0, 20), box(47, 1.4, 14, 0.6, 8.2, 0), box(1.2, 2.6, 17, -21.6, 7.2, 0));
   coupler(kit, -23, -1);
-  for (const z of [-9, 9]) kit.add(M.steel, bar([23.6, 7.6, z], [-14, 7.9, z], 0.3));
+  for (const z of [-9, 9]) kit.add(M.steel, bar([23.6, 7.6, z], [-14, 7.9, z], 0.3), ...[22, 10, -2, -13].map((x) => box(0.3, 1.5, 0.3, x, 8.4, z)));
   for (const z of [-5.6, -3.6]) kit.add(M.bright, bar([-22, 8, z], [-22, 19.6, z], 0.22));
   for (const y of [10, 12, 14, 16, 18]) kit.add(M.bright, bar([-22, y, -5.6], [-22, y, -3.6], 0.2));
-  kit.add(IRON, rod(1, 1.3, 'x', -21.8, 20.3, 0, 20));
+  kit.add(IRON, rod(1, 1.3, 'x', -21.8, 20.3, 0, 20), box(0.7, 1, 0.9, -21.3, 19.1, 0));
   return kit;
 }

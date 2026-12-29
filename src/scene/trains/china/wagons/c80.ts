@@ -239,12 +239,14 @@ function under(kit: Car): void {
   // an air reservoir, the brake cylinder with the levers that it moves, and the valve between them
   kit.add(M.dark, rod(0.95, 10.4, 'x', -4.6, 3.95, 3.4, 14), rod(1.05, 4.2, 'x', 7.4, 4.1, -2.2, 14), rod(0.3, 2.6, 'x', 10.6, 4.1, -2.2, 8));
   kit.add(M.dark, box(1.6, 1.5, 1.4, 3.6, 4.4, 4), box(0.3, 0.4, 5.6, 11.8, 4.2, -0.4));
+  for (const [x, z] of [[-8, 3.4], [-1.2, 3.4], [3.6, 4], [6, -2.2], [8.8, -2.2]]) kit.add(M.dark, box(0.5, 2.6, 1, x, 5.5, z));
   kit.add(IRON, bar([11.8, 4.2, 2.2], [20.6, 3.6, 0.6], 0.3), bar([-10.8, 4.4, -1.6], [-20.6, 3.6, -0.6], 0.3), bar([-10.8, 4.4, -1.6], [6, 4.4, -1.6], 0.24));
   for (const way of [1, -1] as const) {
     const at: Place = (d, y, a) => [way * (L / 2 - d), y, way * a];
     kit.add(FRAME, box(2.6, 1.5, 1.9, ...at(-1, 5.5, 0)));
     knuckle(kit, way * (L / 2 + 3.5), way, 5.5);
     hose(kit, at, -1.8, 5.2, 1.9, 3, M.black);
+    kit.add(M.black, box(0.5, 0.5, 1.3, ...at(-1.6, 5.2, 1.3)));
   }
 }
 

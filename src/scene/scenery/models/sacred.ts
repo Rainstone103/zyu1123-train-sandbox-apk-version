@@ -1,7 +1,8 @@
 import { type Paint, paint } from '../../drawing/ink';
 import { P, bars, bush, gable, hip, hippedGable, sapling } from '../kit/parts';
 import { stoneLantern } from '../kit/garden';
-import { type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { drawing } from '../kit/sheet';
 import { type Kinds, type Looks, Site, type Spot } from '../kit/site';
 import { TOWN } from '../kit/town';
 
@@ -120,8 +121,9 @@ function shrine(): Site {
   b.rod(rope, [-25, 9.4, -15], [-25, 10.8, -15], 3.5, { sides: 10 });
   for (const a of [-0.6, 0.3, 1.2]) b.at(-25 + 3.6 * Math.sin(a), 6, -15 + 3.6 * Math.cos(a), () => b.rect(P.white, -0.5, 0.5, 0, 3.6, 0), a);
   // prayers on little boards, and a fence of red
-  b.block(WOOD, 23.2, 24.2, 0.4, 10, 4.4, 5.4, false).block(WOOD, 32.4, 33.4, 0.4, 10, 4.4, 5.4, false).block(TILES, 22.4, 34.2, 10, 11, 3, 6.8, false).block(WOOD, 23.2, 33.4, 3, 3.6, 4.7, 5.1, false);
-  for (let i = 0; i < 12; i++) b.shape(paint(['#dcc08a', '#e4cd9c', '#d2b47c'][i % 3]), ([[-0.65, 0], [0.65, 0], [0.65, 0.9], [0, 1.4], [-0.65, 0.9]] as const).map(([x, y]) => [24.8 + (i % 6) * 1.5 + x, 4.2 + Math.floor(i / 6) * 2.4 + y] as const), 5.4);
+  b.block(WOOD, 23.2, 24.2, 0.4, 10, 4.4, 5.4, false).block(WOOD, 32.4, 33.4, 0.4, 10, 4.4, 5.4, false).block(TILES, 22.4, 34.2, 10, 11, 3, 6.8, false);
+  for (const v of [3, 5.3, 7.7]) b.block(WOOD, 24, 32.6, v, v + 0.5, 4.7, 5.1, false);
+  for (let i = 0; i < 12; i++) b.shape(paint(['#dcc08a', '#e4cd9c', '#d2b47c'][i % 3]), ([[-0.65, 0], [0.65, 0], [0.65, 0.9], [0, 1.4], [-0.65, 0.9]] as const).map(([x, y]) => [24.95 + (i % 6) * 1.34 + x, 4.2 + Math.floor(i / 6) * 2.4 + y] as const), 5.2);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) b.block(VERMILION, s * (17 + i * 4) - 0.4, s * (17 + i * 4) + 0.4, 0.4, 5.6, 30.6, 31.4, false);
     for (const v of [2.2, 4.4]) b.block(VERMILION, Math.min(s * 15, s * 35), Math.max(s * 15, s * 35), v, v + 0.6, 30.8, 31.2, false);
@@ -156,7 +158,7 @@ function temple(): Site {
   const [HX, FRONT, BACK, FLOOR, EAVE] = [30, -6, 32, 9, 35];
   const UNDER = 25; // the eaves, seen from below
   const middle = (FRONT + BACK) / 2;
-  b.block(STONE, -HX - 6, HX + 6, 0.4, 5, FRONT - 6, BACK + 6).block(WOOD, -HX - 4, HX + 4, FLOOR - 1.4, FLOOR, FRONT - 4, BACK + 3, false).block(WOOD, -HX, HX, FLOOR, EAVE + 2, FRONT, BACK);
+  b.block(STONE, -HX - 6, HX + 6, 0.4, 5, FRONT - 6, BACK + 6).block(WOOD, -HX - 4, HX + 4, FLOOR - 1.4, FLOOR, FRONT - 4, BACK + 4, false).block(WOOD, -HX, HX, FLOOR, EAVE + 2, FRONT, BACK);
   for (const [turn, x, z, half, bays] of [[Math.PI, 0, FRONT, HX, 5], [0, 0, BACK, HX, 5], [Math.PI / 2, HX, middle, 19, 3], [-Math.PI / 2, -HX, middle, 19, 3]] as const) {
     b.facing(turn, x, 0, z);
     const wide = (2 * half) / bays;
@@ -193,7 +195,9 @@ function temple(): Site {
   b.block(WOOD, 29, 43, 22.4, 24, -36, -22, false);
   b.at(36, 0, -29, () => hippedGable(b, TILES, { width: 13, depth: 13, eave: 24, rise: 9, over: 4.4, thick: 1.4, wall: PLASTER, verge: DARK_WOOD }, 8));
   b.rod(paint('#6b7a68'), [36, 9.4, -29], [36, 17.4, -29], 3.1, { to: 2.7, sides: 14, casts: true }).ball(paint('#6b7a68'), 36, 17.4, -29, 2.7, 1.4, 2.7, { round: 14, rows: 4 }).rod(P.iron, [36, 18.6, -29], [36, 22.4, -29], 0.3, { sides: 5 });
+  // and the log it is struck with, on two ropes
   b.rod(WOOD, [41.4, 12, -29], [47, 12.4, -29], 0.7, { sides: 7 });
+  for (const x of [42.6, 45.6]) b.rod(P.dark, [x, 12, -29], [x, 18, -29], 0.15, { sides: 4 });
   b.facing(Math.PI);
   stoneLantern(b, -14, 22);
   stoneLantern(b, 14, 22);

@@ -25,7 +25,7 @@ interface Place {
 /** What there is to say about a layout. The key tells one from another for as long as nothing has been done about it. */
 export type Finding = { key: string } & Place &
   (
-    | ({ kind: 'gap' } & Pick<Gap, 'misfit' | 'mend'>)
+    | ({ kind: 'gap' } & Pick<Gap, 'misfit' | 'mend' | 'track'>)
     /** The end of so many lines side by side. */
     | ({ kind: 'dead'; lines: number } & Pick<DeadEnd, 'mend'>)
     | { kind: 'loose' }
@@ -59,7 +59,7 @@ export function inspect(layout: Layout, topo: Topology, switches: Switches, runn
   const along = (kind: string, ids: string[]) => ({ key: `${kind}:${ids[0]}-${ids.length}`, pieces: ids, spot: halfWay(topo, ids) });
 
   const faults: Finding[] = [
-    ...gaps.map(({ ends, misfit, mend }): Finding => ({ kind: 'gap', key: `gap:${ends.map(nameOf).join()}`, pieces: ends.map(({ ref }) => ref.piece), spot: middleOf(ends), misfit, mend })),
+    ...gaps.map(({ ends, ...rest }): Finding => ({ kind: 'gap', key: `gap:${ends.map(nameOf).join()}`, pieces: ends.map(({ ref }) => ref.piece), spot: middleOf(ends), ...rest })),
     ...dead.map(({ ends, mend }): Finding => ({ kind: 'dead', key: `dead:${nameOf(ends[0])}`, pieces: [ends[0].ref.piece], spot: middleOf(ends), lines: ends.length, mend })),
     ...loose.map((id): Finding => ({ kind: 'loose', ...along('loose', [id]) })),
     ...tightFor(topo, runners).map(({ pieces, ...rest }): Finding => ({ kind: 'tight', ...along(`tight-${rest.least}`, pieces), ...rest })),

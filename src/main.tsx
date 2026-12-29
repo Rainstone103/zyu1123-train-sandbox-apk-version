@@ -15,6 +15,7 @@ const show = (what: ReactNode): void => createRoot(document.getElementById('root
 // three.js needs a graphics card, or something that does its work
 if (document.createElement('canvas').getContext('webgl2')) {
   startAutosave();
+  void useStore.getState().lookAgain();
   startSound();
   expose({ useStore, sim });
   show(<App />);

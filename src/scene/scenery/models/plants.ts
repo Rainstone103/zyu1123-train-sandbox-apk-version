@@ -88,6 +88,7 @@ function pine(lean: number): Site {
   const b = new Site();
   b.facing(Math.PI);
   trained(b, 0, 0, 0, 38, lean);
+  b.rod(P.brown, [lean * 4, 16.4, 0], [lean * -2, 18.4, 7], 0.75, { sides: 4, open: true }).rod(P.brown, [lean * 0.2, 23, 0], [lean * 3, 25.4, -7], 0.75, { sides: 4, open: true });
   b.ball(P.pine, lean * -2, 19, 7, 7, 2.8, 5.6, { round: 9, rows: 4, casts: true, rough: 0.1 }).ball(P.pine, lean * 3, 26, -7, 7.4, 3, 6, { round: 9, rows: 4, casts: true, rough: 0.1 });
   return b;
 }
@@ -156,6 +157,7 @@ const AZALEAS = ['#c9617a', '#e8dccb', '#b84a63'];
 function shrub(leaves: string, blossoms?: readonly string[]): Site {
   const b = new Site();
   const coat = paint(leaves, 'leaves');
+  const before = b.built;
   b.facing(Math.PI);
   bush(b, 0, 0, 0, 3.6, 0.95, coat);
   bush(b, 2.6, 0, 1.4, 2.5, 0.95, coat);
@@ -165,8 +167,7 @@ function shrub(leaves: string, blossoms?: readonly string[]): Site {
     for (const [u, w, r, high, count] of [[0, 0, 3.6, 0.95, 16], [2.6, 1.4, 2.5, 0.95, 10], [-2.4, -1.2, 2.7, 1, 10]]) {
       for (let k = 0; k < count; k++, i++) {
         const [a, up] = [i * 2.4, Math.asin(0.05 + ((i * 0.618) % 1) * 0.9)];
-        const reach = r * 1.06;
-        b.at(u + reach * Math.sin(a) * Math.cos(up), r * high * (0.75 + 1.06 * Math.sin(up)), w + reach * Math.cos(a) * Math.cos(up), () => b.disc(paint(blossoms[i % blossoms.length], 'bare'), 0, 0, 0.72, 0.1, 6), a, up);
+        b.onto(before, u, r * high * 0.75, w, a, up, () => b.disc(paint(blossoms[i % blossoms.length], 'bare'), 0, 0, 0.72, 0.08 + (i % 7) * 0.03, 6));
       }
     }
   }

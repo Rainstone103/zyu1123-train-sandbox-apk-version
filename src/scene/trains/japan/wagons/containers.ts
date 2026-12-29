@@ -64,7 +64,7 @@ function tankContainer(): Assembly {
   const frame = paint('#2f6f9c', 'bare');
   const L = BOX.length * 1.62;
   const [hx, hz] = [L / 2, BOX.width / 2];
-  kit.add(paint('#e6e6e0'), rod(6.9, L - 3, 'x', 0, 8.2, 0, 36));
+  kit.add(paint('#e6e6e0'), rod(6.9, L - 1.6, 'x', 0, 8.2, 0, 36));
   for (const x of [-hx + 0.5, hx - 0.5]) {
     for (const z of [-hz, hz]) kit.add(frame, box(0.9, 15.8, 0.9, x, 7.9, z * 0.97), bar([x, 0.6, z * 0.9], [x, 8, 0], 0.7), bar([x, 15.2, z * 0.9], [x, 8, 0], 0.7));
     for (const y of [0.5, 15.4]) kit.add(frame, box(0.9, 0.9, BOX.width, x, y, 0));

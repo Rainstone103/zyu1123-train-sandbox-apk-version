@@ -88,7 +88,8 @@ const STANDS: Record<Stand, (signal: Assembly) => void> = {
   stone: (signal) => void signal.add(paint('#b8b1a0'), box(3, 1.4, 3, 0, 0.7, 0)),
   post: (signal) => void signal.add(POST, rod(0.9, BELOW, 'y', 0, -BELOW / 2, 0, 9)),
   bracket: (signal) => {
-    signal.add(IRON, box(5, 0.7, 11, 0, -0.35, -4), bar([0, -8.5, 0.4], [0, -0.7, -8.5], 0.8), rod(0.9, 9, 'y', 0, -4.5, 0, 8));
+    // beside a sharp curve it stands further off, and the bracket has to reach under the bed of the track there as well
+    signal.add(IRON, box(5, 0.7, 16.2, 0, -0.35, -6.6), bar([0, -8.5, 0.4], [0, -0.7, -8.5], 0.8), rod(0.9, 9, 'y', 0, -4.5, 0, 8));
     signal.add(IRON, bar([-2.4, 0, 1.4], [-2.4, 7, 1.4], 0.3), bar([2.4, 0, 1.4], [2.4, 7, 1.4], 0.3), bar([-2.4, 7, 1.4], [2.4, 7, 1.4], 0.3), bar([-2.4, 3.6, 1.4], [2.4, 3.6, 1.4], 0.25));
   },
 };
@@ -100,7 +101,7 @@ export function signal(kind: string, stand: Stand): Assembly {
   const tall = (lamps.length - 1) * PITCH + 2 * PLATE;
   const top = middle + tall / 2;
   const made = new Assembly()
-    .add(POST, rod(0.9, top - 1, 'y', 0, (top - 1) / 2, 0, 9, 0.75))
+    .add(POST, rod(0.9, top - 1.2, 'y', 0, (top - 1.2) / 2, 0, 9, 0.75))
     .add(BLACK, plate(tall, middle), box(1.3, tall - 2, 3, FACE - THICK - 0.65, middle, 0));
   lamps.forEach((lamp, i) => {
     const y = LOWEST + (lamps.length - 1 - i) * PITCH;

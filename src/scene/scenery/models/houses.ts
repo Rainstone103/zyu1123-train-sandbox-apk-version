@@ -1,7 +1,7 @@
 import { type Paint, paint } from '../../drawing/ink';
-import { car, carport, fruits, gas, kitchenGarden, path, steps, stoneLantern, yard } from '../kit/garden';
+import { car, carport, fruitTree, gas, kitchenGarden, path, steps, stoneLantern, yard } from '../kit/garden';
 import { Site, type Spot, choose, pick } from '../kit/site';
-import { P, aerial, airCon, balcony, bars, bedding, bicycle, bush, gable, hip, hippedGable, pent, pine, posy, potted, powerPole, sapling, sash, washing } from '../kit/parts';
+import { P, aerial, airCon, balcony, bars, bedding, bicycle, bush, gable, guard, hip, hippedGable, pent, pine, posy, potted, powerPole, sapling, sash, washing } from '../kit/parts';
 import { type Drawing, drawing } from '../kit/sheet';
 import { TOWN } from '../kit/town';
 
@@ -39,7 +39,7 @@ const shutterBox = (b: Site, u: number, v: number, high: number, wide = 4.6): Si
 /** Iron bars before a small window. */
 function grille(b: Site, u: number, v: number, wide: number, high: number, coat = P.iron): void {
   sash(b, u, v, wide, high, { frame: P.bronze, glass: P.curtain });
-  bars(b, coat, u - wide / 2, u + wide / 2, v - 0.3, v + high + 0.3, 0.9, Math.round(wide / 1.1), 0.28);
+  guard(b, coat, u - wide / 2, u + wide / 2, v - 0.3, v + high + 0.3, 0.9, Math.round(wide / 1.1));
 }
 
 /** A roof round the ground floor, on which the walls of the upper one stand. */
@@ -119,7 +119,7 @@ function sided(second = false): Site {
   b.block(dark, -22.6, -6, 17, 23.6, 0, 5.4).block(P.white, -22.8, -5.8, 23.6, 24.2, 0, 5.6);
   sash(b, -14.6, 23, 12, 10.6, { frame: P.bronze, inside: 'both' });
   bedding(b, -18, 24.2, 5.4, second ? '#d9a35f' : '#7fa0b4', 5.4);
-  washing(b, -13, -6.6, 32, 3.4, 0);
+  washing(b, -13, -6.6, 32, 3.4, 0, 24.2);
   sash(b, 0.6, 24.6, 6.4, 7.4, { frame: P.bronze, inside: 'blind' });
   door(b, -2.4, 0.15, 'panel', paint('#5f4a3c'), 1.4);
   b.block(P.concrete, -7.4, 3, 0.4, 1.4, 0, 4, false);
@@ -163,7 +163,7 @@ function mortar(second = false): Site {
   sash(b, -13, 5.4, 9.4, 9.4, { inside: 'both' });
   shutterBox(b, -5.8, 5.4, 9.4, 3.4);
   sash(b, 13.6, 7, 8, 6.6, { glass: P.curtain });
-  bars(b, P.steel, 9.6, 17.6, 6.6, 14, 0.9, 7);
+  guard(b, P.steel, 9.6, 17.6, 6.6, 14, 0.9, 7);
   sash(b, -11.6, 23.6, 11, 8.6, { inside: 'one' });
   shutterBox(b, -3.4, 23.6, 8.6, 3.8);
   sash(b, 11, 24.6, 8.6, 7.4, { inside: 'both' });
@@ -176,8 +176,7 @@ function mortar(second = false): Site {
   bedding(b, -8.4, 27.6, 4.4, second ? '#d99a8c' : '#d9b75f', 4.6);
   downpipe(b, 20.2, 0.4, 34);
   path(b, 0.4, 0.6, 12.2);
-  sapling(b, 20, 0.4, 7, 15.4, 4.4, paint('#8a8a45', 'leaves'));
-  fruits(b, 20, 15.4, 7, 5.1, '#dd7a2c', 15);
+  fruitTree(b, 20, 0.4, 7, 15.4, 4.4, paint('#8a8a45', 'leaves'), '#dd7a2c', 15);
   bush(b, -20, 0.4, 7.6, 2.8);
   potted(b, -5.4, 2.6, 1.4);
   potted(b, 6.8, 2.4, 1.2);
@@ -245,13 +244,14 @@ function villa(second = false): Site {
   b.facing(0);
   gable(b, tiles, { width: 38, depth: 24, eave: 34, rise: 8.4, over: 2.4, z: 6, wall: stucco, verge: P.white });
   b.facing(Math.PI / 2, 0, 0, 0);
-  gable(b, tiles, { width: 14, depth: 16, eave: 34, rise: 6.4, over: 2, x: 5, z: 9, wall: stucco, verge: P.white });
+  gable(b, tiles, { width: 14, depth: 16, eave: 34, rise: 6.4, over: 1.9, x: 5, z: 9, wall: stucco, verge: P.white });
   front(b, -10);
   const arch = (u: number, v: number, r: number, coat: Paint, w: number): Site => b.shape(coat, Array.from({ length: 11 }, (_, i): [number, number] => [u + r * Math.cos((i * Math.PI) / 10), v + r * Math.sin((i * Math.PI) / 10)]), w);
   sash(b, -9, 23, 7.4, 6.4, { frame: P.white, inside: 'both' });
   arch(-9, 29.8, 4, P.white, 0.15);
   arch(-9, 29.8, 3.4, P.glass, 0.3);
-  b.disc(P.white, -9, 37, 1.5, 0.15, 12).disc(P.glass, -9, 37, 1.1, 0.3, 12);
+  // the gable stands out a little over what is under it
+  b.block(P.white, -17, -1, 33.2, 34, 0, 2.1, false).disc(P.white, -9, 37, 1.5, 2.15, 12).disc(P.glass, -9, 37, 1.1, 2.3, 12);
   balcony(b, P.white, P.white, -16, -2, 21.4, 3.6, 5, P.white);
   for (const u of [-13.4, -9, -4.6]) posy(b, u, 21.6, 3, 1.4, ['#d9566a', '#f0b8b0'], 1.9);
   sash(b, -9, 4.6, 10, 9.4, { frame: P.white, inside: 'both', leaves: 3 });
@@ -288,9 +288,9 @@ function lodgings(second = false): Site {
   gable(b, iron, { width: 40, depth: 21, eave: 34, rise: 5, over: 2.4, x: 4, z: 6.5, thick: 0.7, wall: boards, verge: P.brown });
   front(b, -4);
   // upstairs an open passage along the doors, which the roof only just covers
-  b.block(P.steel, -24, 16, 16.8, 17.6, 0, 6.4).block(rail, -24, 16, 24, 24.5, 6, 6.4);
+  b.block(P.steel, -24.1, 16.1, 16.8, 17.6, 0, 6.4).block(rail, -24, 16, 24, 24.5, 6, 6.4);
   bars(b, rail, -23.8, 15.8, 17.6, 24, 6.3, 22, 0.32);
-  for (const u of [-23.6, -10.4, 2.8, 15.6]) b.block(rail, u - 0.4, u + 0.4, 0.4, 34, 5.6, 6.4);
+  for (const u of [-23.6, -10.4, 2.8, 15.6]) b.block(rail, u - 0.4, u + 0.4, 0.4, 34, 5.6, 6.5);
   for (const v of [0.4, 17.6]) {
     for (const u of [-18.6, 1.4]) {
       b.rect(paint('#7d5a41'), u - 3, u + 3, v + 0.4, v + 13, 0.2).rect(P.steel, u + 1.8, u + 2.4, v + 6, v + 7, 0.35);
@@ -305,6 +305,7 @@ function lodgings(second = false): Site {
     b.facet(rail, side, false).facet(rail, [...side].reverse(), false).facet(rail, [[25.4, 7, w], [25.4, 7.5, w], [16, 24.5, w], [16, 24, w]], false);
   }
   for (let i = 0; i < 8; i++) b.block(rail, 15.6 + i * 1.18, 17.2 + i * 1.18, 15.6 - i * 2.05, 16 - i * 2.05, 3.2, 6.2, false);
+  for (const i of [0, 3.5, 7]) for (const w of [3.2, 6.2]) b.block(rail, 16.2 + i * 1.18, 16.6 + i * 1.18, 15.8 - i * 2.05, 23.6 - i * 2.13, w - 0.2, w + 0.2, false);
   // a board with the name, and letter boxes
   b.board(drawing('board:lodgings', 4, 10, (pen) => pen.ground('#e9dcba').frame(0.2, 3.8, 0.2, 9.8, 0.15, '#7d5a41').down(`${TOWN}荘`, 2, 9.2, 2.7, '#4a3325', { type: 'clerk', max: 8.4 })), P.timber, 11.6, 22.6 - 3.6, 6.5, 0.4);
   b.board(drawing('boxes:lodgings', 7, 3.6, (pen) => {
@@ -312,7 +313,7 @@ function lodgings(second = false): Site {
     for (let i = 0; i < 4; i++) pen.fill(0.2 + (i % 2) * 3.4, 3.4 + (i % 2) * 3.4, 0.2 + Math.floor(i / 2) * 1.7, 1.7 + Math.floor(i / 2) * 1.7, '#c3c6b6').text(`${[101, 102, 201, 202][i]}`, 1.8 + (i % 2) * 3.4, 0.7 + Math.floor(i / 2) * 1.7, 0.7, '#4a4641', { type: 'latin' }).fill(0.7 + (i % 2) * 3.4, 2.9 + (i % 2) * 3.4, 1.25 + Math.floor(i / 2) * 1.7, 1.4 + Math.floor(i / 2) * 1.7, '#4a4641');
   }, 14), P.steel, 18.6, 4.4, 11.4, 0.8);
   for (const u of [15.8, 21.4]) b.block(P.steel, u - 0.3, u + 0.3, 0.4, 4.4, 11.5, 12.1);
-  washing(b, -9.4, 1.8, 30, 5.2, 1);
+  washing(b, -10.6, 3, 30, 5.2, 1, null);
   bicycle(b, 10, 10.4, '#5b7f8f', 0.25);
   bicycle(b, -2, 10.8, '#c5372a', 0.2);
   bush(b, 20.8, 0.4, 13, 2.2);
@@ -324,7 +325,7 @@ function lodgings(second = false): Site {
     }
   }
   balcony(b, P.steel, P.steel, -12, 20.4, 18.6, 2.6, 5, P.steel);
-  washing(b, -11, 0, 31, 2, 3);
+  washing(b, -11, 0, 31, 2, 3, 18.6);
   bedding(b, 12, 23.6, 2.6, '#a9b98a', 5);
   for (const s of [-1, 1]) {
     flank(b, s, s < 0 ? -24 : 16, 6.5);
@@ -415,7 +416,7 @@ function townhouse(second = false): Site {
     for (let y = 0.3; y < 10; y += 0.42) pen.fill(0, 6, y, y + 0.09, '#a98a4c');
     for (const x of [1, 3, 5]) pen.fill(x - 0.06, x + 0.06, 0, 10, '#7a5a30');
   }, 11);
-  for (const u of [6, 12.6]) b.drawn(reeds, u, 5.4, 2.4);
+  for (const u of [6, 12.6]) b.block(lattice, u - 3.2, u + 3.2, 15.2, 15.6, 0.9, 1.4, false).drawn(reeds, u, 5.4, 1.2);
   b.block(lattice, -20, -10, 4.4, 5, 1, 4.6).block(lattice, -19.4, -18.8, 0.5, 4.4, 3.8, 4.4, false).block(lattice, -11.2, -10.6, 0.5, 4.4, 3.8, 4.4, false);
   b.block(P.white, 1, 2.2, 12.4, 15, 0.6, 1.8, false);
   potted(b, 20, 3, 1.6, paint('#5b7f8f'));
@@ -456,7 +457,10 @@ function farmhouse(second = false): Site {
   door(b, 11.2, 0.15, 'lattice', wood, 1.2);
   b.block(P.concrete, 5.6, 16.8, 0.4, 1.2, 0, 3, false).rect(paint('#9a7450', 'boards'), 17.8, 21, 0.4, 7, 0.2);
   // onions hung up to dry
-  for (const u of [2.4, 3.6]) for (let k = 0; k < 3; k++) b.disc(paint('#c98a4a', 'bare'), u, 12.6 - k * 1.5, 0.75, 1.6 + k * 0.1, 8);
+  for (const u of [2.4, 3.6]) {
+    b.rect(wood, u - 0.1, u + 0.1, 9.6, 14.6, 0.2);
+    for (let k = 0; k < 3; k++) b.disc(paint('#c98a4a', 'bare'), u, 12.6 - k * 1.5, 0.75, 0.3 + k * 0.1, 8);
+  }
   pine(b, -19.6, 0.4, 8.6, 17, 0.8);
   stoneLantern(b, -5, 9.6);
   bush(b, -11.4, 0.4, 10.4, 2);
@@ -498,7 +502,7 @@ function bungalow(second = false): Site {
   b.facet(reeds, [[-17, 0.6, 5.6], [-10.4, 0.6, 5.6], [-10.4, 14.2, 0.8], [-17, 14.2, 0.8]], false);
   // poles for the washing
   for (const u of [8, 22]) b.rod(P.steel, [u, 0.4, 9.4], [u, 11, 9.4], 0.35, { sides: 5 });
-  washing(b, 8, 22, 10, 9.2, 0);
+  washing(b, 8, 22, 10, 9.2, 0, null);
   for (const [u, w, r] of [[-8.6, 3, 1.5], [-6.4, 5, 1.2], [6.8, 5.2, 1.4], [-18.6, 7, 1.7], [-21.6, 4, 1.4]]) potted(b, u, w, r, r > 1.4 ? P.pot : paint('#5b7f8f'));
   posy(b, -14, 0.4, 11, 1.6, ['#5f7fb5', '#9b86c4'], 2.6);
   path(b, 0.5, 3.6, 16.6);
@@ -534,8 +538,7 @@ function ironThatch(second = false): Site {
   // firewood under the eaves
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - (r % 2); i++) b.rod(P.timber, [13.2 + i * 1.8 + (r % 2) * 0.9, 1.3 + r * 1.5, 0.3], [13.2 + i * 1.8 + (r % 2) * 0.9, 1.3 + r * 1.5, 2.9], 0.85, { sides: 6 });
   kitchenGarden(b, -23, -4, 7.4, 14);
-  sapling(b, 19.6, 0.4, 8.6, 15, 4.2, paint('#8a8a45', 'leaves'));
-  fruits(b, 19.6, 15, 8.6, 4.9, '#dd7a2c', 13);
+  fruitTree(b, 19.6, 0.4, 8.6, 15, 4.2, paint('#8a8a45', 'leaves'), '#dd7a2c', 13);
   path(b, 5.8, 0.4, 14.6, paint('#b3a17a'));
   bush(b, -21.4, 0.4, 4.4, 2.2);
   b.facing(0, 0, 0, z + 11.2);

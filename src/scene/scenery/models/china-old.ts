@@ -19,7 +19,7 @@ function archway(): Site {
     const inner = Math.abs(u) < 30;
     b.block(STONE, u - 3.4, u + 3.4, 0, 4, -6.6, 6.6).block(STONE, u - 2.6, u + 2.6, 4, 8, -4, 4, false);
     b.rod(LACQUER, [u, 8, 0], [u, inner ? 56 : 44, 0], 1.7, { sides: 12, casts: true });
-    for (const s of [-1, 1]) b.rod(LACQUER, [u, 26, s * 0.8], [u, 5, s * 5.4], 0.55, { sides: 5 });
+    for (const s of [-1, 1]) b.rod(LACQUER, [u, 26, s * 0.8], [u, 3.8, s * 5.7], 0.55, { sides: 5 });
   }
   /** Beams between two posts, a frieze between the beams, brackets, and the roof on them. */
   const bay = (u0: number, u1: number, v: number, plaque?: string): void => {
@@ -131,13 +131,13 @@ function pagoda(): Site {
     b.facing(0);
     curvedRoof(b, TILES, polygon(n, r + 4.6), polygon(n, r - 1.4), v - 1.6, v + 2, { lift: 1.2, thick: 0.7, verge: VERGE, bead: 0.42, fine: [4, 2] });
     if (i === storeys - 1) curvedRoof(b, TILES, polygon(n, r - 0.4), polygon(n, 0.01), v + 1.2, v + 13, { lift: 0, thick: 0.4, verge: VERGE, bead: 0.42, fine: [1, 4] });
-    for (const [x, z] of polygon(n, r + 4.9)) b.rod(GILT, [x, v - 1.4, z], [x, v - 2.8, z], 0.24, { to: 0.5, sides: 6 });
+    for (const [x, z] of polygon(n, r + 4.4)) b.rod(GILT, [x, v - 0.9, z], [x, v - 2.8, z], 0.24, { to: 0.5, sides: 6 });
   }
   const top = v + 12;
   const metal = GILT;
   b.rod(metal, [0, top, 0], [0, top + 3, 0], 1.6, { to: 1, sides: 10 });
   for (let i = 0; i < 4; i++) b.ball(metal, 0, top + 4.6 + i * 3.4, 0, 2 - i * 0.4, 1.6 - i * 0.2, 2 - i * 0.4, { round: 10, rows: 6 });
-  b.rod(metal, [0, top + 15, 0], [0, top + 22, 0], 0.5, { to: 0.1, sides: 6 });
+  b.rod(metal, [0, top + 3, 0], [0, top + 15, 0], 0.5, { sides: 6 }).rod(metal, [0, top + 15, 0], [0, top + 22, 0], 0.5, { to: 0.1, sides: 6 });
   b.facing(Math.PI);
   for (let i = 0; i < 4; i++) b.block(STONE, -4, 4, i * 1.5, (i + 1) * 1.5, 20, 26.4 - i * 1.6, false);
   figure(b, 8, 21, FOLK.photographer, 2.9, 3);
@@ -179,7 +179,7 @@ function gateTower(): Site {
     const [[x0, y0], [x1, y1]] = [arch(i), arch(i + 1)];
     b.facet(dark, [[x0, y0, -Z + 3], [x1, y1, -Z + 3], [x1, y1, Z - 3], [x0, y0, Z - 3]]);
   }
-  b.block(PAVING, -X + lean, X - lean, BASE - 0.2, BASE + 0.4, -Z + lean, Z - lean, false);
+  b.block(PAVING, -X + lean + 0.1, X - lean - 0.1, BASE - 0.2, BASE + 0.4, -Z + lean + 0.1, Z - lean - 0.1, false);
   // battlements
   for (const s of [-1, 1]) {
     b.block(brick, -X + lean, X - lean, BASE, BASE + 3, s > 0 ? Z - lean - 1.8 : -Z + lean, s > 0 ? Z - lean : -Z + lean + 1.8);
@@ -189,7 +189,7 @@ function gateTower(): Site {
   }
   // the hall
   const [HX, HZ, V] = [44, 15, BASE + 2];
-  b.block(STONE, -HX - 6, HX + 6, BASE, V, -HZ - 7, HZ + 7).block(LACQUER, -HX, HX, V, V + 20, -HZ, HZ);
+  b.block(STONE, -HX - 6, HX + 6, BASE, V, -HZ - 7, HZ + 7).block(LACQUER, -HX, HX, V, V + 23.6, -HZ, HZ);
   const pillars = 8;
   for (const [turn, half, deep] of [[Math.PI, HX, HZ], [0, HX, HZ], [Math.PI / 2, HZ, HX], [-Math.PI / 2, HZ, HX]] as const) {
     b.facing(turn);
@@ -201,13 +201,13 @@ function gateTower(): Site {
       bars(b, LACQUER, u - w, u + w, V + 1.4, V + 13, deep + 0.2, 6, 0.36);
       b.rect(LACQUER, u - w, u + w, V + 1.4, V + 5, deep + 0.3);
     }
-    b.rect(BLUE, -half - 4.6, half + 4.6, V + 14, V + 16.6, deep + 5).rect(GREEN, -half - 4.6, half + 4.6, V + 16.6, V + 18, deep + 5);
+    b.block(LACQUER, -half - 4.6, half + 4.6, V + 14, V + 18, deep + 3.2, deep + 4.8, false).rect(BLUE, -half - 4.6, half + 4.6, V + 14, V + 16.6, deep + 5).rect(GREEN, -half - 4.6, half + 4.6, V + 16.6, V + 18, deep + 5);
     for (let u = -half - 2; u <= half + 2; u += 5) b.rect(GILT, u - 1.2, u + 1.2, V + 15, V + 15.6, deep + 5.12);
   }
   b.facing(0);
   const [tiles, rim] = [paint('#6f7a5a', 'pantiles'), paint('#4f5a40')];
   curvedRoof(b, tiles, oblong(HX + 9.4, HZ + 9.4), oblong(HX - 2, HZ - 2), V + 17.6, V + 26, { lift: 3, verge: rim, bead: 0.8 });
-  b.block(LACQUER, -HX + 2.4, HX - 2.4, V + 24, V + 38, -HZ + 2.4, HZ - 2.4);
+  b.block(LACQUER, -HX + 2.4, HX - 2.4, V + 24, V + 41.7, -HZ + 2.4, HZ - 2.4);
   for (const turn of [0, Math.PI]) {
     b.facing(turn);
     for (let i = 0; i < 7; i++) {
@@ -216,7 +216,7 @@ function gateTower(): Site {
       bars(b, LACQUER, u - 4, u + 4, V + 27.4, V + 34, HZ - 2.2, 7, 0.36);
     }
     b.rect(BLUE, -HX + 2.4, HX - 2.4, V + 34.8, V + 37.4, HZ - 2.2);
-    b.board(sign('gate-tower', 15, 8, (pen) => pen.ground('#2f4a6b').frame(0.3, 14.7, 0.3, 7.7, 0.5, gold).text('南门', 7.5, 4, 4.2, gold, { type: 'kai', apart: 0.08 }), 10), GILT, 0, V + 27.8, HZ - 1.4, 0.8);
+    b.board(sign('gate-tower', 15, 8, (pen) => pen.ground('#2f4a6b').frame(0.3, 14.7, 0.3, 7.7, 0.5, gold).text('南门', 7.5, 4, 4.2, gold, { type: 'kai', apart: 0.08 }), 10), GILT, 0, V + 27.8, HZ - 2.3, 1.7);
   }
   b.facing(0);
   // the upper roof: a skirt all round, and a gable on it

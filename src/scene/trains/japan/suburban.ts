@@ -200,12 +200,13 @@ function skirt233(kit: Assembly, x: number): void {
       const [b, e, from] = line[i];
       kit.add(wing, plate([[x - e, from, s * b], [x - d, low, s * a], [x - d, 4.35, s * a], [x - e, 4.35, s * b]], i < 2 ? [-0.4, 0, s * -0.2] : [0, 0, s * -0.4]));
     });
-    kit.add(M.dark, box(0.9, 1.5, 1, x - 2.6, 4.7, s * 3.9), box(0.4, 2.4, 0.45, x - 2.6, 5.2, s * 5.5));
+    // arms carry it, from the plate before the bogie
+    kit.add(M.dark, box(2.65, 0.4, 0.8, x - 3.175, 4.1, s * 7.3), box(0.9, 1.5, 1, x - 2.6, 4.7, s * 3.9), box(0.4, 2.4, 0.45, x - 2.6, 5.2, s * 5.5), box(1.6, 0.4, 0.45, x - 3.2, 6.3, s * 5.5));
   }
   for (const h of [3.45, 3.95]) kit.add(M.black, plate([[x - back(5.5) + 0.05, h - 0.13, -5.5], [x - back(7.2) + 0.05, h - 0.13, -7.2], [x - back(7.2) + 0.05, h + 0.13, -7.2], [x - back(5.5) + 0.05, h + 0.13, -5.5]], [-0.1, 0, 0]));
   kit.add(M.black, prism([[2.3, 1.15], [2.3, 2.05], [-2.3, 2.05], [-2.3, 1.15]], x - 0.8, x - 0.2), prism([[2.3, 2.05], [3.4, 3.1], [-3.4, 3.1], [-2.3, 2.05]], x - 0.8, x - 0.2));
   kit.add(M.grille, box(0.3, 4.4, 15, x - 4.4, 4.1, 0));
-  kit.add(M.dark, box(0.5, 0.8, 7, x - 2.9, 3.6, 0));
+  kit.add(M.dark, box(1.8, 0.8, 7, x - 3.55, 3.6, 0));
   kit.add(M.dark, prism([[1.5, 4.55], [1.5, 6.1], [1, 6.6], [-1, 6.6], [-1.5, 6.1], [-1.5, 4.55]], x - 3.4, x));
   kit.add(M.light, rod(0.55, 0.8, 'x', x + 0.35, 5.6, 0.3, 8, 0.3));
 }
@@ -253,7 +254,7 @@ export function e233(kind: string, livery: Livery): Car {
       // on the roof of the cab: a capped post, a short pole and an aerial on a round plate
       kit.add(M.light, rod(0.3, 2.2, 'y', x - 9, top + 0.8, 4.7, 10), rod(0.48, 0.55, 'y', x - 9, top + 1.9, 4.7, 12));
       kit.add(M.light, rod(0.4, 1.3, 'y', x - 12, top + 0.5, 0.6, 12, 0.34));
-      kit.add(M.light, rod(1.45, 0.2, 'y', x - 15, top + 0.5, -1.7, 20), rod(0.52, 1.8, 'y', x - 15, top + 1.4, -1.7, 14, 0.4));
+      kit.add(M.light, rod(1.45, 0.6, 'y', x - 15, top + 0.3, -1.7, 20), rod(0.52, 1.8, 'y', x - 15, top + 1.4, -1.7, 14, 0.4));
     },
   });
 }
@@ -376,7 +377,7 @@ export function jnr115(kind: string, livery: Livery): Car {
         coupler(kit, L / 2, 1);
         return;
       }
-      hoodOver(kit, S115, paint(foot), L, 8, nose);
+      hoodOver(kit, S115, paint(foot), L, 8, nose, S115.half + 0.1, 0.1);
       const x = L / 2;
       // the box with the destination blind
       kit.add(paint(foot), box(7.4, 2.35, 5.6, x - 3.6, 22.9, 0));
@@ -399,7 +400,7 @@ export function jnr115(kind: string, livery: Livery): Car {
       };
       plate(1.3, 3.5, 8.2, 1.7);
       for (const s of [-1, 1]) kit.add(M.dark, box(3.6, 3.5, 1.6, x - 3.4, 5.1, s * 7.4), box(1.4, 3.5, 1.5, x - 2, 5.1, s * 3.9));
-      kit.add(M.steel, box(3, 2.2, 2.9, x + 0.1, 5.3, 0), box(1, 1.1, 1.2, x + 1.8, 5.3, 0.25));
+      kit.add(M.steel, box(3, 2.2, 2.9, x + 0.1, 5.3, 0), box(1, 1.1, 1.2, x + 1.8, 5.3, 0.25)).add(M.dark, box(5, 1.8, 1.8, x - 3.2, 6.2, 0));
       for (const z of [-4.6, -6, -7.4]) {
         kit.add(paint(foot), box(1.3, 1, 1, nose(7.4, z) + 0.2, 7.3, z));
         kit.add(M.steel, rod(0.22, 3.9, 'y', nose(7.4, z) + 0.5, 5, z, 6));

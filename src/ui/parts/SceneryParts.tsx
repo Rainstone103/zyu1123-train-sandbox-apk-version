@@ -5,6 +5,7 @@ import { chineseOf, isInBoth } from '../../core/scenery';
 import { useSceneryPortrait } from '../../scene/portraits/scenery';
 import { variantsOf } from '../../scene/scenery/looks';
 import { SHELVES, type SceneryLabel } from '../scenery';
+import { pulling } from './pulling';
 import { ShelfNames } from './ShelfNames';
 
 /** This kind of thing with one of these looks, if they matter. Undefined if it has none of them. */
@@ -29,7 +30,7 @@ function SceneryPart({ part, inChina }: { part: SceneryLabel; inChina: boolean }
   const picture = useSceneryPortrait(kind, looks?.[0] ?? [...variantsOf(kind).keys()][0]);
   const held = useStore(({ tool }) => tool.type === 'scenery' && tool.kind === what.kind && tool.looks?.join() === what.looks?.join());
   return (
-    <button className="stamp" aria-pressed={held} onClick={() => useStore.getState().pickScenery(what, china)} title={detail ? `${name}：${detail}` : name}>
+    <button className="stamp" aria-pressed={held} {...pulling(held, () => useStore.getState().pickScenery(what, china))} title={detail ? `${name}：${detail}` : name}>
       <span className="stamp-picture">{picture && <img src={picture} alt="" draggable={false} />}</span>
       <span className="stamp-name">{name}</span>
     </button>

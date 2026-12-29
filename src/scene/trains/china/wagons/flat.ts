@@ -42,8 +42,8 @@ function flat(stakes = 0): Car {
     kit.add(steel, box(0.8, 2.6, 2 * hz, s * (L / 2 - 0.4), 6.2, 0), box(0.7, 1.5, 2 * hz - 2.4, s * (L / 2 + 0.3), deck + 0.2, 0));
     for (const z of [-6, -2, 2, 6]) kit.add(steel, box(0.5, 1.3, 0.6, s * (L / 2 + 0.85), deck + 0.2, z));
   }
-  kit.add(paint(shade(BLACK, 1.12)), box(L - 8, 2.4, 2.8, 0, 5.4, 0));
-  for (const z of [-4.6, 4.6]) kit.add(paint(shade(BLACK, 1.12)), box(50, 1.4, 0.8, 0, 5, z));
+  kit.add(paint(shade(BLACK, 1.12)), box(L - 8, 3.2, 2.8, 0, 5.8, 0));
+  for (const z of [-4.6, 4.6]) kit.add(paint(shade(BLACK, 1.12)), box(50, 3.1, 0.8, 0, 5.85, z));
   underneath(kit, L, 4.6, 5.9);
   handbrake(kit, L / 2 - 0.4, 12.4, -7.4, deck);
   return kit;

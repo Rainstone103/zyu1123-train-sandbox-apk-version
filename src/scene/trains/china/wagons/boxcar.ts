@@ -83,6 +83,8 @@ export function boxcar(): Car {
   for (const u of [0, ...posts.filter((_, i) => i % 2 === 0), L]) kit.add(seam, skin(arched(wide, eaves, 2.4, 0.2), u - L / 2 - 0.13, u - L / 2 + 0.13));
   kit.add(M.dark, box(L - 0.4, 0.6, 18.4, 0, sole + 0.1, 0));
   underneath(kit, L, sole, 5.8);
+  // the hand brake stands on the step for the man who works it
   handbrake(kit, L / 2 + 1.3, 15.6, -5.6, 7);
+  kit.add(edge, box(1.9, 0.35, 5, L / 2 + 0.8, 6.9, -5.6));
   return kit;
 }

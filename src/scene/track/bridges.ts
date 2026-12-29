@@ -38,8 +38,8 @@ function floor(length: number, joints: number[], left: number, right: number, ed
   const middle = (left + right) / 2;
   const rails = Array.from({ length: tracks }, (_, i) => [i * SPACING - 5, i * SPACING + 5]).flat();
   return [
-    ...joints.map((x) => solid(2, 2.2, right - left, Math.min(Math.max(x, 1), length - 1), -1.3, middle)),
-    ...rails.map((z) => solid(length, 1.9, 1.2, length / 2, -0.7, z)),
+    ...joints.map((x) => solid(2, 2.4, right - left, Math.min(Math.max(x, 1), length - 1), -1.2, middle)),
+    ...rails.map((z) => solid(length, 2.1, 1.2, length / 2, -0.6, z)),
     ...[[left, -1], [right, 1]].flatMap(([side, out]) => {
       const rim = side + out * edge;
       return [solid(length, 0.6, edge - 1, length / 2, 0.1, (side + rim) / 2 + out * 0.4), ...railing(length, rim - out * 0.2, 0.4)];
@@ -128,7 +128,7 @@ function pony(def: PieceDef): THREE.BufferGeometry[] {
   return [
     ...[left, right].flatMap((z) => warren(length, 6, 17, z, { chord: 2.6, web: 1.5 }).members),
     ...beams.map((x) => solid(1.5, 1.8, right - left, Math.min(Math.max(x, 0.8), length - 0.8), -1, 0)),
-    ...[-11.4, -5, 5, 11.4].map((z) => solid(length, 1.6, 1.4, length / 2, -0.8, z)),
+    ...[-11.4, -5, 5, 11.4].map((z) => solid(length, 2, 1.4, length / 2, -0.6, z)),
   ];
 }
 
@@ -151,7 +151,7 @@ function through(def: PieceDef): Steelwork {
       ...sides.flatMap(([z, out]) => [
         solid(length, deep, 0.9, length / 2, (low + high) / 2, z),
         ...[low, high].map((y) => solid(length, 0.8, 2.3, length / 2, y, z)),
-        ...panels(length, 5).slice(1, -1).map((x) => bar([x, high - 1, z - out * 0.6], [x, 2.4, z - out * 3], 0.9)),
+        ...panels(length, 5).slice(1, -1).map((x) => bar([x, high - 1, z - out * 0.6], [x, -0.2, z - out * 3], 0.9)),
       ]),
     ],
     ribs: sides.flatMap(([z, out]) => panels(length, 10).map((x) => solid(0.8, deep - 0.8, 1.1, Math.min(Math.max(x, 0.5), length - 0.5), (low + high) / 2, z + out * 0.7))),
@@ -178,10 +178,10 @@ function girder({ length = 0 }: PieceDef): Steelwork {
   const sides = [-apart, apart];
   return {
     members: [
-      ...sides.flatMap((z) => [plate(length, deep, shallow, z), solid(length, 0.8, 2.8, length / 2, -0.4, z), ...chain(foot.map(([x, y]): Spot => [x, 0.4 - y, z]), 0.9)]),
+      ...sides.flatMap((z) => [plate(length, deep, shallow, z), solid(length, 1.2, 2.8, length / 2, -0.2, z), ...chain(foot.map(([x, y]): Spot => [x, 0.4 - y, z]), 0.9)]),
       ...ribs.slice(2, -2).filter((_, i) => i % 3 === 0).flatMap((x) => [bar([x, -1.6, -apart], [x, 1.4 - deep, apart], 0.8), bar([x, 1.4 - deep, -apart], [x, -1.6, apart], 0.8)]),
     ],
-    ribs: sides.flatMap((z) => ribs.map((x) => solid(0.8, depthAt(x) - 1.5, 2.3, Math.min(Math.max(x, 0.4), length - 0.4), -depthAt(x) / 2 - 0.1, z))),
+    ribs: sides.flatMap((z) => ribs.map((x) => solid(0.8, depthAt(x) - 1.5, 2.3, Math.min(Math.max(x, 0.5), length - 0.5), -depthAt(x) / 2 - 0.1, z))),
   };
 }
 
@@ -205,7 +205,9 @@ function deckTruss({ length = 0, depth = 0 }: PieceDef): THREE.BufferGeometry[] 
     ...joints.map((_, i) => bar(spot(i, false, z), spot(i, true, z), i % count ? 1.3 : 1.8)),
     ...joints.slice(1).map((_, i) => bar(spot(i, i % 2 > 0, z), spot(i + 1, i % 2 === 0, z), 1.6)),
     // planks to walk on beside the track
-    solid(length, 0.7, 4.6, length / 2, 0.4, z + Math.sign(z) * 1.5),
+    solid(length, 0.7, 4.6, length / 2, 0.05, z + Math.sign(z) * 1.5),
+    // and what carries the rails from one strut to the next
+    solid(length, 1.4, 1.2, length / 2, -0.2, Math.sign(z) * 5),
   ]);
   const bottoms = [-apart, apart].map((z) => joints.map((_, i) => spot(i, false, z)));
   return [
@@ -256,7 +258,7 @@ const OF_STEEL: Partial<Record<NonNullable<PieceDef['frame']>, (def: PieceDef) =
   truss: ONLY_MEMBERS(truss), bowed: ONLY_MEMBERS(bowed), pony: ONLY_MEMBERS(pony), trough: ONLY_MEMBERS(trough), decktruss: ONLY_MEMBERS(deckTruss), through, girder,
 };
 
-/** Adds the bridge to a piece that is one, and to a double one the plate between its tracks. */
+/** Adds the bridge to a piece that is one, and to a double one the plate between its tracks, on a girder along either edge. */
 export function bridge(kit: Assembly, def: PieceDef): void {
   const { frame, tint = 'red', length = 0 } = def;
   if (frame === 'arch') return arch(kit, def);
@@ -264,5 +266,5 @@ export function bridge(kit: Assembly, def: PieceDef): void {
   if (!build) return;
   const { members, ribs = [] } = build(def);
   kit.add(STEEL[tint], ...members).add(lighter(STEEL[tint]), ...ribs);
-  if (def.kind === 'double') kit.add(STEEL[tint], solid(length, 0.8, SPACING - 16, length / 2, 2.4, SPACING / 2));
+  if (def.kind === 'double') kit.add(STEEL[tint], solid(length, 0.8, SPACING - 16, length / 2, 2.4, SPACING / 2), ...[11, SPACING - 11].map((z) => solid(length, 2.4, 1, length / 2, 0.9, z)));
 }

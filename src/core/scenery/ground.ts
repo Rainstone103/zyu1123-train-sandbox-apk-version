@@ -15,8 +15,14 @@ const CLEARANCE_WHEN_TIGHT = 20.5;
 /** Somebody on a platform stands behind the white line. */
 const BEHIND_THE_LINE = PLATFORM_GAP + 1.8;
 
+const rooms = new WeakMap<PieceDef, number>();
+
 /** The room that a piece of track needs to either side for its trains, its bed and whatever belongs to it. */
-export const roomFor = (def: PieceDef): number => Math.max(tightestOf(def) < TIGHT ? CLEARANCE_WHEN_TIGHT : 0, def.half ?? 0, def.cover ?? 0);
+export function roomFor(def: PieceDef): number {
+  let room = rooms.get(def);
+  if (room === undefined) rooms.set(def, (room = Math.max(tightestOf(def) < TIGHT ? CLEARANCE_WHEN_TIGHT : 0, def.half ?? 0, def.cover ?? 0)));
+  return room;
+}
 
 // ---------------------------------------------------------------------------
 // Patches of the table
@@ -87,10 +93,16 @@ export function groundCorners(item: SceneryItem): Spot[] | null {
   return ground.r ? null : cornersOf(ground);
 }
 
-/** A circle round the whole footprint, for quick rejection. */
+const reaches = new Map<string, number>();
+
+/** The radius of a circle round the whole footprint, for quick rejection. */
 function reach({ kind }: SceneryItem): number {
-  const fp = getSceneryDef(kind).footprint;
-  return fp.shape === 'circle' ? fp.r : Math.hypot(fp.w, fp.d) / 2;
+  let r = reaches.get(kind);
+  if (r === undefined) {
+    const fp = getSceneryDef(kind).footprint;
+    reaches.set(kind, (r = fp.shape === 'circle' ? fp.r : Math.hypot(fp.w, fp.d) / 2));
+  }
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,9 +153,10 @@ export function sceneryHitsTrack(item: SceneryItem, pieces: Iterable<PlacedPiece
   let high: Ground[] | undefined;
   for (const piece of pieces) {
     const track = getDef(piece.def);
-    const clearance = isBetween(piece, x, y) ? usual : Math.max(usual, roomFor(track));
+    let clearance = Math.max(usual, roomFor(track));
     const trace = pieceTrace(piece);
     if (Math.hypot(trace.cx - x, trace.cy - y) > trace.radius + far + clearance) continue;
+    if (isBetween(piece, x, y)) clearance = usual;
     low ??= groundsOf(item, HEADROOM);
     high ??= groundsOf(item);
     const crossed = def.through?.level && canBeCrossed(track);

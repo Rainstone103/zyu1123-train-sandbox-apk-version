@@ -82,9 +82,10 @@ export function tankWagon(): Car {
   }
   for (const x of [near, far]) kit.add(M.steel, bar([x, rail, -6.7], [x, rail, 6.7], 0.24));
   // the outlet under the lowest point and the pipes to it
-  kit.add(M.dark, rod(0.9, 2.8, 'y', 0, 5.6, 0, 14), rod(0.35, 13, 'z', 0, 4.8, 0, 8), rod(0.28, 45, 'x', 0, 5.6, 3.4, 8), box(2.6, 3.4, 3.4, -9.7, 5.2, 1.4), rod(1.1, 4.6, 'x', 16, 5.6, -2.4, 14));
+  kit.add(M.dark, rod(0.9, 2.8, 'y', 0, 5.6, 0, 14), rod(0.35, 13, 'z', 0, 4.8, 0, 8), rod(0.28, 45, 'x', 0, 5.6, 3.4, 8), box(2.6, 3.4, 3.4, -9.7, 5.2, 1.4), rod(1.1, 4.6, 'x', 16, 5.6, -2.4, 14), ...[14.6, 17.4].map((x) => box(0.5, 2.4, 1.9, x, 6.6, -2.4)));
   for (const s of [-1, 1]) kit.add(M.dark, bar([s * 6, 6.9, 3.4], [s * 6, 5.4, 3.4], 0.3), bar([s * 15, 7, 3.4], [s * 15, 5.4, 3.4], 0.3));
   underneath(kit, L, 0, 5.9);
   handbrake(kit, L / 2 + 0.7, 13.4, 5.4, 6.6);
+  kit.add(sill, box(1.4, 0.35, 3.6, L / 2 + 0.5, 6.6, 5.4));
   return kit;
 }

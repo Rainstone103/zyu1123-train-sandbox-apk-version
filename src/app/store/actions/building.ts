@@ -1,10 +1,10 @@
-import { goIn } from '../../../core/check/mend';
+import { goIn, wantedId } from '../../../core/check/mend';
 import { type Layout, type PlacedPiece, type SceneryItem, nearestOnPiece, nearestTrackPoint } from '../../../core/layout';
 import type { Blocked } from '../../../core/laying';
 import { DEG } from '../../../core/math';
 import { canSlope, getDef } from '../../../core/pieces';
 import { type SceneryConflict, settled } from '../../../core/scenery';
-import { CHAIN_SLACK, continuationPort, cursor, dropCursor, ghosts } from '../cursor';
+import { continuationPort, cursor, dropCursor, ghosts, slack } from '../cursor';
 import type { InHand, Lean, Slice, Tool, Wish } from '../state';
 import { called, remember, trainOver, withLayout } from '../table';
 
@@ -30,7 +30,7 @@ const newId = (prefix: string): string => `${prefix}${Math.random().toString(36)
 const UPRIGHT: Lean = { x: 0, y: 0 };
 
 const CONFLICT_TEXT: Record<Blocked | SceneryConflict, string> = {
-  outside: '超出桌面了，放不下',
+  outside: '超出桌面了，放不下：桌子可以在“桌面大小”里加大',
   overlap: '这里已经有轨道，放不下',
   headroom: '上下两条线离得太近，车过不去：升到高架的高度再跨过去',
   pier: '桥墩会压到下面的轨道：挪一挪，或者换成桥跨过去',
@@ -43,7 +43,7 @@ const CONFLICT_TEXT: Record<Blocked | SceneryConflict, string> = {
 
 export const building: Slice<
   | 'pickPart' | 'pickScenery' | 'turn' | 'flip' | 'setSlope' | 'pointerAt' | 'pointerLeft'
-  | 'clickTable' | 'clickPiece' | 'clickScenery' | 'clickTrain' | 'hover' | 'deleteSelected' | 'layAll'
+  | 'clickTable' | 'letGo' | 'clickPiece' | 'clickScenery' | 'clickTrain' | 'hover' | 'deleteSelected' | 'layAll'
 > = (set, get) => {
   /** Change the layout, remembering what it was so the change can be undone. */
   const commit = (layout: Layout): void => set((s) => ({ ...remember(s), ...withLayout(layout, s) }));
@@ -103,12 +103,12 @@ export const building: Slice<
       set({ tool, ...ghosts({ ...s, tool }) });
     },
 
-    pointerAt: (x, y, lean = UPRIGHT) => {
-      cursor.pointer = { x, y, lean };
+    pointerAt: (x, y, lean = UPRIGHT, grain = 0) => {
+      cursor.pointer = { x, y, lean, grain };
       const s = get();
       if (s.tool.type === 'select') return;
       if (cursor.holdAt) {
-        if (Math.hypot(x - cursor.holdAt.x, y - cursor.holdAt.y) < CHAIN_SLACK) return;
+        if (Math.hypot(x - cursor.holdAt.x, y - cursor.holdAt.y) < slack(grain)) return;
         cursor.holdAt = null;
       }
       set(ghosts(s));
@@ -120,8 +120,8 @@ export const building: Slice<
       if (get().ghost || get().prop) set({ ghost: null, prop: null });
     },
 
-    clickTable: (x, y, lean = UPRIGHT) => {
-      cursor.pointer = { x, y, lean };
+    clickTable: (x, y, lean = UPRIGHT, grain = 0) => {
+      cursor.pointer = { x, y, lean, grain };
       const s = get();
       if (s.mode !== 'build') {
         if (!s.placingTrain) return;
@@ -158,17 +158,36 @@ export const building: Slice<
         return;
       }
       const piece: PlacedPiece = { ...ghost.piece, id: newId('p') };
+      const { gap, pieces } = ghost.closing ?? { gap: 0, pieces: null };
       // Offer the next piece at the far end of this one, so that clicking
       // again without moving lays track in a row.
       const port = continuationPort(getDef(piece.def), s.tool.port);
       cursor.chain = { at: { x, y }, port: { piece: piece.id, port } };
       cursor.holdAt = null;
-      commit({ ...s.layout, pieces: [...s.layout.pieces, piece] });
+      commit({ ...s.layout, pieces: pieces?.map((one) => (one.id === ghost.piece.id ? { ...one, id: piece.id } : one)) ?? [...s.layout.pieces, piece] });
+      // less than this is as good as joined
+      if (gap >= 1) {
+        if (pieces) s.notify(`差的 ${Math.round(gap)} mm 匀进了各个接头，接上了`, true);
+        else s.notify(`另一头还差 ${Math.round(gap)} mm，没有接上：换一块长短不同的试试`);
+      }
       // That end may have been joined already, as when the piece closes a loop.
       if (!get().ghost?.chained) {
         cursor.holdAt = { x, y };
         set({ ghost: null });
       }
+    },
+
+    letGo: (onTable) => {
+      const { layout, tool, clickTable } = get();
+      if (tool.type === 'select') return;
+      const { pointer } = cursor;
+      if (onTable && pointer) {
+        clickTable(pointer.x, pointer.y, pointer.lean, pointer.grain);
+        // what found no room stays in the hand, and can be put down elsewhere
+        if (get().layout === layout) return;
+      }
+      dropCursor();
+      set({ tool: { type: 'select' }, ghost: null, prop: null });
     },
 
     clickPiece: (id, x, y) => {
@@ -217,13 +236,15 @@ export const building: Slice<
       commit({ ...s.layout, pieces: s.layout.pieces.filter((p) => p.id !== id) });
     },
 
-    layAll: (wanted) => {
+    layAll: (wanted, track) => {
       const { layout, notify } = get();
-      if (!goIn(wanted, layout)) {
+      if (!track && !goIn(wanted, layout)) {
         notify('这里已经放不下了');
         return false;
       }
-      commit({ ...layout, pieces: [...layout.pieces, ...wanted.map((one) => ({ ...one, id: newId('p') }))] });
+      const names = new Map(wanted.map((_, i) => [wantedId(i), newId('p')]));
+      const all = track ?? [...layout.pieces, ...wanted.map((one, i) => ({ id: wantedId(i), ...one }))];
+      commit({ ...layout, pieces: all.map((one) => (names.has(one.id) ? { ...one, id: names.get(one.id)! } : one)) });
       return true;
     },
   };

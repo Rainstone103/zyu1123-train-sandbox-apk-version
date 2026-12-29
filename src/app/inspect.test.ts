@@ -126,6 +126,29 @@ describe('mending what has been found', () => {
     expect(s().drawer).toBe('check');
   });
 
+  it('pushes the track until two ends meet, with a part between them or without', () => {
+    // 4 mm out
+    const track = new Track();
+    track.line(pose(-280, -317), 'S280 S33*2 L317*4 S70 S280 L317*4');
+    const [first, ...others] = track.pieces;
+    for (const [pieces, parts] of [[track.pieces, []], [others, ['S280']]] as const) {
+      lay(new Stage([...pieces], 1), [{ type: '103', livery: 'yamanote', cars: 1, at: { piece: 's5', path: 0, s: 200 } }]);
+      const { layout } = s();
+      const [fault, ...more] = reportOn(s()).faults;
+      expect(more).toEqual([]);
+      if (fault.kind !== 'gap') throw new Error(fault.kind);
+      expect(fault.mend?.map(({ def }) => def)).toEqual(parts);
+      expect(s().layAll(fault.mend!, fault.track)).toBe(true);
+      expect(reportOn(s()).faults).toEqual([]);
+      expect(s().layout.pieces).toHaveLength(track.pieces.length);
+      expect(s().trains).toHaveLength(1);
+      expect(s().layout.pieces.some(({ id }) => id.startsWith('mend'))).toBe(false);
+      expect(s().layout.pieces.find(({ id }) => id === first.id)?.def).toBe(parts.length ? undefined : 'S280');
+      s().undo();
+      expect(s().layout).toBe(layout);
+    }
+  });
+
   it('lays nothing where there is something by now', () => {
     s().loadSample('start');
     const { layout } = s();

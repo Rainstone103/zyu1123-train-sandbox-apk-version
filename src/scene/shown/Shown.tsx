@@ -13,8 +13,8 @@ import { trackModel } from '../track/trackModel';
 
 /** How far the strip of paper under a line reaches to either side, and how thick it is: enough to lie over a road. */
 const STRIP = { half: 24, bottom: 0.1, top: 0.6 };
-/** The wash over a piece is a little above its bed, and what would go there is clear of the table. */
-const [OVER, CLEAR] = [0.06, 0.5];
+/** What would go there is clear of the table. */
+const CLEAR = 0.5;
 
 /** Over the track, and under it or round a spot. */
 const COLOURS = {
@@ -55,7 +55,7 @@ export function Shown() {
         const { def, pose } = piece;
         return [
           { id, pose, model: markOf(`${as} under ${def}`, () => strip(def), under), flat: true },
-          { id, pose: { ...pose, z: pose.z + OVER }, model: markOf(`${as} over ${def}`, () => body(def), over), flat: true },
+          { id, pose, model: markOf(`${as} over ${def}`, () => body(def), over), flat: true },
         ];
       }),
       ...spots.map((pose, i): Placed => ({ id: `spot${i}`, pose, model: markOf(`${as} ring`, ring, under), flat: true })),

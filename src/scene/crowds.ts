@@ -1,15 +1,22 @@
-import type { ThreeEvent } from '@react-three/fiber';
+import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { useStore } from '../app/store';
 import { Crowd, type Placed } from './drawing/crowd';
+import { workshop } from './drawing/workshop';
 
-/** A click that moved this many pixels was a drag of the camera, not a click. */
-export const CLICK_SLOP = 5;
+/** A click that moved further than this many pixels was a drag of the camera, not a click. A hand that is putting something down is given more. */
+export const CLICK_SLOP = 8;
+export const LAYING_SLOP = 14;
 
-/** Shows these things for as long as the component is there. The list should be a new one only if anything about it has changed. */
+/** Shows these things for as long as the component is there, each as soon as there is a model of it. The list should be a new one only if anything about it has changed. */
 export function useCrowd(things: Placed[]): Crowd {
   const crowd = useMemo(() => new Crowd(), []);
-  useLayoutEffect(() => crowd.show(things), [crowd, things]);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => {
+    crowd.show(things);
+    invalidate();
+    return workshop.take(() => crowd.more());
+  }, [crowd, things, invalidate]);
   useEffect(() => () => crowd.dispose(), [crowd]);
   return crowd;
 }

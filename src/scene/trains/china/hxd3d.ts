@@ -339,12 +339,13 @@ function under(kit: Car, end: 1 | -1, at: Place): void {
   kit.add(APRON, atEnd(end, tapered(outline([[6.35, 7.2], [4.5, 5.7], [2.6, 4.6]]), upper, 1.17, CREASE)));
   kit.add(DARK, atEnd(end, slab(outline([[2.6, 7.7], [4.5, 9.5], [6.9, 9.5]]), CREASE, 7.9)));
   kit.add(DARK, box(1.7, 0.6, 5.3, ...at(0.65, 6.3, 0)), box(3, 1.4, 1.4, ...at(0.4, 5.1, 0)));
-  for (const x of [-2.4, 2.4]) kit.add(DARK, box(1.6, 1.5, 0.5, ...at(0.8, 5.3, x)));
+  // on both sides of it a bracket that reaches down to the plough
+  for (const x of [-2.4, 2.4]) kit.add(DARK, box(1.6, 1.5, 0.5, ...at(0.8, 5.3, x)), box(1.2, 2.6, 0.5, ...at(1.1, 3.5, x)));
   knuckle(kit, end * (L / 2 + 2.95), end, 5.3);
   plough(kit, end);
   for (const s of [-1, 1]) {
     // a tray for the shunter's foot
-    kit.add(DARK, box(2.4, 0.28, 2.3, ...at(0, 1.35, s * 6.4)), box(0.25, 1.4, 2.3, ...at(1.3, 1.95, s * 6.4)));
+    kit.add(DARK, box(2.4, 0.28, 2.3, ...at(0, 1.35, s * 6.4)), box(0.25, 1.4, 2.3, ...at(1.3, 1.95, s * 6.4)), box(3, 0.3, 0.4, ...at(2.8, 2.4, s * 6.4)));
   }
   // the rod that lifts the coupler's pin, with its handle on the left
   kit.add(M.steel, ...pipe([at(1, 4.2, 0.9), at(1, 4.2, -7), at(1.1, 3.9, -7.5), at(1.1, 3, -7.65)], 0.16));

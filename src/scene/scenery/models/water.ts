@@ -76,7 +76,7 @@ function river(course: Course): Site {
     const r = 1.2 + (i % 3) * 0.5;
     b.ball(STONE, x, 0.7, z, r, r * 0.7, r * 0.85, { round: 7, rows: 4, rough: 0.12 });
     const [gx, , gz] = at(Math.min(0.96, t + 0.03), side * (edge(t, side) + 1.6), 0);
-    for (let k = 0; k < 4; k++) b.rod(GRASS, [gx + (k - 1.5) * 0.5, 1.2, gz + (k % 2) * 0.5], [gx + (k - 1.5) * 1.1, 4.4 - Math.abs(k - 1.5) * 0.6, gz + (k % 2) * 0.9], 0.34, { to: 0.06, sides: 4 });
+    for (let k = 0; k < 4; k++) b.rod(GRASS, [gx + (k - 1.5) * 0.5, 0.4, gz + (k % 2) * 0.5], [gx + (k - 1.5) * 1.1, 4.4 - Math.abs(k - 1.5) * 0.6, gz + (k % 2) * 0.9], 0.34, { to: 0.06, sides: 4 });
   }
   return b;
 }
@@ -117,6 +117,7 @@ function pond(): Site {
   // a jetty of planks
   b.facing(Math.PI);
   for (let i = 0; i < 9; i++) b.block(P.timber, 15, 23, 2.6, 3.2, 14.6 + i * 2.5, 16.8 + i * 2.5, false);
+  for (const u of [15.6, 22.4]) b.block(P.brown, u - 0.35, u + 0.35, 1.9, 2.6, 14.6, 36.8, false);
   for (const u of [15.6, 22.4]) for (const w of [15.4, 25, 34]) b.rod(P.brown, [u, 0, w], [u, w < 20 ? 6 : 3, w], 0.6, { sides: 6 });
   figure(b, 19, 15.6, { ...FOLK.father, sits: true }, Math.PI, 3.2);
   b.rod(P.brown, [17.4, 6.6, 14.4], [15.6, 11, 1], 0.16, { sides: 4 }).rod(P.white, [15.6, 11, 1], [15.4, 0.5, -1], 0.05, { sides: 3 });
@@ -125,8 +126,8 @@ function pond(): Site {
   const [leaf, iris] = [paint('#7b8c4a', 'bare', 0.8), paint('#8a7fae', 'bare')];
   for (let i = 0; i < 14; i++) {
     const [u, w] = [-32 + i * 3.4 + (i % 3) * 0.6, -31.6 - Math.sin(i * 0.5) * 1.2];
-    for (const lean of [-0.9, 0, 1]) b.rod(leaf, [u, 0.8, w], [u + lean, 6 - Math.abs(lean), w + (i % 2) * 0.6], 0.36, { to: 0.08, sides: 4 });
-    if (i % 2 === 0) b.rod(leaf, [u + 0.4, 0.8, w], [u + 0.4, 6.8, w], 0.2, { sides: 4 }).ball(iris, u + 0.4, 7.4, w, 0.95, 0.8, 0.95, { round: 6, rows: 4 });
+    for (const lean of [-0.9, 0, 1]) b.rod(leaf, [u, 0, w], [u + lean, 6 - Math.abs(lean), w + (i % 2) * 0.6], 0.36, { to: 0.08, sides: 4 });
+    if (i % 2 === 0) b.rod(leaf, [u + 0.4, 0, w], [u + 0.4, 6.8, w], 0.2, { sides: 4 }).ball(iris, u + 0.4, 7.4, w, 0.95, 0.8, 0.95, { round: 6, rows: 4 });
   }
   return b;
 }
@@ -191,7 +192,7 @@ function hill(look: HillLook): Site {
       const [w0, w1] = [from - (i * (from - 5)) / steps, from - ((i + 1) * (from - 5)) / steps];
       const v = high(0, -(w0 + w1) / 2) + 0.7;
       b.block(STONE, -3.6, 3.6, Math.max(0, v - 3.6), v, w1, w0, false);
-      if (i % 4 === 1) for (const s of [-1, 1]) b.rod(P.brown, [s * 4.2, v - 1, w0], [s * 4.2, v + 5, w0], 0.35, { sides: 5 });
+      if (i % 4 === 1) for (const s of [-1, 1]) b.rod(P.brown, [s * 4.2, v - 3.4, w0], [s * 4.2, v + 5, w0], 0.35, { sides: 5 });
     }
     const [red, black] = [paint('#bf4a2f'), paint('#403a35')];
     for (const [w, k] of [[54, 1], [30, 0.86], [17, 0.76]]) {
@@ -260,7 +261,7 @@ function lighthouse(look: 'white' | 'striped'): Site {
   b.rod(white, [0, TOP + 3.4, 0], [0, TOP + 6, 0], 4.4, { sides: 12 }).rod(paint('#dce0c8', 'bare'), [0, TOP + 6, 0], [0, TOP + 15, 0], 3.9, { sides: 12, casts: true }).ball(paint('#ecc85e', 'bare'), 0, TOP + 10, 3, 1.7, 2.6, 1.2);
   for (let i = 0; i < 12; i++) b.rod(P.iron, [4 * Math.cos(i * 0.5236), TOP + 6, 4 * Math.sin(i * 0.5236)], [4 * Math.cos(i * 0.5236), TOP + 15, 4 * Math.sin(i * 0.5236)], 0.2, { sides: 4 });
   b.rod(red, [0, TOP + 15, 0], [0, TOP + 20, 0], 5.2, { to: 0.9, sides: 14, casts: true }).ball(red, 0, TOP + 21, 0, 1.2).rod(P.iron, [0, TOP + 22, 0], [0, TOP + 25.4, 0], 0.2, { sides: 4 });
-  for (const [u, w] of [[13.4, -2], [-13.6, -1.4]]) for (let k = 0; k < 5; k++) b.rod(GRASS, [u + k * 0.4, 3.4, w], [u + (k - 1.4) * 0.8, 7 - Math.abs(k - 2) * 0.5, w + (k % 2)], 0.3, { to: 0.06, sides: 4 });
+  for (const [u, w] of [[13.4, -2], [-13.6, -1.4]]) for (let k = 0; k < 5; k++) b.rod(GRASS, [u + k * 0.4, 2.4, w], [u + (k - 1.4) * 0.8, 7 - Math.abs(k - 2) * 0.5, w + (k % 2)], 0.3, { to: 0.06, sides: 4 });
   return b;
 }
 
@@ -331,7 +332,7 @@ function rowingBoat(look: 'wood' | 'blue' | 'red'): Site {
   }
   if (look !== 'wood') {
     figure(b, 0, -2.6, { ...FOLK[look === 'red' ? 'father' : 'pupil'], holds: undefined, sits: true }, 0, 3.2);
-    figure(b, 0, -9.4, { ...FOLK[look === 'red' ? 'child' : 'parasol'], sits: true }, 0, 3.2);
+    figure(b, 0, -9.4, { ...FOLK[look === 'red' ? 'child' : 'parasol'], sits: true }, 0, 3.26);
   }
   return b;
 }

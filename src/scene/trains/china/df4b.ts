@@ -287,7 +287,7 @@ function fittings(kit: Car, p: Look): void {
   }
   janney(kit, HALF + 1.9, 5.4);
   yoke(kit, HALF + 1.9, 5.4);
-  kit.add(M.black, ...hose([HALF - 0.4, 5.05, -2.9], [HALF + 1.5, 2.6, -2.65], [HALF + 0.35, 1.7, -0.35]));
+  kit.add(M.black, bar([HALF - 1.8, 5.1, -2.9], [HALF - 0.3, 5.05, -2.9], 0.42), ...hose([HALF - 0.4, 5.05, -2.9], [HALF + 1.5, 2.6, -2.65], [HALF + 0.35, 1.7, -0.35]));
   kit.add(paint('#b5392c'), bar([HALF - 0.3, 5.3, -2.6], [HALF - 0.2, 4.7, -3.6], 0.18));
   kit.add(paint(p.apron, 'bare'), ...pipe(0.18, [HALF - 1.6, 3.9, 7.6], [HALF - 1.75, 5.05, 7.5], [HALF - 1.5, 5.2, 5.9], [HALF - 1, 5.05, 4.3], [HALF + 0.3, 4.2, 1.2]), box(0.6, 1, 0.9, HALF - 1.6, 5.3, 5.9));
 }
@@ -393,7 +393,7 @@ function underfloor(kit: Car, p: Look): void {
     flank.add(dull, ...[-16, -14].map((x) => box(1.5, 1.7, 0.5, x, 2.25, 8)));
     // chains with their hooks, and the pipes of the heating
     for (const x of [-19.2, 18.3]) flank.add(M.steel, bar([x, 7.2, 9.3], [x, 6.4, 9.3], 0.16)).add(red, bar([x, 6.5, 9.3], [x + 0.12, 5.3, 9.3], 0.32));
-    flank.add(M.black, box(0.36, 2.3, 0.36, 17.2, 5.3, 9.1), box(0.36, 2.3, 0.36, 18.7, 3.5, 9.1));
+    flank.add(M.black, box(0.36, 3.4, 0.36, 17.2, 5.85, 9.1), box(0.36, 2.3, 0.36, 18.7, 3.5, 9.1));
     kit.include(flank, new THREE.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI));
     for (const e of [1, -1]) hangers(kit, grey, red, s, e);
   }
@@ -409,7 +409,7 @@ function hangers(kit: Car, grey: Paint, red: Paint, s: number, e: number): void 
   kit.add(red, rod(0.55, 0.12, 'z', X(0), 6.95, s * 9.94, 18)).add(M.grille, rod(0.38, 0.14, 'z', X(0), 6.95, s * 9.96, 16));
   for (const [v, way] of [[17.1, 1], [-17.05, -1]]) {
     const [x, z] = [X(v), s * 7.95];
-    kit.add(grey, rod(1.7, 2.15, 'y', x, 4.08, z, 26), rod(1.76, 0.14, 'y', x, 3, z, 26), rod(0.62, 0.55, 'y', x, 2.7, z, 26, 1.68), rod(1, 0.22, 'y', x, 5.25, z, 20), rod(0.3, 0.85, 'y', x, 2, z, 10));
+    kit.add(grey, rod(1.7, 2.15, 'y', x, 4.08, z, 26), rod(1.76, 0.14, 'y', x, 3, z, 26), rod(0.62, 0.55, 'y', x, 2.7, z, 26, 1.68), rod(1, 0.22, 'y', x, 5.25, z, 20), rod(0.8, 1.4, 'y', x, 6, z, 16), rod(0.3, 0.85, 'y', x, 2, z, 10));
     kit.add(M.bogie, ...pipe(0.28, [x, 1.75, s * 7.6], [X(v - way * 0.6), 1.15, s * 6.6], [X(v - way * 3.6), 1.15, s * 6.4], [X(v - way * 4.5), 0.72, s * 5.5]), block([v - way * 1.5 - 0.1, v - way * 1.5 + 0.1], [1.1, 3.6], [6.4, 6.6]));
   }
   kit.add(grey, block([14.76, 17.27], [5.92, 6.08], [8.1, 9.5]), block([14.65, 17.24], [3.12, 3.28], [8.3, 9.5]), block([16.95, 17.15], [4.1, 5.92], [9.1, 9.35]), plate([[14.77, 5.92], [15.63, 5.92], [15.71, 4.18], [15.43, 4.18]], 9.2, 9.35));

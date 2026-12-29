@@ -486,7 +486,7 @@ export function sfm04(name: string, livery: Livery): Car {
         for (const s of [-1, 1]) {
           for (const [y0, y1, a, color] of [[9, 11.45, 8.52, ORANGE], [5.5, 9, 8.2, '#c5beb2']] as const) kit.add(paint(color), box(1.6, y1 - y0, 0.3, e * (L / 2 + 0.8), (y0 + y1) / 2, s * (a - 0.15)));
         }
-        kit.add(M.dark, box(2.6, 1.1, 1.6, e * (L / 2 + 0.6), 4.5, 0));
+        kit.add(M.dark, box(2.6, 1.1, 1.6, e * (L / 2 + 0.6), 4.5, 0), box(3, 1.8, 2.2, e * (L / 2 - 1.8), 4.9, 0));
       }
       if (cab) dress(kit, hull, livery);
     },

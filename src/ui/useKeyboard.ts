@@ -5,6 +5,9 @@ import { honk } from './horn';
 
 const THROTTLE_STEP = 0.05;
 
+/** A key by what is printed on it, or by where it lies if that is no letter of ours, as on a keyboard set to kana. */
+const keyOf = ({ key, code }: KeyboardEvent): string => (key.length === 1 && key > '~' && code.startsWith('Key') ? code.slice(3).toLowerCase() : key);
+
 /** Keyboard shortcuts for the whole app. */
 export function useKeyboard(): void {
   useEffect(() => {
@@ -14,7 +17,7 @@ export function useKeyboard(): void {
       if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
 
       if (e.metaKey || e.ctrlKey) {
-        const key = e.key.toLowerCase();
+        const key = keyOf(e).toLowerCase();
         if (key !== 'z' && key !== 'y' && key !== 's') return;
         e.preventDefault();
         if (key === 's') s.keep();
@@ -30,7 +33,7 @@ export function useKeyboard(): void {
       // and the arrows to a slider
       if (e.target instanceof HTMLInputElement && /^(Arrow|Page|Home|End)/.test(e.key)) return;
 
-      switch (e.key) {
+      switch (keyOf(e)) {
         case 'Escape':
           s.cancel();
           break;
@@ -81,7 +84,7 @@ export function useKeyboard(): void {
     };
     // The horn sounds for as long as its key is held, or the page has the keyboard.
     const offKey = (e: KeyboardEvent): void => {
-      if (e.key.toLowerCase() === 'h') honk(false);
+      if (keyOf(e).toLowerCase() === 'h') honk(false);
     };
     const away = (): void => honk(false);
     // A button clicked with the mouse must not keep the keyboard, or the next

@@ -115,14 +115,22 @@ describe('footprints', () => {
     expect(overlapsAny(across, [t, straight])).toBe(true);
   });
 
-  it('two pieces may end at another track from either side, but not meet there', () => {
+  it('a piece may end beside another track, but not on it', () => {
     const track = { id: 'x', def: 'S280', pose: pose(0, -140, Math.PI / 2) };
-    const west = { id: 'w', def: 'S70', pose: pose(-70, 0) };
-    const east = { id: 'e', def: 'S70', pose: pose() };
-    expect(overlapsAny(west, [track])).toBe(false);
-    expect(overlapsAny(east, [track, west])).toBe(true);
-    // a line high enough above the joint is in nobody's way
-    expect(overlapsAny(east, [{ ...track, def: 'HS280', pose: pose(0, -140, Math.PI / 2, 55) }, west])).toBe(false);
+    const west = (gap: number) => ({ id: 'w', def: 'S70', pose: pose(-70 - gap, 0) });
+    for (const [gap, bad] of [[0, true], [8, true], [13, false]] as const) {
+      expect(overlapsAny(west(gap), [track]), `${gap} mm`).toBe(bad);
+      expect(overlapsAny(track, [west(gap)]), `${gap} mm`).toBe(bad);
+    }
+    // a line high enough above it is in nobody's way
+    expect(overlapsAny(west(0), [{ ...track, def: 'HS280', pose: pose(0, -140, Math.PI / 2, 55) }])).toBe(false);
+  });
+
+  it('two ends may be as near to each other as they like, but no third one comes where two are joined', () => {
+    const [west, east, south] = [pose(-70, 0), pose(0, 0), pose(0, -70, Math.PI / 2)].map((at, i) => ({ id: `e${i}`, def: 'S70', pose: at }));
+    expect(overlapsAny({ ...east, pose: pose(3, 0) }, [west])).toBe(false);
+    expect(overlapsAny(south, [west])).toBe(false);
+    expect(overlapsAny(east, [west, south])).toBe(true);
   });
 
   it('knows the edge of the board', () => {

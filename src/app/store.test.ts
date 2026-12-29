@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nearestOnPiece } from '../core/layout';
+import { midOf, nearestOnPiece } from '../core/layout';
+import { compose, pose } from '../core/math';
 import { getDef } from '../core/pieces';
 import { SAMPLES } from '../core/samples';
 import { inTheWay } from '../core/traffic';
@@ -36,6 +37,7 @@ beforeEach(() => {
   s().loadSample('town');
   s().setMode('run');
   s().dismissToast(s().toast?.id ?? 0);
+  useStore.setState({ past: [], future: [] });
 });
 
 describe('changing the whole table at once', () => {
@@ -386,6 +388,114 @@ describe('every sample', () => {
       sound();
     }
     expect(getDef('S280').kind).toBe('straight');
+  });
+});
+
+describe('pulling something out of the box', () => {
+  beforeEach(() => {
+    s().setMode('build');
+    s().clearTable();
+  });
+
+  it('lays it where it is let go, and leaves the hand empty', () => {
+    s().pickPart('S280');
+    s().pointerAt(-100, 50);
+    s().letGo(true);
+    expect(s().layout.pieces).toMatchObject([{ def: 'S280', pose: { x: -100, y: 50 } }]);
+    expect(s()).toMatchObject({ tool: { type: 'select' }, ghost: null, prop: null });
+    s().pickScenery({ kind: 'house' });
+    s().pointerAt(-100, 200);
+    s().letGo(true);
+    expect(s().layout.scenery).toMatchObject([{ kind: 'house', pose: { x: -100, y: 200 } }]);
+    expect(s()).toMatchObject({ tool: { type: 'select' }, ghost: null, prop: null });
+  });
+
+  it('puts it back if it is let go anywhere else', () => {
+    s().pickPart('S280');
+    s().pointerAt(-100, 50);
+    s().letGo(false);
+    expect(s().tool).toEqual({ type: 'select' });
+    // the mouse has not been over the table since
+    s().pointerLeft();
+    s().pickPart('S280');
+    s().letGo(true);
+    expect(s().tool).toEqual({ type: 'select' });
+    expect(s().layout.pieces).toEqual([]);
+  });
+
+  it('keeps it in hand where there is no room for it, and says why', () => {
+    s().pickPart('S280');
+    s().pointerAt(1190, 0);
+    s().letGo(true);
+    expect(said()).toContain('超出桌面');
+    expect(s().tool).toMatchObject({ type: 'place', def: 'S280' });
+    expect(s().layout.pieces).toEqual([]);
+  });
+});
+
+describe('laying the last piece of a ring', () => {
+  /** Hold a part over the end of what has been laid. */
+  function hold(def: string): void {
+    s().cancel();
+    s().pickPart(def);
+    const { x, y } = s().topo.freePorts.find(({ ref }) => ref.port === 1)?.pose ?? { x: -200, y: -300 };
+    s().pointerAt(x, y);
+  }
+  const click = () => s().clickTable(s().ghost!.piece.pose.x, s().ghost!.piece.pose.y);
+  /** All of a ring but the last of its curves, which is in hand, with the straights on its far side as they are given. */
+  function almost(...far: string[]): void {
+    s().setMode('build');
+    s().clearTable();
+    for (const def of ['S280', ...Array<string>(4).fill('C280-45'), ...far, ...Array<string>(3).fill('C280-45')]) {
+      hold(def);
+      click();
+    }
+    s().dismissToast(s().toast?.id ?? 0);
+    hold('C280-45');
+  }
+
+  it('pushes the others a little if it does not quite fit, all in one step', () => {
+    almost('S140', 'S72.5', 'S72.5');
+    expect(s().ghost).toMatchObject({ snapped: true, blocked: null, closing: { gap: expect.closeTo(5, 6), pieces: expect.any(Array) } });
+    const before = s().layout;
+    click();
+    expect(s().topo.freePorts).toEqual([]);
+    expect(s().topo.joints.size).toBe(2 * s().layout.pieces.length);
+    expect(new Set(s().layout.pieces.map(({ id }) => id)).size).toBe(before.pieces.length + 1);
+    expect(s().layout.pieces.some(({ id }) => id === 'ghost')).toBe(false);
+    expect(s().toast).toMatchObject({ text: '差的 5 mm 匀进了各个接头，接上了', fine: true });
+    s().undo();
+    expect(s().layout).toEqual(before);
+  });
+
+  it('takes one that is too long and would lie on the first', () => {
+    almost('S140', 'S70', 'S33', 'S33');
+    expect(s().ghost).toMatchObject({ blocked: null, closing: { gap: expect.closeTo(4, 6) } });
+    click();
+    expect(s().topo.freePorts).toEqual([]);
+  });
+
+  it('says nothing if it fits, and nothing either if it is far from fitting', () => {
+    for (const [far, open] of [[['S280'], 0], [['S280', 'S99'], 2]] as const) {
+      almost(...far);
+      expect(s().ghost?.closing).toBeNull();
+      click();
+      expect(s().topo.freePorts).toHaveLength(open);
+      expect(s().toast).toBeNull();
+    }
+  });
+
+  it('tells by how much it misses where the others cannot give way', () => {
+    almost('S140', 'S72.5', 'S72.5');
+    // something stands right beside every piece of it
+    const { layout } = s();
+    const posts = layout.pieces.flatMap((piece) => [-1, 1].map((side) => ({ id: `${piece.id}${side}`, kind: 'pole', pose: compose(midOf(piece), pose(0, side * 18.5)), variant: 0.5 })));
+    useStore.setState({ layout: { ...layout, scenery: posts } });
+    hold('C280-45');
+    expect(s().ghost).toMatchObject({ blocked: null, closing: { gap: expect.closeTo(5, 6), pieces: null } });
+    click();
+    expect(s().topo.freePorts).toHaveLength(2);
+    expect(said()).toBe('另一头还差 5 mm，没有接上：换一块长短不同的试试');
   });
 });
 

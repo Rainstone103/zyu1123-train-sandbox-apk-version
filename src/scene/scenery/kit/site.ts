@@ -28,6 +28,9 @@ export const each = <T extends string>(names: readonly T[], make: (name: T) => A
 
 const less = (a: Spot, b: Spot): Spot => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Spot, b: Spot): Spot => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: Spot, b: Spot): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** As far from a spot as `by` times the way `a`. */
+const beyond = (from: Spot, a: Spot, by: number): Spot => [from[0] + a[0] * by, from[1] + a[1] * by, from[2] + a[2] * by];
 const unit = (a: Spot): Spot => {
   const long = Math.hypot(...a) || 1;
   return [a[0] / long, a[1] / long, a[2] / long];
@@ -104,17 +107,58 @@ export class Site {
 
   /** Work for a while somewhere else on the same wall: moved, turned about the upright, or tilted back from it. */
   at(u: number, v: number, w: number, make: () => void, turn = 0, tilt = 0): this {
-    const { from, right, up, out } = this;
-    this.from = this.spot(u, v, w);
+    let { right, up, out } = this;
     const mix = (a: Spot, b: Spot, angle: number): Spot => {
       const [c, s] = [Math.cos(angle), Math.sin(angle)];
       return [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s];
     };
-    if (turn) [this.right, this.out] = [mix(right, out, -turn), mix(out, right, turn)];
-    if (tilt) [this.up, this.out] = [mix(up, this.out, -tilt), mix(this.out, up, tilt)];
+    if (turn) [right, out] = [mix(right, out, -turn), mix(out, right, turn)];
+    if (tilt) [up, out] = [mix(up, out, -tilt), mix(out, up, tilt)];
+    return this.moved(this.spot(u, v, w), right, up, out, make);
+  }
+
+  private moved(at: Spot, wayRight: Spot, wayUp: Spot, wayOut: Spot, make: () => void): this {
+    const { from, right, up, out } = this;
+    [this.from, this.right, this.up, this.out] = [at, wayRight, wayUp, wayOut];
     make();
     [this.from, this.right, this.up, this.out] = [from, right, up, out];
     return this;
+  }
+
+  /** How much there is of what throws a shadow, to know later what has come since. */
+  get built(): number {
+    return this.mass.index.length;
+  }
+
+  /**
+   * Work on the skin of something round that has been built `since`: on the
+   * face through which one leaves it, going from (u, v, w) in the direction
+   * that `turn` and `up` give, and flat on that face.
+   */
+  onto(since: number, u: number, v: number, w: number, turn: number, up: number, make: () => void): this {
+    const { index, position } = this.mass;
+    const from = this.spot(u, v, w);
+    const way = this.way(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up));
+    const corner = (i: number): Spot => [position[index[i] * 3], position[index[i] * 3 + 1], position[index[i] * 3 + 2]];
+    let far = 0;
+    let face: { out: Spot; middle: Spot } | undefined;
+    for (let i = since; i < index.length; i += 3) {
+      const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
+      const out = cross(less(b, a), less(c, a));
+      const along = dot(out, way);
+      const t = dot(out, less(a, from)) / along;
+      if (along <= 0 || t <= far) continue;
+      const at = beyond(from, way, t);
+      if ([[a, b], [b, c], [c, a]].some(([p, q]) => dot(cross(less(q, p), less(at, p)), out) < 0)) continue;
+      far = t;
+      face = { out: unit(out), middle: [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3] };
+    }
+    if (!face) return this;
+    // half way to the middle of the face, or what lies there would stick out over its edge
+    const at = beyond(from, way, far);
+    const { out, middle } = face;
+    const right = unit(cross([0, 1, 0], out));
+    return this.moved(beyond(at, less(middle, at), 0.5), right, cross(out, right), out, make);
   }
 
   private spot(u: number, v: number, w: number): Spot {
@@ -186,10 +230,11 @@ export class Site {
     return this.drawn(what, u, v, w + thick + 0.05);
   }
 
-  /** A board that stands out from the wall, to be read from both sides by people walking past. */
-  flag(what: Drawing, coat: Paint, u: number, v: number, w = 0.8, thick = 1.2): this {
+  /** A board that stands out from the wall, to be read from both sides by people walking past. Two arms hold it, unless something else does. */
+  flag(what: Drawing, coat: Paint, u: number, v: number, w = 0.8, thick = 1.2, held = false): this {
     const h = thick / 2;
     this.block(coat, u - h, u + h, v, v + what.height, w, w + what.width);
+    if (!held && w > 0) for (const arm of [0.12, 0.84]) this.block(coat, u - 0.25, u + 0.25, v + what.height * arm, v + what.height * arm + 0.5, 0, w, false);
     this.at(u, v, w + what.width / 2, () => this.drawn(what, 0, 0, h + 0.05), Math.PI / 2);
     this.at(u, v, w + what.width / 2, () => this.drawn(what, 0, 0, h + 0.05), -Math.PI / 2);
     return this;
@@ -225,18 +270,17 @@ export class Site {
       const [c, s] = [Math.cos(angle), Math.sin(angle)];
       return [side[0] * c + other[0] * s, side[1] * c + other[1] * s, side[2] * c + other[2] * s] as Spot;
     });
-    const reach = (from: Spot, n: Spot, by: number): Spot => [from[0] + n[0] * by, from[1] + n[1] * by, from[2] + n[2] * by];
     const first = faces.position.length / 3;
     ring.forEach((n, i) => {
       const u = on ? on.at[0] + on.at[2] * (i / sides) : -1;
-      faces.corner(reach(start, n, r), n, on ? WHITE : coat, u, on ? on.at[1] : -1);
-      faces.corner(reach(end, n, to), n, on ? WHITE : coat, u, on ? on.at[1] + on.at[3] : -1);
+      faces.corner(beyond(start, n, r), n, on ? WHITE : coat, u, on ? on.at[1] : -1);
+      faces.corner(beyond(end, n, to), n, on ? WHITE : coat, u, on ? on.at[1] + on.at[3] : -1);
       if (i) faces.index.push(first + i * 2 - 2, first + i * 2, first + i * 2 - 1, first + i * 2 - 1, first + i * 2, first + i * 2 + 1);
     });
     if (open) return this;
     const cap = ring.slice(0, -1);
-    if (to) faces.patch(cap.map((n) => reach(end, n, to)), coat);
-    if (r) faces.patch(cap.map((n) => reach(start, n, r)).reverse(), coat);
+    if (to) faces.patch(cap.map((n) => beyond(end, n, to)), coat);
+    if (r) faces.patch(cap.map((n) => beyond(start, n, r)).reverse(), coat);
     return this;
   }
 
@@ -277,7 +321,7 @@ export class Site {
     colours.set(mass.paint);
     colours.set(trim.paint, mass.paint.length);
     const before = mass.position.length / 3;
-    const index = new Uint32Array(mass.index.length + trim.index.length);
+    const index = new (before + trim.position.length / 3 > 65535 ? Uint32Array : Uint16Array)(mass.index.length + trim.index.length);
     index.set(mass.index);
     trim.index.forEach((i, k) => (index[mass.index.length + k] = i + before));
     const geometry = new THREE.BufferGeometry();

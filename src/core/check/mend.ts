@@ -1,3 +1,4 @@
+import { eased, missBy } from '../easing';
 import { type FreePort, JOIN_ANGLE, JOIN_DIST, type Layout, type PlacedPiece, type Topology, portPose, snapPose } from '../layout';
 import { whyNot } from '../laying';
 import { DEG, type Pose, normAngle, pose, seenFrom } from '../math';
@@ -7,6 +8,8 @@ import { GRADE, PIECES, type PieceDef, SPACING, canSlope, climbing, getDef } fro
 
 /** A piece to be laid, which has no name yet. */
 export type Wanted = Omit<PlacedPiece, 'id'>;
+/** What it is called as long as it is only wanted: by its place among those that are laid together. */
+export const wantedId = (n: number): string => `mend-${n}`;
 
 /** A part joined by its end `via`, and the end that leads on from there. */
 interface Link {
@@ -109,15 +112,21 @@ function lay({ links, length }: Chain, from: Pose, gain: number): Wanted[] {
 export function goIn(wanted: readonly Wanted[], layout: Layout): boolean {
   const pieces = [...layout.pieces];
   return wanted.every((one, i) => {
-    const piece = { id: `mend-${i}`, ...one };
+    const piece = { id: wantedId(i), ...one };
     const fits = !whyNot(piece, { ...layout, pieces });
     pieces.push(piece);
     return fits;
   });
 }
 
+/** How near a chain has to come to the end that it is to lead to: how many millimetres, and what angle. */
+type Tolerance = readonly [near: number, askew: number];
 /** Joints may be as far apart as this, but a mend does not make use of all of it. */
-const [NEAR, STRAIGHT_ON] = [JOIN_DIST * 0.9, JOIN_ANGLE * 0.9];
+const FITS: Tolerance = [JOIN_DIST * 0.9, JOIN_ANGLE * 0.9];
+/** This is as near as a part has to come if the track is pushed to make up for the rest. */
+const NEARLY_FITS: Tolerance = [5, 2 * DEG];
+/** No more than so many are tried. */
+const TRIES = 3;
 /** What two ends may differ in height without a slope between them. */
 const LEVEL_WITH = 0.3;
 
@@ -130,8 +139,8 @@ function openBeside({ freePorts }: Topology, { pose: { x, y, z, h } }: FreePort,
   return freePorts.some(({ pose: at }) => Math.hypot(at.x - other.x, at.y - other.y) < JOIN_DIST && Math.abs(at.z - z) < LEVEL_WITH && Math.abs(normAngle(at.h - h)) < JOIN_ANGLE);
 }
 
-/** The pieces that lead from one open end to another, as few as will do. Null if no two of them fit, nor three straight ones. */
-export function between(layout: Layout, topo: Topology, a: FreePort, b: FreePort): Wanted[] | null {
+/** The chains that lead from one open end to another, or as near to it as that: first those of the sort that suits it best, and of these first those of the fewest parts. */
+function* leading(topo: Topology, a: FreePort, b: FreePort, [near, askew]: Tolerance): Generator<{ links: Chain['links']; wanted: Wanted[] }> {
   const [from, to] = [defAt(topo, a), defAt(topo, b)];
   const there = seenFrom(a.pose, b.pose.x, b.pose.y);
   const turn = normAngle(b.pose.h + Math.PI - a.pose.h);
@@ -142,17 +151,40 @@ export function between(layout: Layout, topo: Topology, a: FreePort, b: FreePort
     const good = [-2, -1, 0, 1, 2].flatMap((more) =>
       (chains.get(Math.round(normAngle((degrees + more) * DEG) / DEG)) ?? []).filter(
         ({ end, beside, links, length }) =>
-          Math.hypot(end.x - there.x, end.y - there.y) < NEAR &&
-          Math.abs(normAngle(end.h - turn)) < STRAIGHT_ON &&
+          Math.hypot(end.x - there.x, end.y - there.y) < near &&
+          Math.abs(normAngle(end.h - turn)) < askew &&
           (!beside || (openBeside(topo, a, beside) && openBeside(topo, b, -beside))) &&
           (!gain || (links.every(({ def }) => canSlope(def)) && Math.abs(gain) <= GRADE * length + LEVEL_WITH)),
       ),
     );
     const off = ({ end }: Chain): number => Math.hypot(end.x - there.x, end.y - there.y);
-    for (const chain of good.sort((p, q) => p.links.length - q.links.length || off(p) - off(q))) {
-      const wanted = lay(chain, a.pose, gain);
-      if (goIn(wanted, layout)) return wanted;
-    }
+    for (const chain of good.sort((p, q) => p.links.length - q.links.length || off(p) - off(q))) yield { links: chain.links, wanted: lay(chain, a.pose, gain) };
+  }
+}
+
+/** The pieces that lead from one open end to another, as few as will do. Null if no two of them fit, nor three straight ones. */
+export function between(layout: Layout, topo: Topology, a: FreePort, b: FreePort): Wanted[] | null {
+  for (const { wanted } of leading(topo, a, b, FITS)) if (goIn(wanted, layout)) return wanted;
+  return null;
+}
+
+/** What closes a gap if the track is pushed a little: a part or none, and all the track as it lies then, with that part in it. */
+export interface Pressed {
+  wanted: Wanted[];
+  track: PlacedPiece[];
+}
+
+/** The same for two open ends that no part leads between exactly. Null if none comes near enough either. */
+export function pressed(layout: Layout, topo: Topology, a: FreePort, b: FreePort): Pressed | null {
+  const track = missBy(a, b) === null ? null : eased(layout, [a.ref, b.ref]);
+  if (track) return { wanted: [], track };
+  let tries = 0;
+  for (const { links: [link, ...more], wanted } of leading(topo, a, b, NEARLY_FITS)) {
+    if (more.length) continue;
+    if (tries++ >= TRIES) break;
+    const piece = { id: wantedId(0), ...wanted[0] };
+    const all = eased({ ...layout, pieces: [...layout.pieces, piece] }, [{ piece: piece.id, port: link.out }, b.ref], piece.id);
+    if (all) return { wanted, track: all };
   }
   return null;
 }

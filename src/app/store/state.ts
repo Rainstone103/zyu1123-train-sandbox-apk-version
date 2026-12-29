@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand';
 import type { Board } from '../../core/board';
 import type { Wanted } from '../../core/check';
+import type { Closing } from '../../core/easing';
 import type { Aspect } from '../../core/interlocking';
 import type { Layout, PlacedPiece, SceneryItem, Topology, TrackPoint } from '../../core/layout';
 import type { Blocked } from '../../core/laying';
@@ -9,6 +10,7 @@ import { type SceneryConflict, isChinaAt } from '../../core/scenery';
 import type { TrainState, TurnoutThrow } from '../../core/train';
 import { countryOf, trainType } from '../../data/trains';
 import type { Train, TrainSpec } from '../fleet';
+import type { Place } from './folder';
 import type { Kept } from './kept';
 
 /** What the store holds and what can be done with it. The doing is in the folder `actions`. */
@@ -49,6 +51,8 @@ export interface Ghost {
   /** Offered at the end of the piece just laid, so clicking again continues the line. */
   chained: boolean;
   blocked: Blocked | null;
+  /** Its far end all but meets another one. */
+  closing: Closing | null;
 }
 
 /** The piece of scenery under the cursor that a click would put down. */
@@ -132,6 +136,8 @@ export interface State {
   kept: Kept[];
   /** And how many more there are that this version cannot read. */
   sealed: number;
+  /** The folder in which they are. Null in a browser, which has none, and as long as nobody has looked into it. */
+  place: Place | null;
   /** The one of them whose name is being written. */
   naming: string | null;
 
@@ -177,19 +183,25 @@ export interface State {
   /**
    * Where the mouse points on the table. `lean` is how far from there its line
    * of sight passes for every millimetre above the table, which tells what it
-   * points at up on a viaduct.
+   * points at up on a viaduct, and `grain` how many millimetres a pixel covers.
    */
-  pointerAt(x: number, y: number, lean?: Lean): void;
+  pointerAt(x: number, y: number, lean?: Lean, grain?: number): void;
   pointerLeft(): void;
-  clickTable(x: number, y: number, lean?: Lean): void;
+  clickTable(x: number, y: number, lean?: Lean, grain?: number): void;
+  /** What has been pulled out of the box with the mouse is let go: over the table it is put down, if there is room for it, and anywhere else it goes back. */
+  letGo(onTable: boolean): void;
   clickPiece(id: string, x: number, y: number): void;
   clickScenery(id: string): void;
   clickTrain(id: number): void;
   hover(id: string | null): void;
   cancel(): void;
   deleteSelected(): void;
-  /** Lay several pieces at once, which are to close a gap or to end a line. Returns whether there was room for them. */
-  layAll(wanted: readonly Wanted[]): boolean;
+  /**
+   * Lay several pieces at once, which are to close a gap or to end a line, or
+   * have all the `track` lie as it has been worked out, with them in it.
+   * Returns whether there was room for them.
+   */
+  layAll(wanted: readonly Wanted[], track?: readonly PlacedPiece[]): boolean;
   undo(): void;
   redo(): void;
   clearTable(): void;
@@ -209,6 +221,10 @@ export interface State {
   bringIn(files: { name: string; text: string }[]): void;
   /** Begin to write the name of one of them, or stop it. */
   setNaming(id: string | null): void;
+  /** See what there is in the folder now: somebody may have put something there, or taken it away. */
+  lookAgain(): Promise<void>;
+  /** Have another folder chosen for them, and take all of them there. */
+  movePlace(): Promise<void>;
 
   toggleSwitch(id: string): void;
   applyThrows(throws: TurnoutThrow[]): void;

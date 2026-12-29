@@ -2,7 +2,8 @@ import { paint } from '../../drawing/ink';
 import { here } from '../kit/country';
 import { P, airCon, bars, bush, gable, hut, parapet, ribbon, sash } from '../kit/parts';
 import { FOLK, figure } from '../kit/people';
-import { type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { drawing } from '../kit/sheet';
 import { INKS, slidingDoors } from '../kit/shell';
 import { type Kinds, Site, type Spot } from '../kit/site';
 import { TOWN, badge } from '../kit/town';
@@ -110,7 +111,7 @@ function factory(): Site {
   b.rod(CRIMSON, [26, 20, 27], [30.4, 20, 27], 0.8, { sides: 7 }).rod(paint('#dba63d'), [41.8, 13, 27.6], [45.2, 13, 28.6], 0.7, { sides: 7 }).rod(paint('#dba63d'), [26, 10, 33], [47, 10, 33], 0.7, { sides: 7 });
   // the yard in front: crates, drums, a man with a list
   b.facing(Math.PI);
-  for (const [u, v, w] of [[36, 0.6, 33], [43, 0.6, 34], [39.4, 6.4, 33.4]]) b.block(P.crate, u - 3, u + 3, v, v + 5.6, w - 3, w + 3);
+  for (const [u, v, w] of [[36, 0.6, 33], [43, 0.6, 34], [39.4, 6.2, 33.4]]) b.block(P.crate, u - 3, u + 3, v, v + 5.6, w - 3, w + 3);
   for (let i = 0; i < 5; i++) b.rod(paint(['#4c7f94', '#c1503c', '#5f7f76'][i % 3]), [48.6 + (i % 3) * 3.6, 0.6, 29 + Math.floor(i / 3) * 3.6], [48.6 + (i % 3) * 3.6, 6, 29 + Math.floor(i / 3) * 3.6], 1.7, { sides: 10, casts: true });
   figure(b, 32, 36, FOLK.worker, 0.9, 0.6);
   figure(b, -34, 38, FOLK.clerk, 0.2, 0.6);
@@ -158,7 +159,7 @@ function warehouse(): Site {
       if (turn && i % 2) {
         // doors that slide on a rail, a number over each
         b.rect(P.dark, u - 5, u + 5, 5, 19.4, 0.1).block(door, u - 5, u + (i === 3 ? 0.4 : 5), 5, 19, 0.2, 0.9, false).block(P.iron, u - 6, u + 6, 19.2, 20, 0.2, 1.1, false);
-        b.drawn(sign(`door-${i}`, 3, 3, (pen) => pen.ground('#cbbfa5').text(String((i + 1) / 2), 1.5, 1.5, 2.6, '#4a3325', { type: 'latin' })), u + 2.6, 13.4, 0.95);
+        b.drawn(sign(`door-${i}`, 3, 3, (pen) => pen.ground('#cbbfa5').text(String((i + 1) / 2), 1.5, 1.5, 2.6, '#4a3325', { type: 'latin' })), i === 3 ? u - 2.4 : u + 2.6, 13.4, 0.95);
         if (i === 3) b.block(P.box, u + 1.4, u + 4.6, 5, 9, 0.15, 0.7, false);
       } else {
         b.rect(stone, u - 2.8, u + 2.8, 8, 17.4, 0.1).disc(stone, u, 17.4, 2.8, 0.1, 14).rect(P.dim, u - 2, u + 2, 9, 17.4, 0.2).disc(P.dim, u, 17.4, 2, 0.2, 14);
@@ -402,9 +403,9 @@ function buildingSite(): Site {
     }
   };
   reach(-3, -67, TOP + 6, 4);
-  reach(3, 14, TOP + 6, 3);
+  reach(0, 14, TOP + 6, 3);
   b.rod(crane, [CX, TOP + 3, CZ], [CX, TOP + 24, CZ], 1.2, { to: 0.5, sides: 4, casts: true });
-  b.rod(P.iron, [CX, TOP + 23.6, CZ], [CX - 46, TOP + 9.6, CZ], 0.2, { sides: 4 }).rod(P.iron, [CX, TOP + 23.6, CZ], [CX + 13, TOP + 9, CZ], 0.2, { sides: 4 }).block(CONCRETE, CX + 9.6, CX + 14, TOP + 1, TOP + 6, CZ - 2.4, CZ + 2.4);
+  b.rod(P.iron, [CX, TOP + 23.6, CZ], [CX - 46, TOP + 9.3, CZ], 0.2, { sides: 4 }).rod(P.iron, [CX, TOP + 23.6, CZ], [CX + 13, TOP + 8.2, CZ], 0.2, { sides: 4 }).block(CONCRETE, CX + 9.6, CX + 14, TOP + 1, TOP + 6, CZ - 2.4, CZ + 2.4);
   // girders hang on its hook
   b.block(P.iron, CX - 37, CX - 33, TOP + 4.6, TOP + 6, CZ - 1.8, CZ + 1.8, false);
   for (const z of [-0.8, 0.8]) b.rod(P.iron, [CX - 35, TOP + 4.6, CZ + z], [CX - 35, TOP - 24, CZ + z * 0.3], 0.14, { sides: 3 });
@@ -418,7 +419,8 @@ function buildingSite(): Site {
   b.drawn(sign('site', 13, 7, (pen) => {
     pen.ground('#efe8d4').frame(0.2, 12.8, 0.2, 6.8, 0.25, navy).text(here('建設中', '正在施工'), 6.5, 4.7, 2.4, navy, { type: 'heavy', max: 11 }).text(here('ご迷惑をおかけします', '给您添麻烦了，请谅解'), 6.5, 2.2, 1.05, red, { type: 'round', max: 11.6 });
   }), -30, 3, 0.1);
-  for (let i = 0; i < 5; i++) b.facet(paint(i % 2 ? '#3b3a36' : '#e2b238', 'bare'), [[5 + i * 3.6, 7, -0.4], [8.6 + i * 3.6, 7, -0.4], [8.6 + i * 3.6, 8.4, -0.4], [5 + i * 3.6, 8.4, -0.4]], false);
+  // a bar across the gate
+  for (let i = 0; i < 5; i++) b.block(paint(i % 2 ? '#3b3a36' : '#e2b238', 'bare'), 4 + i * 4, 8 + i * 4, 7, 8.4, -0.7, -0.3, false);
   for (const s of [-1, 1]) {
     b.facing((s * Math.PI) / 2, s * X, 0, 0);
     b.block(fence, -37, 37, 0.5, 12, -1, 0);
@@ -542,7 +544,7 @@ function tvTower(): Site {
   const rings = 8;
   for (let i = 0; i < rings; i++) b.rod(i % 2 ? white : orange, [0, 185 + i * 13, 0], [0, 198 + i * 13, 0], 2.3 - i * 0.24, { to: 2.06 - i * 0.24, sides: 9, casts: true });
   b.rod(dark, [0, 289, 0], [0, 299, 0], 0.3, { sides: 4 }).ball(paint('#d3a53c'), 0, 299, 0, 1);
-  for (const v of [204, 217, 230]) for (let k = 0; k < 4; k++) b.at(0, v, 0, () => b.block(dark, -1.4, 1.4, 0, 5, 2.6, 3.2, false), (k * Math.PI) / 2);
+  for (const v of [204, 217, 230]) for (let k = 0; k < 4; k++) b.at(0, v, 0, () => b.block(dark, -1.4, 1.4, 0, 5, 2.6, 3.2, false).block(dark, -0.3, 0.3, 2.2, 2.8, 0, 2.6, false), (k * Math.PI) / 2);
   for (const [u, w] of [[-22, 24], [22, 24]]) bush(b, u, 0.6, w, 2.4);
   figure(b, 8, 20, FOLK.traveller, 0.3, 0.6);
   figure(b, -7, 22, FOLK.photographer, 2.8, 0.6);

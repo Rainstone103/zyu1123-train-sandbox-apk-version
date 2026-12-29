@@ -83,6 +83,23 @@ describe('gaps', () => {
     expect(gaps[0]).toMatchObject({ mend: null, misfit: { ahead: expect.closeTo(12, 6), aside: expect.closeTo(3, 6), askew: expect.closeTo(2.865, 2), step: 0 } });
   });
 
+  it('has the track pushed a little where that is enough to close it', () => {
+    // a ring that is 4 mm out
+    const out = new Track();
+    out.line(pose(-280, -317), 'S280 S33*2 L317*4 S70 S280 L317*4');
+    const whole = tableWith(out.pieces);
+    const { gaps, dead } = look(whole);
+    expect(dead).toEqual([]);
+    expect(gaps).toMatchObject([{ mend: [], misfit: { ahead: expect.closeTo(4, 6) } }]);
+    expect(buildTopology({ pieces: gaps[0].track! }).freePorts).toEqual([]);
+    // without the piece next to that place: a part goes in there that is not quite long enough
+    const { gaps: [short, ...more] } = without(whole, [out.pieces[0]]);
+    expect(more).toEqual([]);
+    expect(names(short.mend)).toEqual(['S280']);
+    expect(short.track!.map(({ id }) => id)).toEqual([...out.pieces.slice(1).map(({ id }) => id), 'mend-0']);
+    expect(buildTopology({ pieces: short.track! }).freePorts).toEqual([]);
+  });
+
   it('does not take two ends for a gap that lie side by side, or far from each other', () => {
     const track = new Track();
     track.line(pose(0, 0), 'S280');

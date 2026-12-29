@@ -31,7 +31,7 @@ export function railWagon(): Car {
 
   const kit = half.whole();
   kit.add(paint('#a89a80', 'planks'), box(L - 0.6, 0.4, 2 * hz - 0.8, 0, deck, 0));
-  kit.add(steel, box(L - 4, 2.6, 3.4, 0, 5, 0));
+  kit.add(steel, box(L - 4, 3.2, 3.4, 0, 5.3, 0));
   const stand = paint('#d3a545');
   for (const x of [-52, -26, 0, 26, 52]) {
     kit.add(stand, box(1.6, 0.9, 16, x, deck + 0.6, 0));
@@ -73,10 +73,10 @@ function flat(stakes: number): Car {
   const kit = half.whole();
   kit.add(paint('#a08f78', 'planks'), box(L - 0.4, 0.4, 2 * hz - 0.8, 0, deck - 0.1, 0));
   for (const s of [-1, 1]) {
-    kit.add(steel, box(0.8, 2.6, 2 * hz, s * (L / 2 - 0.4), 5.9, 0));
+    kit.add(steel, box(0.8, 2.5, 2 * hz, s * (L / 2 - 0.4), 5.85, 0));
     kit.add(paint('#e7dfcb'), bar([s * (L / 2 - 1.5), 2, s * (hz - 0.4)], [s * (L / 2 - 1.5), 5, s * (hz - 0.4)], 0.45));
   }
-  kit.add(paint(shade(BLACK, 1.15)), box(46, 1.6, 0.9, 0, 4.2, 3.4), box(46, 1.6, 0.9, 0, 4.2, -3.4));
+  kit.add(paint(shade(BLACK, 1.15)), box(46, 3.5, 0.9, 0, 5.15, 3.4), box(46, 3.5, 0.9, 0, 5.15, -3.4));
   kit.add(M.brass, rod(1.2, 0.3, 'z', 24, 3.8, hz - 0.2, 16));
   underneath(kit, L, 5, 4.7);
   return kit;

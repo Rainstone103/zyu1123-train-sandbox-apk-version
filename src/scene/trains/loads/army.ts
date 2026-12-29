@@ -36,6 +36,7 @@ function lorry(b: Site, { body, canvas }: Coats, bonnet: boolean): void {
     }
   }
   b.block(coat, 0.8 - half, half - 0.8, 3.6, 5, nose, nose + 1);
+  for (const s of [-1, 1]) b.block(coat, s * 4 - 0.6, s * 4 + 0.6, 4, 4.8, nose - 1.4, nose, false);
   chassis(b, -23, nose - 1, half, 5.6);
   const back = cab - 9.6;
   // the tray, and the canvas: straight at the sides and round on top, with a hoop showing through here and there
@@ -63,7 +64,7 @@ function jeep(b: Site, { body, canvas }: Coats): void {
   flanks(b, half - 0.7, (side) => side.rect(DARK, -9.6, -5.6, 8.6, 11.2).rect(DARK, -4.4, 0.2, 8.6, 11.2));
   b.rect(DARK, -2.4, 2.4, 4.4, 7, 11.3);
   for (const s of [-1, 1]) b.block(coat, s * 4.7 - 0.9, s * 4.7 + 0.9, 6.2, 6.8, 4.4, 11, false).rod(paint('#e9e2cc', 'bare'), [s * 3.6, 6, 11.1], [s * 3.6, 6, 11.5], 0.8, { sides: 10 });
-  b.at(0, 0, 0, () => b.rod(DARK, [0, 7.4, 11.6], [0, 7.4, 13], 2.5, { sides: 14 }), Math.PI);
+  b.at(0, 0, 0, () => b.rod(DARK, [0, 7.4, 11.3], [0, 7.4, 12.7], 2.5, { sides: 14 }), Math.PI);
   wheels(b, half, 2.5, [7.4, -7], 1.7, coat);
 }
 

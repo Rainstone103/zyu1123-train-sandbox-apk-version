@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { Pier } from '../../core/piers';
-import { Assembly, type Model, once, box as solid } from '../drawing/build';
+import type { Pier, PierForm } from '../../core/piers';
+import { Assembly, Later, type Model, once, box as solid } from '../drawing/build';
 import type { Paint } from '../drawing/ink';
 import { BRICK, CONCRETE, CUT_STONE, DRESSED_STONE } from './coats';
 
@@ -48,8 +48,9 @@ function post(kit: Assembly, height: number): void {
   kit.add(CONCRETE, solid(10, foot, 18, 0, foot / 2, 0), solid(5.4, height - foot - cap, 11, 0, (height + foot - cap) / 2, 0), solid(6.6, cap, 22, 0, height - cap / 2, 0));
 }
 
-/** No more than a block, at the foot of a slope. */
+/** No more than a block, at the foot of a slope: as wide as what it stands for. */
 const LOW = 9;
+const BLOCK: Record<PierForm, [long: number, wide: number]> = { post: [7, 21], oval: [9, 25], brick: [9, 25], wide: [9, 56], own: [7, 21] };
 
 function build({ z, form, seat, ledge }: Pier): Model {
   const height = Math.max(z - seat, 0.5);
@@ -58,7 +59,7 @@ function build({ z, form, seat, ledge }: Pier): Model {
     // two in one: the high half carries what lies on it, and the truss stands on the low one behind it
     const low = Math.max(z - ledge, 0.5);
     kit.add(CONCRETE, solid(9, height, 22, 5.5, height / 2, 0), solid(10, low, 26, -4, low / 2, 0));
-  } else if (height < LOW) kit.add(CONCRETE, solid(form === 'wide' ? 9 : 7, height, form === 'wide' ? 56 : 21, 0, height / 2, 0));
+  } else if (height < LOW) kit.add(CONCRETE, solid(BLOCK[form][0], height, BLOCK[form][1], 0, height / 2, 0));
   else if (form === 'wide') hammer(kit, height);
   else if (form === 'oval') oval(kit, height, CUT_STONE, CONCRETE);
   else if (form === 'brick') oval(kit, height, BRICK, DRESSED_STONE);
@@ -67,4 +68,4 @@ function build({ z, form, seat, ledge }: Pier): Model {
 }
 
 /** The model of a pier. Those that are alike share one. */
-export const pierModel = (pier: Pier): Model => once(`pier:${pier.form}:${pier.z.toFixed(1)}:${pier.seat}:${pier.ledge ?? ''}`, () => build(pier));
+export const pierModel = (pier: Pier): Model => once(`pier:${pier.form}:${pier.z.toFixed(1)}:${pier.seat}:${pier.ledge ?? ''}`, () => new Later(() => build(pier)));

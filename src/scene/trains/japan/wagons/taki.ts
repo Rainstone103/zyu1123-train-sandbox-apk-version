@@ -69,6 +69,7 @@ export function taki(which: keyof typeof COATS): Car {
   kit.add(M.dark, rod(0.9, 2.2, 'y', 0, 3.6, 0, 14), rod(0.35, 14.5, 'z', 0, 3.3, 0, 8), rod(0.8, 1.1, 'z', 0, 3.3, 7.4, 12), rod(0.8, 1.1, 'z', 0, 3.3, -7.4, 12));
   kit.add(M.dark, rod(1.35, 6.4, 'x', 11, 3.9, 5.2, 14), rod(1.1, 4.4, 'x', -13.4, 4, -5.2, 14), box(2.6, 2.8, 2.4, -14, 4.2, 5.2), rod(0.26, 50, 'x', 0, 3.4, -3.4, 8), rod(0.26, 40, 'x', 0, 3.1, 4.2, 8));
   for (const x of [-20, -9, 9, 20]) for (const z of [-4.2, 4.2]) kit.add(M.dark, bar([x, 2.9, z], [x, 6.4, z * 1.1], 0.35));
+  for (const x of [-14.8, -12]) kit.add(M.dark, box(0.5, 2.6, 1, x, 5.4, -5.2));
   underneath(kit, L, 0, 4.1);
   // the wheel of the hand brake lies flat on its post, at the end away from the ladders
   handbrake(kit, -L / 2 + 2, 13.1, 0, deck, true);

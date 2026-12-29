@@ -1,8 +1,9 @@
 import { paint } from '../../drawing/ink';
 import type { Site } from '../kit/site';
-import { P, aerial, airCon, awning, balcony, banner, bars, bedding, bicycle, bush, chillers, cloth, easel, hippedGable, hut, ivy, noren, pent, posy, potted, powerPole, sash, washing, waterTank } from '../kit/parts';
+import { P, aerial, airCon, awning, balcony, banner, bedding, bicycle, bush, chillers, cloth, easel, guard, hippedGable, hut, ivy, noren, pent, posy, potted, powerPole, sash, washing, waterTank } from '../kit/parts';
 import { DEPTH, GROUND, INKS, MIDDLE, STOREY, fascia, flagSign, onRoof, packets, shell, slidingDoors } from '../kit/shell';
-import { type Drawing, type SignPen, drawing } from '../kit/sheet';
+import type { SignPen } from '../kit/pen';
+import { type Drawing, drawing } from '../kit/sheet';
 import { TOWN } from '../kit/town';
 
 /** Shops that sell no food, and the bath house. All names are made up. */
@@ -18,6 +19,11 @@ const slants = (pen: SignPen, x0: number, x1: number, y0: number, y1: number, ea
   pen.ctx.clip();
   for (let x = x0 - lean, i = 0; x < x1; x += each, i++) pen.poly([[x, y0], [x + each, y0], [x + each + lean, y1], [x + lean, y1]], colours[i % 4]);
   pen.ctx.restore();
+};
+
+/** Wheels under a rack that is pushed out on the pavement every morning. They lift it off the ground by `high`, and there are two of them at each of the depths. */
+const castors = (b: Site, wide: number, high: number, ...depths: readonly number[]): void => {
+  for (const w of depths) for (const u of [0.9 - wide / 2, wide / 2 - 0.9]) b.rod(P.dark, [u - 0.3, high / 2, w], [u + 0.3, high / 2, w], high / 2, { sides: 8 });
 };
 
 export function barber(): Site {
@@ -81,8 +87,10 @@ export function chemist(): Site {
   // goods that are pushed out on the pavement every morning
   const [outside, paper] = [packets('outside', 9, 7, 3, ['#d9692b', '#c5372a', '#3f8a4e', '#2f6fb0', '#e9c33c']), packets('paper', 7, 5.6, 2, ['#8fb7cf', '#f0c8c8', '#a9cfae'])];
   for (const [u, what, high] of [[-18.4, outside, 7], [-8.6, outside, 7], [0.6, paper, 5.6]] as const) {
-    b.at(u, 0.6, 1.4, () => b.board(what, P.steel, 0, 0.6, 0, 2.4), 0, -0.12);
-    b.block(paint('#f0c23c'), u - what.width / 2, u + what.width / 2, high + 1.4, high + 2.8, 0.8, 1.2);
+    b.at(u, 0.6, 1.4, () => {
+      b.board(what, P.steel, 0, 0.6, 0, 2.4).block(paint('#f0c23c'), -what.width / 2, what.width / 2, high + 0.6, high + 2, 1.6, 2);
+      castors(b, what.width, 0.6, 0.5, 1.9);
+    }, 0, -0.12);
   }
   awning(b, ['#2c8a55'], -24.6, 24.6, 17.4, 5.4, 2.6, 19);
   b.board(
@@ -151,7 +159,12 @@ export function bookshop(): Site {
   b.block(P.brown, -8, -4.4, 0.6, 9, -6, -1.6).at(-8.05, 0.6, -3.8, () => b.drawn(spines('case', 4.4, 8, 4), 0, 0.2, 0), -Math.PI / 2);
   slidingDoors(b, 14, 13, 13.8, -2.6, P.bronze, 2, paint('#bccac0', 'bare'));
   // racks on wheels, out on the pavement
-  for (const u of [-15.6, -2.4]) b.at(u, 0.6, 2.2, () => b.board(magazines(), P.steel, 0, 0.8, -0.6, 1.2), 0, 0.2);
+  for (const u of [-15.6, -2.4]) {
+    b.at(u, 0.6, 2.2, () => {
+      b.board(magazines(), P.steel, 0, 0.8, -0.6, 1.2);
+      castors(b, 12, 0.8, 0);
+    }, 0, 0.2);
+  }
   b.block(P.crate, 7.4, 13.4, 0.6, 3.4, 1.4, 4.6).at(10.4, 3.45, 3, () => b.drawn(spines('box', 5.6, 2.8, 1), 0, -1.4, 0), 0, Math.PI / 2);
   b.drawn(drawing('price:books', 4.6, 1.8, (pen) => pen.ground('#f7e27a').text('古本 100円', 2.3, 0.9, 0.9, red, { type: 'round', max: 3.9 })), 10.4, 1.1, 4.65);
   awning(b, ['#7d2f34'], -half - 0.2, half + 0.2, 17.2, 5.8, 3, 20);
@@ -203,8 +216,8 @@ export function florist(): Site {
   // steps of shelves full of flowers, rising towards the back
   b.block(P.crate, -15.6, 6, 0.6, 3, -3.6, -0.4).block(P.crate, -15.6, 6, 0.6, 7, -7.4, -3.6);
   for (let i = 0; i < 5; i++) bucket(-13.6 + i * 4.4, 1.9, i, 3.2);
-  for (let i = 0; i < 5; i++) posy(b, -13.6 + i * 4.4, 4.4, -2, 2, kinds[(i + 2) % 5]);
-  for (let i = 0; i < 4; i++) posy(b, -11.4 + i * 4.4, 8, -5.4, 1.9, kinds[(i + 4) % 5]);
+  for (let i = 0; i < 5; i++) posy(b, -13.6 + i * 4.4, 3.5, -2, 2, kinds[(i + 2) % 5]);
+  for (let i = 0; i < 4; i++) posy(b, -11.4 + i * 4.4, 7.5, -5.4, 1.9, kinds[(i + 4) % 5]);
   bucket(16, 2.6, 1, 4.2, 0.6, 2);
   bucket(12.4, 3.6, 3, 2.8, 0.6, 1.6);
   slidingDoors(b, 11.6, 9, 13.6, -6, P.white, 1, paint('#b5cbbf', 'bare'));
@@ -249,7 +262,7 @@ export function bathHouse(): Site {
   b.rect(P.brown, -half, half, 9, 9.8, 0.3).rect(P.brown, -half, half, 17.4, 18.2, 0.3);
   for (const s of [-1, 1]) {
     sash(b, s * 19, 10.8, 9, 5.6, { frame: P.brown, glass: P.curtain });
-    bars(b, P.brown, s * 19 - 4.5, s * 19 + 4.5, 10.8, 16.4, 0.7, 8, 0.3);
+    guard(b, P.brown, s * 19 - 4.5, s * 19 + 4.5, 10.8, 16.4, 0.7, 8, 0.3);
   }
   // the porch, with its bow-shaped gable
   const Y = 18.4;
@@ -324,7 +337,7 @@ export function bicycleShop(): Site {
   // bicycles for sale, parked side by side with their wheels to the street
   const colours = ['#c5372a', '#2f6fa8', '#efe6d2', '#2c7440', '#d9a32c', '#6a4a7c'];
   colours.forEach((c, i) => bicycle(b, -19.4 + i * 4.3, 2.4, c, 1.12));
-  b.drawn(drawing('tag:nakatani', 5, 2, (pen) => pen.ground('#f7e27a').text('中古 6,800円〜', 2.5, 1, 0.95, red, { type: 'round', max: 4.2 })), 14, 4.4, -0.7);
+  b.drawn(drawing('tag:nakatani', 5, 2, (pen) => pen.ground('#f7e27a').text('中古 6,800円〜', 2.5, 1, 0.95, red, { type: 'round', max: 4.2 })), 14, 8, -0.75);
   b.rod(paint('#c5372a'), [10.4, 0.6, 1.8], [10.4, 5.4, 1.8], 0.45, { sides: 7 }).block(P.dark, 9.2, 11.6, 5.4, 5.9, 1.5, 2.1); // the pump
   for (let i = 0; i < 4; i++) b.rod(P.dark, [18.4, 0.6 + i * 0.9, 2.6], [18.4, 1.4 + i * 0.9, 2.6], 2.2, { sides: 14 });
   for (const u of [-13, 7]) {

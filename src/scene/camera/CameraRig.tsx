@@ -8,7 +8,8 @@ import { depthOf, widthOf } from '../../core/board';
 import { normAngle } from '../../core/math';
 import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
-import { type Area, type Stand, areaOf, frameUp, landmarks, placesOf } from './framing';
+import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
+import { Helm, steerOver, steerRound } from './steering';
 
 /** A long lens, as for photographing models: a train seen from close by keeps its shape. */
 export const LENS = { fov: 18, near: 40 };
@@ -57,6 +58,8 @@ const GLANCE = 0.14;
 const CLOSE = 1100;
 /** Seconds that the camera takes from one place at the table to the next. */
 const GLIDE = 0.6;
+/** A frame that took too long must not throw the camera across the table. */
+const LONGEST_STEP = 0.05;
 
 /** How wide the controller is with its three parts in a row, and with the line of hints beside it. */
 const IN_ROW = 972;
@@ -125,7 +128,7 @@ function frontWindow(): { eyes: THREE.Vector3; heading: number; lean: number } |
   return { eyes, heading: facing + 1.4 * turning, lean: back ? -leans[car] : leans[car] };
 }
 
-/** Everything that moves the camera: the mouse, the buttons for a view, what is pointed out on the table, and the chosen train if the viewer goes along with it. */
+/** Everything that moves the camera: the mouse, the keys, the buttons for a view, what is pointed out on the table, and the chosen train if the viewer goes along with it. */
 export function CameraRig() {
   const view = useStore((s) => s.view);
   const seat = useStore((s) => s.seat);
@@ -161,6 +164,16 @@ export function CameraRig() {
       controls.disconnect();
     };
   }, [controls, page, invalidate, set]);
+
+  const helm = useMemo(() => new Helm(), []);
+  useEffect(
+    () =>
+      helm.listen(() => {
+        glide.current = null;
+        invalidate();
+      }),
+    [helm, invalidate],
+  );
 
   // far enough off to see all of the table
   const board = useStore((s) => s.layout.board);
@@ -238,14 +251,15 @@ export function CameraRig() {
   }, [shown, camera, controls, get, invalidate]);
 
   // after the train has moved, and before anything is drawn
-  useFrame((_, dt) => {
+  useFrame(({ size, events }, time) => {
+    const dt = Math.min(time, LONGEST_STEP);
     if (seat === 'cab') {
       const window = frontWindow();
       if (!window) return;
       const { eyes, heading, lean } = window;
       const off = looking.current === null ? 0 : normAngle(looking.current - heading);
       // a train that turns back is seen from its other end at once
-      const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-dt / GLANCE);
+      const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
       looking.current = heading + rest;
       camera.position.copy(eyes);
       controls.target.set(
@@ -265,7 +279,7 @@ export function CameraRig() {
       const going = flight.current;
       if (going) {
         if (!going.done) going.offset.sub(train);
-        going.done = Math.min(going.done + Math.min(dt, 0.05) / FLIGHT, 1);
+        going.done = Math.min(going.done + dt / FLIGHT, 1);
         const part = ease(going.done);
         const { radius, phi, theta } = going.from;
         const away = new THREE.Vector3().setFromSphericalCoords(
@@ -286,8 +300,16 @@ export function CameraRig() {
       }
     }
     const gliding = glide.current;
+    const course = flight.current || gliding ? null : helm.step(dt);
+    if (course) {
+      const { position } = camera;
+      const { target, minDistance, maxDistance } = controls;
+      if (seat === 'table') steerOver(position, target, course, dt, useStore.getState().layout.board, grainAt(camera, target, size.height) * size.height);
+      else steerRound(position, target, course, dt, minDistance, maxDistance);
+      invalidate();
+    }
     if (gliding) {
-      gliding.done = Math.min(gliding.done + Math.min(dt, 0.05) / GLIDE, 1);
+      gliding.done = Math.min(gliding.done + dt / GLIDE, 1);
       const part = ease(gliding.done);
       camera.position.lerpVectors(gliding.from.from, gliding.to.from, part);
       controls.target.lerpVectors(gliding.from.at, gliding.to.at, part);
@@ -295,6 +317,11 @@ export function CameraRig() {
       invalidate();
     }
     controls.update();
+    // The mouse is over another spot of the table now without having moved. What it holds goes along, unless that is offered at the end of the line.
+    if (course && page.matches(':hover') && !useStore.getState().ghost?.chained) {
+      camera.updateMatrixWorld();
+      events.update?.();
+    }
   }, -1);
   return null;
 }

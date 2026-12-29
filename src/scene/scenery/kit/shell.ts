@@ -1,7 +1,8 @@
 import type { Paint } from '../../drawing/ink';
 import { Site } from './site';
 import { P, airCon, parapet, sash } from './parts';
-import { type Drawing, type SignPen, drawing } from './sheet';
+import type { SignPen } from './pen';
+import { type Drawing, drawing } from './sheet';
 
 /** The house that a shop is in, and what the fronts of most shops have. */
 
@@ -64,7 +65,7 @@ export function shell({ width, floors, tall, wall, open, deep, pier = 1.6, insid
     sash(b, half * 0.42, v + 1.8, 5.4, 4.6, { frame, glass: P.curtain });
     if (i) airCon(b, half * 0.78, v - 4.6, 0.3, 5);
   }
-  b.rect(P.bronze, half * 0.1, half * 0.1 + 6.2, 0.6, 13.6).rect(P.dim, half * 0.1 + 1, half * 0.1 + 5.2, 7.4, 12.6, 0.3);
+  b.rect(P.bronze, -2.6, 3.6, 0.6, 13.6).rect(P.dim, -1.6, 2.6, 7.4, 12.6, 0.3);
   b.block(P.white, 1 - half, 1.6 - half, 0.6, height - 0.5, 0, 0.6);
   // the sides, which stand close to the neighbours'
   for (const s of [-1, 1]) {

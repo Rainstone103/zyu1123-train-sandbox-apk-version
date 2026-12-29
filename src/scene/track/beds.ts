@@ -14,7 +14,7 @@ const { bedBottom, bedTop, bedHeight, sleeperPitch, sleeperTop, gauge, railWidth
 const BALLAST = bank(bedBottom / 2, bedTop / 2, 0, bedHeight);
 /** On a bridge of steel the sleepers lie on girders, and stand clear of the floor below. */
 const FLOOR_TOP = 1.9;
-const FLOOR = box(TRACK.sleeperLength / 2, 0.4, FLOOR_TOP);
+const FLOOR = box(TRACK.sleeperLength / 2 - 0.1, 0.4, FLOOR_TOP);
 
 /** A path cut into so many stretches of the same length, about as long as `length`. */
 function stretches({ len }: PathDef, length: number): [from: number, to: number][] {
@@ -57,10 +57,7 @@ const [BASE_TOP, STUD] = [2, 1.5];
 function slabs(kit: Assembly, path: PathDef): THREE.BufferGeometry[] {
   const base = sweep(path, bank(bedBottom / 2, bedBottom / 2 - 0.6, 0, BASE_TOP));
   const joints = stretches(path, SLAB);
-  kit.add(CONCRETE, base, ...joints.slice(1).map(([s]) => {
-    const { x, y } = pathPoseAt(path, s);
-    return rod(STUD, sleeperTop - BASE_TOP, 'y', x, (sleeperTop + BASE_TOP) / 2, -y, 14);
-  }));
+  kit.add(CONCRETE, base, ...joints.slice(1).map(([s]) => moveTo(rod(STUD, sleeperTop - BASE_TOP, 'y', 0, (sleeperTop + BASE_TOP) / 2, 0, 14), pathPoseAt(path, s))));
   kit.add(PAVING, ...joints.map(([from, to]) => sweep(path, box(7.3, BASE_TOP, sleeperTop - 0.25), from + (from ? 0.4 : 0), to - (to < path.len ? 0.4 : 0))));
   const pads = stretches(path, sleeperPitch).flatMap(([from, to]) => {
     const at = pathPoseAt(path, (from + to) / 2);

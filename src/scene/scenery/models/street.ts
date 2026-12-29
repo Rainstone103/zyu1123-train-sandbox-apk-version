@@ -89,7 +89,10 @@ const COLOURS = ['#b8432f', '#4c6d86', '#d9b04a', '#5f7a5a', '#8d9089', '#a86a8a
 /** Left where there is a sign that forbids it. */
 function bicycles(): Site {
   const b = begin();
-  for (let i = 0; i < 5; i++) bicycle(b, -9.4 + i * 4.6, 0, COLOURS[(i * 3) % COLOURS.length], -0.7);
+  // there is no pavement under them here
+  b.at(0, -0.5, 0, () => {
+    for (let i = 0; i < 5; i++) bicycle(b, -9.4 + i * 4.6, 0, COLOURS[(i * 3) % COLOURS.length], -0.7);
+  });
   return b;
 }
 
@@ -155,10 +158,10 @@ const FENCES: Looks = {
   },
 };
 
-/** A wall in the thickness of w from −1.4 to 1.4, with something on top. */
-function wall(coat: Paint, high: number, make: (b: Site) => void): Site {
+/** A wall in the thickness of w from −1.4 to 1.4, between what it stands on and what covers it. */
+function wall(coat: Paint, low: number, high: number, make: (b: Site) => void): Site {
   const b = begin();
-  b.block(coat, -25, 25, 0, high, -1.2, 1.2);
+  b.block(coat, -25, 25, low, high, -1.2, 1.2);
   make(b);
   return b;
 }
@@ -166,17 +169,17 @@ function wall(coat: Paint, high: number, make: (b: Site) => void): Site {
 const WALLS: Looks = {
   /** Round temples and old houses. */
   plaster: () =>
-    wall(paint('#ebe3cf'), 9, (b) => {
+    wall(paint('#ebe3cf'), 2, 8.5, (b) => {
       b.block(STONE, -25, 25, 0, 2, -1.6, 1.6, false);
-      for (const s of [-1, 1]) b.facet(TILES, s > 0 ? [[-25, 9, 2.4], [25, 9, 2.4], [25, 11, 0], [-25, 11, 0]] : [[25, 9, -2.4], [-25, 9, -2.4], [-25, 11, 0], [25, 11, 0]]).block(TILES, -25, 25, 8.5, 9, s > 0 ? 1.9 : -2.4, s > 0 ? 2.4 : -1.9, false);
+      b.block(TILES, -25, 25, 8.5, 9, -2.4, 2.4, false).at(0, 0, 0, () => b.prism(TILES, [[-2.4, 9], [2.4, 9], [0, 11]], -25, 25), Math.PI / 2);
       b.rod(TILES, [-25, 11.1, 0], [25, 11.1, 0], 0.7, { sides: 6 });
       for (const w of [1.25, -1.25]) for (const u of [-18.6, -6.2, 6.2, 18.6]) b.at(0, 0, 0, () => b.rect(P.brown, u - 0.4, u + 0.4, 2, 8.6, 1.25), w > 0 ? 0 : Math.PI);
     }),
-  bricks: () => wall(paint('#a9644c', 'bricks'), 10, (b) => {
-    b.block(STONE, -25, 25, 10, 10.9, -1.7, 1.7, false).block(STONE, -25, 25, 0, 1.4, -1.6, 1.6, false);
+  bricks: () => wall(paint('#a9644c', 'bricks'), 1.4, 10, (b) => {
+    b.block(STONE, -24, 24, 10, 10.9, -1.7, 1.7, false).block(STONE, -24, 24, 0, 1.4, -1.6, 1.6, false);
     for (const u of [-24, 0, 24]) b.block(paint('#a9644c', 'bricks'), u - 1, u + 1, 0, 11, -1.8, 1.8, false).block(STONE, u - 1, u + 1, 11, 11.8, -2, 2, false);
   }),
-  concrete: () => wall(P.concrete, 10.4, (b) => {
+  concrete: () => wall(P.concrete, 0, 10.4, (b) => {
     for (let i = 0; i <= 5; i++) for (const s of [-1, 1]) b.block(paint('#a59c8a'), Math.max(-25, -25 + i * 10 - 0.5), Math.min(25, -25 + i * 10 + 0.5), 0, 10.4, s > 0 ? 1.2 : -1.6, s > 0 ? 1.6 : -1.2, false);
     b.block(paint('#a59c8a'), -25, 25, 10.4, 11, -1.5, 1.5, false);
   }),

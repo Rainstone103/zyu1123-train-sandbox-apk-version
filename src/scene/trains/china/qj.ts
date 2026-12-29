@@ -185,7 +185,7 @@ function plumbing(kit: Car): void {
 function finery(kit: Car): void {
   const z = -7.45;
   kit.add(SCARLET, ...pipe(0.28, [at(77.9), 18.5, z], [at(76.5), 18.2, z], [at(76.1), 13.6, z], [at(70), 12.95, z], [at(69.3), 10.5, z]));
-  kit.add(SCARLET, stick([at(83.5), 7.9, -8.8], [at(85.4), 3.3, -8.8], 0.16, 8), button([at(19.5), 21.1, -5.9], [0, 0.25, -1], 0.6, 0.45));
+  kit.add(SCARLET, stick([at(83.1), 8.9, -8.8], [at(85.4), 3.3, -8.8], 0.16, 8), button([at(19.5), 21.1, -5.9], [0, 0.25, -1], 0.6, 0.45));
   for (const side of SIDES) kit.add(GILT, star(0.5).translate(at(8.05), 7, side * 10.4));
 }
 
@@ -254,7 +254,7 @@ function cylinders(kit: Car, livery: Livery): void {
 
 function frame(kit: Car): void {
   for (const side of SIDES) kit.add(M.dark, box(74, 2.7, 0.9, at(38), 6.8, side * 3.3));
-  kit.add(M.dark, box(74, 0.6, 6.2, at(38), 7.6, 0), box(9, 9, 11, at(7.9), 8.6, 0), box(12.4, 1.3, 7, at(1.7), 6.55, 0), box(12.4, 1.8, 3, at(1.7), 5.1, 0), box(12, 2, 8, at(88), 9.6, 0));
+  kit.add(M.dark, box(74, 0.6, 6.2, at(38), 7.6, 0), box(9, 9, 11, at(7.9), 8.6, 0), box(12.4, 1.3, 7, at(1.7), 6.55, 0), box(12.4, 1.8, 3, at(1.7), 5.1, 0), box(12, 4, 8, at(88), 10.5, 0));
   for (const x of WORKS.axles) {
     kit.add(M.dark, rod(0.8, 9.4, 'z', x, WORKS.wheel, 0, 12));
     for (const side of SIDES) {
@@ -352,9 +352,9 @@ function face(kit: Car, livery: Livery): void {
     pen.round(-1.78, 1.78, 0.1, 1.1, 0.1, RED);
     pen.text(number, 0, 0.58, 1.05, WHITE, 3.2, 'hei');
   }, (board) => board.translate(at(-4.34), 18.7, 0));
-  kit.add(CHALK, bar([at(-2.2), 14.77, -3.25], [at(-2.2), 14.77, 3.25], 0.24));
-  // horns, one behind the other on the right
-  for (const [y, z] of [[25.37, 4.88], [24.31, 6.24]]) kit.add(paint('#7a3530', 'bare'), rod(0.2, 1.9, 'x', at(0.05), y, z, 8, 0.36), rod(0.37, 0.14, 'x', at(-0.95), y, z, 14));
+  kit.add(CHALK, bar([at(-2.2), 14.77, -3.25], [at(-2.2), 14.77, 3.25], 0.24), ...[-3, 3].map((z) => bar([at(-0.6), 14.77, z], [at(-2.2), 14.77, z], 0.2)));
+  // horns, one behind the other on the right, each on a foot
+  for (const [y, z] of [[25.37, 4.88], [24.31, 6.24]]) kit.add(paint('#7a3530', 'bare'), rod(0.2, 1.9, 'x', at(0.05), y, z, 8, 0.36), rod(0.37, 0.14, 'x', at(-0.95), y, z, 14), bar([at(0.4), y, z], [at(0.4), y - 1.3, z - 1.3], 0.3));
 }
 
 /** The board on the front deck, which every depot painted its own way. */
@@ -415,7 +415,7 @@ function deck(kit: Car, livery: Livery): void {
   kit.add(IRON, rod(1.25, 3, 'y', at(-2.2), 11.6, 4.7, 20), rod(1, 2.6, 'y', at(-2.2), 8.9, 4.7, 18), rod(1.4, 0.35, 'y', at(-2.2), 10.1, 4.7, 20), rod(1.4, 0.35, 'y', at(-2.2), 13.1, 4.7, 20));
   kit.add(IRON, rod(1.5, 2.4, 'y', at(-1.9), 12, -4.9, 22), rod(1.25, 3, 'y', at(-1.9), 9.1, -4.9, 20));
   for (const y of [8, 8.6, 9.2, 9.8, 10.4]) kit.add(IRON, rod(1.45, 0.24, 'y', at(-1.9), y, -4.9, 20));
-  kit.add(M.steel, ...pipe(0.5, [at(-2), 12.6, 3.4], [at(-2), 12.6, -3.4]), ...pipe(0.4, [at(-3.4), 9, -3], [at(-3.4), 9, 3.4]));
+  kit.add(M.steel, ...pipe(0.5, [at(-2), 12.6, 3.4], [at(-2), 12.6, -3.4]), ...pipe(0.4, [at(-2), 9, -4], [at(-3.4), 9, -3], [at(-3.4), 9, 3.4], [at(-2.4), 9, 4.2]));
 }
 
 // ---------------------------------------------------------------------------
@@ -554,15 +554,15 @@ function bunker(kit: Car, livery: Livery): void {
   kit.add(IRON, box(long, 13.6, TANK * 2 - 0.04, middle, 15.42, 0), box(0.3, 2.2, TANK * 2 - 0.2, aft(139.4), 23.2, 0));
   for (const side of SIDES) {
     kit.add(IRON, slabUp(flank, 0.13, side * (TANK - 0.15)), ...strip(RIM, 0.3, side * (TANK - 0.3), side * (TANK + 0.1)));
-    if (decked(livery)) kit.add(CHALK, box(35.4, 0.2, 0.3, aft(118.9), 24.7, side * (TANK - 0.05)), box(long, 0.26, 0.1, middle, 8.5, side * (TANK - 0.02)));
+    if (decked(livery)) kit.add(CHALK, box(35.4, 0.2, 0.3, aft(118.9), 24.7, side * (TANK - 0.02)), box(long, 0.26, 0.1, middle, 8.5, side * (TANK - 0.02)));
   }
   // the hood in front reaches as high as the roof of the cab
-  const hood: Shape = { half: TANK, bottom: 22, gutter: 24.4, rise: 3.6, flat: 2.2 };
+  const hood: Shape = { half: TANK - 0.03, bottom: 22, gutter: 24.4, rise: 3.6, flat: 2.2 };
   const arch = Array.from({ length: 25 }, (_, i): Point => {
-    const z = TANK * Math.cos((Math.PI * i) / 24);
+    const z = hood.half * Math.cos((Math.PI * i) / 24);
     return [z, roofAt(hood, z)];
   });
-  kit.add(IRON, prism([...arch, [-TANK, 22], [TANK, 22]], aft(101.2), aft(HEAD)), skin(arch.map(([z, y]) => [z * 1.01, y + 0.1]), aft(101.5), aft(HEAD - 0.1)));
+  kit.add(IRON, prism([...arch, [-hood.half, 22], [hood.half, 22]], aft(101.2), aft(HEAD)), skin(arch.map(([z, y]) => [z * 1.01, y + 0.1]), aft(101.5), aft(HEAD - 0.1)));
   // the coal is heaped up behind it and slopes down to the back and to both sides
   const ridge: Point[] = [[101, 28.3], [106, 28.9], [113, 28.9], [121, 28.2], [129, 27.1], [140, 24.6]];
   coal(kit, aft(137), aft(102.8), 7.6, (x, z) => {
@@ -583,7 +583,7 @@ function underframe(kit: Car): void {
   for (const side of SIDES) {
     kit.add(SCARLET, box(rear - front, 1.5, 0.3, middle, 7.65, side * 9.25), box(rear - front, 0.16, 0.7, middle, 6.92, side * 9.35), box(rear - front, 0.16, 0.7, middle, 8.38, side * 9.35));
     // the brake's cylinder, and steps at both ends
-    kit.add(M.dark, rod(1.05, 4.4, 'x', aft(105.6), 7.1, side * 8.4, 16), rod(1.25, 0.4, 'x', aft(103.6), 7.1, side * 8.4, 16), rod(0.9, 7, 'x', aft(133.6), 5.6, side * 6.2, 14));
+    kit.add(M.dark, rod(1.05, 4.4, 'x', aft(105.6), 7.1, side * 8.4, 16), rod(1.25, 0.4, 'x', aft(103.6), 7.1, side * 8.4, 16), rod(0.9, 7, 'x', aft(133.6), 5.6, side * 6.2, 14), ...[-2.2, 2.2].map((d) => box(0.5, 1.4, 1.5, aft(133.6) + d, 6.5, side * 6.2)));
     for (const [d, foot] of [[98.4, 2.3], [101, 2.3], [165.5, 2.6], [167.9, 2.6]]) kit.add(IRON, box(0.3, 8.3 - foot, 0.3, aft(d), (8.3 + foot) / 2, side * 9.5));
     for (const [d, y] of [[99.7, 2.4], [99.7, 4.5], [166.7, 2.7], [166.7, 4.8]]) kit.add(IRON, box(2.7, 0.2, 1.2, aft(d), y, side * 9.3));
   }

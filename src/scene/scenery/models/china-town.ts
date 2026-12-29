@@ -1,6 +1,6 @@
 import { paint } from '../../drawing/ink';
 import { BLUE, CREAM, GILT, GREEN, GREY, GREY_DARK, LACQUER, PAVING, RED, STONE, TILES, VERGE, couplets, lantern, luck, sign, sunHeater } from '../kit/china';
-import { P, airCon, bars, bicycle, bush, gable, hut, parapet, posy, ribbon, sapling, sash, washing } from '../kit/parts';
+import { P, airCon, bars, bicycle, bush, gable, guard, hut, parapet, posy, ribbon, sapling, sash, washing } from '../kit/parts';
 import { FOLK, figure, folk } from '../kit/people';
 import { INKS, slidingDoors } from '../kit/shell';
 import { type Kinds, Site } from '../kit/site';
@@ -53,7 +53,7 @@ function station(): Site {
       pen.line([[4.8, 4.8], [6.6, 6.4]], 0.55, '#3b332d').line([[4.8, 4.8], [3.1, 7.8]], 0.36, '#3b332d');
     }), 0, 6.4, 4.8, 0.2);
   });
-  b.board(sign('name', 42, 10.4, (pen) => pen.ground('#eadfc6').text('火车站', 21, 5.2, 9.4, RED, { type: 'kai', apart: 0.42, max: 40 }), 12), P.steel, 0, HALL + 4, 0.9, 0.6);
+  b.board(sign('name', 42, 10.4, (pen) => pen.ground('#eadfc6').text('火车站', 21, 5.2, 9.4, RED, { type: 'kai', apart: 0.42, max: 40 }), 12), P.steel, 0, HALL + 4, 0.6, 0.9);
   for (const u of [-17, -12, 12, 17]) b.rod(P.steel, [u, HALL + 2, 0.3], [u, HALL + 4.6, 0.3], 0.4, { sides: 5 });
   for (const s of [-1, 1]) {
     // the wings: tickets on one side, luggage on the other
@@ -124,9 +124,9 @@ function rowHouse(): Site {
   const [coal, jar, corn, chilli] = [paint('#47413c'), paint('#7a5238'), paint('#dba63d'), paint(RED)];
   for (let i = 0; i < 9; i++) b.rod(coal, [-30.6 + (i % 3) * 1.9, 0.5 + Math.floor(i / 3) * 1.5, 6.4], [-30.6 + (i % 3) * 1.9, 1.9 + Math.floor(i / 3) * 1.5, 6.4], 0.9, { sides: 10 });
   for (const [u, r] of [[-11, 1.9], [30, 1.7]]) b.ball(jar, u, 2, 7, r, r * 1.05, r, { round: 10, rows: 6 }).rod(jar, [u, 3.4, 7], [u, 4.6, 7], r * 0.7, { to: r * 0.86, sides: 10 }).rod(P.brown, [u, 4.6, 7], [u, 5, 7], r * 0.95, { sides: 10 });
-  for (const [u, coat] of [[-19.4, corn], [-18, corn], [-0.6, chilli], [0.8, chilli], [19.6, corn]] as const) for (let k = 0; k < 4; k++) b.ball(coat, u, 15 - k * 1.7, 5.9, 0.62, 1, 0.55, { round: 6, rows: 4 });
+  for (const [u, coat] of [[-19.4, corn], [-18, corn], [-0.6, chilli], [0.8, chilli], [19.6, corn]] as const) for (let k = 0; k < 4; k++) b.ball(coat, u, 15 - k * 1.7, 5.6, 0.62, 1, 0.55, { round: 6, rows: 4 });
   for (const u of [8, 27]) b.rod(P.timber, [u, 0.5, 14], [u, 11, 14], 0.35, { sides: 5 });
-  washing(b, 8, 27, 10.6, 14);
+  washing(b, 8, 27, 10.6, 14, 0, null);
   bicycle(b, -23, 9, '#3f4a55', 0.3);
   figure(b, 16, 9.4, FOLK.grandmother, 0.5, 0.5);
   figure(b, -6, 13, folk('child'), -0.6, 0.5);
@@ -186,7 +186,7 @@ function courtyard(): Site {
     b.disc(GILT, s * 1.5, 7.6, 0.75, 4.35, 10).disc(P.dark, s * 1.5, 7.2, 0.4, 4.45, 8);
     for (const x of [-3.2, 3.2]) b.disc(GILT, x, 14.3, 0.55, 4.25, 8);
     b.block(STONE, s * 7.4 - 1.2, s * 7.4 + 1.2, 0.6, 3, 8.4, 11.4).rod(STONE, [s * 7.4 - 0.9, 4.8, 9.9], [s * 7.4 + 0.9, 4.8, 9.9], 1.9, { sides: 14 });
-    lantern(b, s * 4.6, 16.6, 7.6, 1.6);
+    lantern(b, s * 4.6, 16.6, 7.6, 1.6, 20.4);
   }
   b.drawn(sign('gate', 7, 1.9, (pen) => pen.ground('#2f3a36').text('勤俭持家', 3.5, 0.95, 1.4, gold, { type: 'kai', apart: 0.08 })), 0, 17.4, 4.3);
   // the screen behind it
@@ -237,13 +237,13 @@ function flats(): Site {
         b.block(wall, u - 5.6, u + 5.6, v + STOREY - 1.2, v + STOREY, 0, 5.6, false);
         if (look === 'open') {
           b.rect(P.dim, u - 5, u + 5, v + 7, v + 15.4, 0.1).rect(P.white, u - 0.2, u + 0.2, v + 7, v + 15.4, 0.2);
-          washing(b, u - 4.6, u + 4.6, v + 15, 4.4, stair + floor);
+          washing(b, u - 4.6, u + 4.6, v + 15, 4.4, stair + floor, v + 7);
         } else {
           const frame = { white: P.white, green: GREEN, cage: P.steel }[look] ?? P.white;
           b.rect(P.glass, u - 5.5, u + 5.5, v + 7, v + STOREY - 1.2, 5.5);
           for (const k of [-5.4, -1.8, 1.8, 5.4]) b.rect(frame, u + k - 0.25, u + k + 0.25, v + 7, v + STOREY - 1.2, 5.62);
           b.rect(frame, u - 5.6, u + 5.6, v + 14.2, v + 14.6, 5.62);
-          if (look === 'cage') bars(b, P.steel, u - 5.4, u + 5.4, v + 7, v + STOREY - 1.4, 6, 9, 0.18);
+          if (look === 'cage') guard(b, P.steel, u - 5.4, u + 5.4, v + 7, v + STOREY - 1.2, 6, 9, 0.18, 5.55);
           for (const side of [-1, 1]) b.at(u + side * 5.6, v + 7, 2.8, () => b.rect(P.glass, -2.6, 2.6, 0, STOREY - 8.2, 0.05), (side * Math.PI) / 2);
         }
         sash(b, s * 16, v + 6, 6.4, 7.6, { frame: P.white, inside: (floor + stair) % 3 ? 'both' : 'one', sill: base });
@@ -314,7 +314,7 @@ function shops(): Site {
   });
   // noodles: steam from the pot, stools outside, a lantern each side
   const wood = paint('#a9774a');
-  for (const u of [-44.6, -27.4]) lantern(b, u, 13.4, 3, 1.9);
+  for (const u of [-44.6, -27.4]) lantern(b, u, 13.4, 3, 1.9, 16.8, true);
   for (const [u, w] of [[-42, 7], [-31, 8]]) {
     b.block(wood, u - 2.2, u + 2.2, 4.6, 5.2, w - 2.2, w + 2.2, false).rod(P.iron, [u, 0.6, w], [u, 4.6, w], 0.4, { sides: 5 });
     for (const s of [-1, 1]) b.rod(paint(RED), [u + s * 3.6, 0.6, w], [u + s * 3.6, 3, w], 1, { to: 0.8, sides: 8 });
@@ -330,6 +330,7 @@ function shops(): Site {
   for (let i = 0; i < 4; i++) b.rod(wood, [19 + i * 0.9, 0.8, 3], [19 + i * 0.7, 13, 0.6], 0.2, { sides: 4 }).rod(paint(['#dba63d', '#8f6a4a'][i % 2], 'ribs'), [19 + i * 0.9, 0.8, 3], [19 + i * 0.86, 3.6, 2.5], 0.7, { to: 0.4, sides: 6 });
   // fruit: a wall of colour in boxes, melons on the ground
   const [boxes, FRUIT] = [P.crate, ['#d9703a', '#b8392b', '#dcc04a', '#8fa84a', '#7a5a7f', '#e0a55a']];
+  for (let row = 0; row < 3; row++) b.block(wood, 25, 46.4, 0.6, 1.4 + row * 2.4, 8 - row * 2.4, 10.2 - row * 2.4, false);
   for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
     const u = 27.6 + i * 5.4;
     b.block(boxes, u - 2.5, u + 2.5, 1.4 + row * 2.4, 3 + row * 2.4, 7.4 - row * 2.4, 10.4 - row * 2.4, false);
@@ -400,7 +401,15 @@ function waterTower(): Site {
   }
   b.rect(P.dark, -2.4, 2.4, 2, 12, 9.3).rect(paint('#6f7f6c'), -2, 2, 2, 11.4, 9.4);
   for (const [v, turn] of [[24, 1.5], [52, 1.5], [80, 1.5], [24, -1.5], [52, -1.5], [80, -1.5]]) b.at(0, v, 0, () => b.rect(P.white, -1.5, 1.5, 0, 5, 9.4 - (v / 102) * 2).rect(P.dim, -1.1, 1.1, 0.4, 4.6, 9.5 - (v / 102) * 2), turn);
-  for (let k = 0; k < 46; k++) b.rod(P.steel, [-6.6, 14 + k * 2, 6.6], [-5.4, 14 + k * 2, 7.6], 0.14, { sides: 3 });
+  // a ladder up to the bowl, which keeps to the shaft as that grows thinner
+  const out = (v: number): number => 9.9 - ((v - 2) / 102) * 2;
+  b.at(0, 0, 0, () => {
+    for (const u of [-0.8, 0.8]) {
+      b.rod(P.steel, [u, 13, out(13)], [u, 104, out(104)], 0.16, { sides: 4 });
+      for (let v = 16; v < 104; v += 14.5) b.rod(P.steel, [u, v, out(v) - 0.8], [u, v, out(v)], 0.14, { sides: 3 });
+    }
+    for (let v = 14; v < 104; v += 2) b.rod(P.steel, [-0.8, v, out(v)], [0.8, v, out(v)], 0.14, { sides: 3 });
+  }, -0.7);
   return b;
 }
 

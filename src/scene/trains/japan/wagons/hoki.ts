@@ -48,7 +48,7 @@ export function hoki(): Car {
     half.add(rust, slope(7, 7.9, 10.6, 5.2, 0.35));
     half.add(rust, slope(1.7, 9.1, sill, 7.5, 0.4));
     half.add(steel, rod(0.42, b - a + 1.2, 'x', (a + b) / 2, 9.4, 7.7, 10));
-    for (const x of [a + 1.4, b - 1.4]) half.add(steel, box(0.7, 2.6, 1.6, x, 9.4, 7));
+    for (const x of [a + 1.4, b - 1.4]) half.add(steel, box(0.7, 2.6, 1.6, x, 9.4, 7), box(0.7, 1.8, 0.5, x, 5.8, 7.6));
   }
   half.ladder(L - 4.4, L - 1.6, 1.8, sill, hz - 0.2, 2, M.bright);
   half.ladder(1.6, 4.4, 1.8, sill, hz - 0.2, 2, M.bright);

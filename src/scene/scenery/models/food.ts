@@ -14,6 +14,7 @@ import {
   cloth,
   easel,
   gable,
+  guard,
   hip,
   hippedGable,
   ivy,
@@ -151,7 +152,7 @@ export function greengrocer(): Site {
   carton(b, -25.6, 0.6, 3.2, 'レタス', '#3f8a4e');
   b.facing(0);
   for (const x of [-14, 4]) b.block(P.steel, x - 0.25, x + 0.25, height, height + 7, 5.8, 6.2);
-  washing(b, -13.6, 3.6, height + 6.6, 6, 2);
+  washing(b, -13.6, 3.6, height + 6.6, 6, 2, null);
   aerial(b, 15, height, 12);
   return b;
 }
@@ -181,6 +182,7 @@ export function fishmonger(): Site {
   // a wooden fish over the door, as large as a man
   b.at(-13, 32.6, 0.9, () => {
     const scales = paint('#c8563f');
+    for (const u of [-3, 3]) b.block(P.brown, u - 0.4, u + 0.4, -0.4, 0.4, -0.9, 0, false);
     const body: [number, number][] = Array.from({ length: 14 }, (_, i) => [6.4 * Math.cos((i / 14) * 2 * Math.PI), 2.7 * Math.sin((i / 14) * 2 * Math.PI)]);
     b.prism(scales, body, 0, 0.7, false).prism(scales, [[5.4, 0], [9.6, -2.8], [8.8, 0], [9.6, 2.8]], 0, 0.6, false);
     b.prism(scales, [[-1.6, 2.4], [2.6, 2.2], [2, 3.7]], 0, 0.5, false);
@@ -229,7 +231,7 @@ export function butcher(): Site {
     balcony(b, P.concrete, P.white, -21, -2.4, v, 3.4, 5.2, P.steel);
   }
   airCon(b, 18.6, GROUND + 4 + STOREY, 0.4, 6);
-  washing(b, -20, -4, GROUND + STOREY + 13.4, 2.4, 1);
+  washing(b, -20, -4, GROUND + STOREY + 13.4, 2.4, 1, GROUND + STOREY + 3.4);
   banner(b, 25.8, 4.8, '#f0c23c', '#a82c22', '揚げたてコロッケ');
   waterTank(onRoof({ b, height }), 11, 0, 8, true);
   aerial(b, -12, 0, 8, 10);
@@ -276,7 +278,7 @@ export function ramen(): Site {
     2.2,
   );
   sash(b, -9, 29, 14, 6, { frame: P.bronze, leaves: 3, inside: 'blind' });
-  lantern(b, -18, 14, 2.4, '中華', true, 2.4, 3.4);
+  lantern(b, -18, 14, 2.4, '中華', true, 2.4, 3.4, 16.2);
   // the hood over the stoves breathes out over the roof
   b.facing(Math.PI / 2, half, 0, MIDDLE);
   b.block(P.steel, -10, -6.6, 11, 14.4, 0, 1.6).rod(P.steel, [-8.3, 13, 2.2], [-8.3, height + 7, 2.2], 1.35, { sides: 9, casts: true }).rod(P.steel, [-8.3, height + 7, 2.2], [-8.3, height + 9, 2.2], 2.2, { to: 0.9, sides: 9 });
@@ -317,9 +319,9 @@ export function soba(): Site {
   }, 0, -0.12);
   for (const u of [-14.6, 0, 14.6]) {
     sash(b, u, 25.6, u ? 11.4 : 11.8, 7, { frame: P.brown, glass: P.curtain });
-    bars(b, P.brown, u - 5.6, u + 5.6, 25.6, 32.6, 0.9, 9, 0.35);
+    guard(b, P.brown, u - 5.6, u + 5.6, 25.6, 32.6, 0.9, 9, 0.35);
   }
-  lantern(b, -18.6, 17.4, 5.4, '手打', false, 1.8, 2.5);
+  lantern(b, -18.6, 17.4, 5.4, '手打', false, 1.8, 2.5, 17.7);
   // a bench with a red cloth under a paper parasol
   b.block(P.timber, 9, 19, 2.4, 3, 1.4, 5).rect(P.brown, 9.4, 10, 0.6, 2.4, 4.9).rect(P.brown, 18, 18.6, 0.6, 2.4, 4.9);
   b.block(paint('#b7342a'), 10, 18, 3, 3.35, 1.2, 5.2);
@@ -345,7 +347,7 @@ export function izakaya(): Site {
   noren(b, cloth('torimatsu', 17, 5.8, 5, '#a82c22', (pen) => pen.text('鳥まつ', 8.5, 2.8, 3.8, cream, { type: 'clerk', apart: 0.35 })), 2, 14.4, 0.2);
   // a letter on every lantern, under a tiled roof
   pent(b, paint('#4f565a', 'pantiles'), -25, 25, 20.4, 6.4, 3.2, 0.8, P.brown);
-  [...'炭火焼鳥酒処'].forEach((c, i) => lantern(b, -22.2 + i * 4.7 + (i > 3 ? 21 : 0), 16.8, 4.4, c, true, 1.8, 2.1));
+  [...'炭火焼鳥酒処'].forEach((c, i) => lantern(b, -22.2 + i * 4.7 + (i > 3 ? 21 : 0), 16.8, 4.4, c, true, 1.8, 2.1, 17.5));
   b.board(
     fascia('torimatsu', 34, 8.4, (pen) => {
       pen.ground('#3d2c22').frame(0.5, 33.5, 0.5, 7.9, 0.35, '#a98a55');
@@ -366,7 +368,7 @@ export function izakaya(): Site {
   // posters, crates of empties, a barrel, the menu
   b.drawn(drawing('poster:beer', 3.4, 6.4, (pen) => pen.ground('#e8b92f').round(0.9, 2.5, 0.8, 3.6, 0.2, '#f7efd9').fill(1, 2.4, 0.9, 2.7, '#d98a1e').down('生ビール', 1.7, 5.95, 0.85, red, { max: 2.2 })), -18.4, 5.4, 0.15);
   b.drawn(drawing('poster:sake', 3.2, 6, (pen) => pen.ground('#2f5a7c').down('純米酒', 1.6, 5.6, 1.5, cream, { type: 'brush', max: 5 })), -11.6, 5.4, 0.15);
-  for (const [u, v, colour] of [[-21.4, 0.6, '#d8a22c'], [-21.4, 3.5, '#c2452f'], [-17.4, 0.6, '#c2452f']] as const) {
+  for (const [u, v, colour] of [[-21.4, 0.6, '#d8a22c'], [-21.4, 3.3, '#c2452f'], [-17.4, 0.6, '#c2452f']] as const) {
     b.block(paint(colour), u - 1.8, u + 1.8, v, v + 2.7, 0.6, 4).rect(P.dark, u - 1, u + 1, v + 1.6, v + 2.1, 4.05);
   }
   const straw = drawing('barrel', 14, 4.4, (pen) => {
@@ -396,13 +398,14 @@ export function sushi(): Site {
   });
   for (const s of [-1, 1]) b.drawn(sea, s * 16, 0.7, 0.1);
   slidingDoors(b, 0, 17, 13.4, -3.4, P.timber, 2, paint('#ecd7a4', 'bare'));
-  bars(b, P.timber, -8, 8, 3.2, 12.6, -3, 16, 0.2);
+  bars(b, P.timber, -8, 8, 3.2, 12.6, -3.15, 16, 0.2);
   noren(b, cloth('hanashio', 16.6, 6.4, 4, '#1f3b66', (pen) => {
     waves(pen, 0, 16.6, -0.5, 2, 1.04, '#1f3b66', '#7fa0bf');
     pen.text('鮨 花潮', 8.3, 3.7, 3.6, cream, { type: 'brush', max: 15 });
   }), 0, 14.2, 0.2);
   pent(b, paint('#4e5a66', 'pantiles'), -half - 1, half + 1, 21, 5.6, 3, 0.8, P.timber);
   b.at(-3, 21, 2.6, () => {
+    for (const u of [-10, 10]) b.block(P.timber, u - 0.8, u + 0.8, -2, 0, 0, 1, false);
     b.board(fascia('hanashio', 30, 6.8, (pen) => {
       pen.ground('#dfbd85');
       for (let y = 0.6; y < 6.8; y += 1) pen.line([[0, y], [10, y + 0.3], [20, y - 0.15], [30, y + 0.2]], 0.08, '#c19a5e');
@@ -416,10 +419,10 @@ export function sushi(): Site {
     sash(b, u, 27, 13, 6.6, { frame: P.timber, sill: P.timber });
     b.rect(reed, u - 6.2, u + 0.2, 27.4, 34, 0.8);
   }
-  lantern(b, 11.4, 17.2, 4.6, '鮨', false, 1.9, 2.6);
+  lantern(b, 11.4, 17.2, 4.6, '鮨', false, 1.9, 2.6, 17.8);
   for (const u of [-20.6, -17.4]) b.drawn(drawing(`strip:${u}`, 2.2, 7, (pen) => pen.ground(cream).down(u < -20 ? 'おまかせ' : 'ちらし', 1.1, 6.6, 1.35, brown, { type: 'brush', max: 6.2 })), u, 5, 0.12);
   // a clipped pine in a glazed pot
-  b.rod(paint('#46607a'), [18, 0.6, 3.4], [18, 3, 3.4], 1.5, { to: 1.9, sides: 9 }).rod(P.brown, [18, 3, 3.4], [16.8, 6.6, 3.4], 0.4, { sides: 5 });
+  b.rod(paint('#46607a'), [18, 0.6, 3.4], [18, 3, 3.4], 1.5, { to: 1.9, sides: 9 }).rod(P.brown, [18, 3, 3.4], [16.7, 7.6, 3.4], 0.4, { sides: 5 }).rod(P.brown, [17.3, 5.1, 3.4], [15.2, 5.9, 3.4], 0.25, { sides: 4 });
   for (const [u, v, r] of [[16.4, 8.2, 2], [18.8, 6.2, 1.5], [15, 6, 1.4]]) b.ball(P.hedge, u, v, 3.4, r, r * 0.5, r, { round: 8, rows: 4 });
   hip(b.facing(0), paint('#4e5a66', 'pantiles'), { width: 46, depth: DEPTH, eave, rise: 10.5, over: 3, z: MIDDLE, verge: P.timber }, 14);
   return b;
@@ -557,6 +560,7 @@ export function riceShop(): Site {
   noren(b, cloth('tawaraya', 26, 5, 6, '#6b4a2f', (pen) => pen.text('お米 たわらや', 13, 2.4, 3, cream, { type: 'clerk', max: 23 })), 0, 14.6, 0.2);
   pent(b, tiles, -half - 1.6, half + 1.6, 21.6, 6.4, 3.4, 0.9, P.brown);
   b.at(0, 21.4, 2.8, () => {
+    for (const u of [-11, 11]) b.block(P.brown, u - 0.9, u + 0.9, -1.8, 0, 0, 1.1, false);
     b.board(fascia('tawaraya', 32, 7, (pen) => {
       pen.ground('#5a3d29').frame(0.5, 31.5, 0.5, 6.5, 0.3, '#caa25c');
       pen.disc(5, 3.5, 2.6, red).text('米', 5, 3.5, 3.6, cream, { type: 'mincho' }).text('たわらや', 19, 3.5, 4.4, '#f1d999', { type: 'clerk', apart: 0.08 });

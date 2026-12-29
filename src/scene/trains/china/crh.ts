@@ -233,7 +233,7 @@ export const fin = (kit: Assembly, x: number, roof: number, z = 0): void => {
 export function folded(kit: Assembly, x: number, top: number, towards: 1 | -1 = 1): void {
   const at = (along: number): number => x + towards * along;
   for (const dx of [-3.4, 3.4]) for (const z of [-2.6, 2.6]) kit.add(M.insulator, rod(0.45, 1, 'y', x + dx, top + 0.4, z, 8));
-  kit.add(M.steel, box(7.2, 0.35, 5.6, x, top + 1, 0), bar([at(-2.6), top + 1.4, 0], [at(8.6), top + 2, 0], 0.55), bar([at(8.6), top + 2, 0], [at(-1.8), top + 2.6, 0], 0.4));
+  kit.add(M.steel, box(7.2, 0.35, 5.6, x, top + 1, 0), bar([at(-2.6), top + 1.4, 0], [at(8.6), top + 2, 0], 0.55), bar([at(8.6), top + 2, 0], [at(-1.8), top + 2.6, 0], 0.4), box(2.2, 0.24, 0.5, at(-1.8), top + 2.74, 0));
   for (const dx of [-2.7, -0.9]) {
     kit.add(M.steel, box(0.32, 0.28, 8.2, at(dx), top + 2.8, 0));
     for (const z of [-1, 1]) kit.add(M.steel, bar([at(dx), top + 2.8, z * 4.1], [at(dx), top + 1.7, z * 5.4], 0.24));

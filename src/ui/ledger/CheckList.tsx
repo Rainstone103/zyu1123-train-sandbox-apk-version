@@ -45,7 +45,7 @@ function Entry({ finding, number, real }: { finding: Finding; number: number; re
         </span>
       </button>
       {cure && (
-        <button className="btn small quiet" onClick={() => layAll(cure.wanted) && notify(cure.done, true)}>
+        <button className="btn small quiet" onClick={() => layAll(cure.wanted, cure.track) && notify(cure.done, true)}>
           {cure.does}
         </button>
       )}

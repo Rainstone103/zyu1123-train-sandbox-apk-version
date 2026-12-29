@@ -8,6 +8,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 3000, license: { fileName: 'licenses.md' } },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['{src,desktop}/**/*.test.ts'],
   },
 });

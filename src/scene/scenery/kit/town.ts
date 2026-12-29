@@ -1,5 +1,5 @@
 import { here } from './country';
-import type { SignPen } from './sheet';
+import type { SignPen } from './pen';
 
 /** The town in Japan belongs to the goblins. All that has a name in it, from the school to the lemonade, is called after them. */
 export const TOWN = 'ゴブ';

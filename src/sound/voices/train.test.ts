@@ -53,7 +53,7 @@ function drive(type: string, sample = 'city', aboard = false) {
       head += length + own;
       return [lead - 7, lead + 7, length - trail - 7, length - trail + 7].map((x) => from + x);
     });
-    return { units, poses, travelled, axles, beat: driveOf(trainType(type)).steam && 11 };
+    return { spec, units, poses, travelled, axles, beat: driveOf(trainType(type)).steam && 11 };
   };
   const { mixer, played } = silent();
   const clock = new Clock();

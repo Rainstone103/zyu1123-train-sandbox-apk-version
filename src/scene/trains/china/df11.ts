@@ -379,12 +379,12 @@ function couplings(kit: Car, p: Look): void {
   kit.add(paint(shade(p.apron, 0.78)), box(1, 3, 3.9, at - 0.05, 5.7, 0.1));
   kit.add(iron, box(0.6, 0.55, 1.2, at + 0.5, 6.85, 1.45), box(0.6, 0.55, 1.2, at + 0.5, 6.85, -1.25), box(0.5, 2.3, 2.5, at + 0.35, 5.5, 0.1));
   janney(kit, HALF + 1.25, 5.5);
-  for (const z of [5.95, -6.05]) kit.add(paint('#8f8a80'), rod(0.2, 0.9, 'y', at + 0.45, 6.15, z, 10)).add(red, box(0.22, 0.2, 0.62, at + 0.5, 6.7, z), bar([at + 0.55, 6.7, z - 0.3], [at + 0.75, 6.1, z - 0.95], 0.1));
+  for (const z of [5.95, -6.05]) kit.add(paint('#8f8a80'), rod(0.2, 0.9, 'y', at + 0.45, 6.15, z, 10), box(0.9, 0.24, 0.24, at, 6.4, z)).add(red, box(0.22, 0.2, 0.62, at + 0.5, 6.7, z), bar([at + 0.55, 6.7, z - 0.3], [at + 0.75, 6.1, z - 0.95], 0.1));
   for (const z of [3.7, -3.65]) {
-    kit.add(M.black, box(0.45, 0.4, 0.62, at + 0.5, 6.7, z), ...hose([at + 0.6, 5.5, z], [HALF + 0.35, 4, z * 0.93], [HALF - 0.1, 2.4, z * 0.97], 0.28));
+    kit.add(M.black, box(1, 0.4, 0.62, at + 0.23, 6.7, z), ...hose([at + 0.6, 5.5, z], [HALF + 0.35, 4, z * 0.93], [HALF - 0.1, 2.4, z * 0.97], 0.28));
     kit.add(brass, rod(0.27, 0.95, 'y', at + 0.55, 6.05, z, 10), bar([HALF - 0.15, 2.4, z * 0.97], [HALF - 0.4, 1.5, z * 0.97], 0.4), bar([at + 0.6, 6.6, z - 0.3], [at + 0.8, 6.1, z - 0.9], 0.09));
   }
-  kit.add(red, bar([HALF - 1.6, 5.6, -2.95], [HALF - 1, 4.7, -2.4], 0.55)).add(M.black, box(0.5, 0.45, 0.75, HALF - 1.65, 5.9, -3.05));
+  kit.add(red, bar([HALF - 1.6, 5.6, -2.95], [HALF - 1, 4.7, -2.4], 0.55)).add(M.black, box(1.1, 0.45, 0.75, HALF - 1.95, 5.9, -3.05));
   kit.add(M.black, ...hose([HALF - 1, 4.7, -2.4], [HALF - 0.1, 3, -1.4], [HALF - 0.2, 1.95, 1], 0.42));
   const lever: Spot[] = [[HALF - 1.6, 4.75, 7.95], [HALF - 1.55, 5.03, 7.4], [HALF - 1.55, 4.95, 4.5], [HALF - 1, 4.1, 3.1], [HALF - 0.4, 3.45, 1.9], [HALF + 0.2, 4.2, 0.1]];
   kit.add(M.steel, ...pipe(0.13, ...lever), box(0.5, 0.6, 0.6, HALF - 1.9, 5.3, 6.7));

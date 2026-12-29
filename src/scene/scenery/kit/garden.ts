@@ -1,6 +1,6 @@
 import { type Paint, paint } from '../../drawing/ink';
 import type { Site } from './site';
-import { P, bars } from './parts';
+import { P, bars, sapling } from './parts';
 import { type Drawing, drawing } from './sheet';
 
 /** What is round a house: walls and hedges, a gate, a car, bottles of gas. */
@@ -99,15 +99,17 @@ export function yard(b: Site, { street, sides = street, gate, name, drive, groun
   b.facing(Math.PI, 0, 0, -Z + 0.3);
   const gaps = [gate, ...(drive ? [drive] : [])].sort((a, c) => a[0] - c[0]);
   let from = -X + 0.3;
-  for (const [a, c] of [...gaps, [X - 0.3, X] as const]) {
-    if (a - from > 1.5) length(b, street, from, a);
-    from = c;
+  for (const gap of [...gaps, [X - 0.3, X] as const]) {
+    // beside the gate the fence ends inside the post, and a stump that hardly looks out of it is left away
+    const into = gap === gate ? 0.2 : 0;
+    if (gap[0] - from > 3.4) length(b, street, from, gap[0] - into);
+    from = gap[1] + into;
   }
   // posts with the name of the family, a letter box and a bell
   const [a, c] = gate;
   const pillar = street === 'hedge' || street === 'stones' || street === 'kerb' ? paint('#b9ad95') : P.concrete;
-  for (const u of [a - 0.9, c + 0.9]) b.block(pillar, u - 0.9, u + 0.9, 0.4, 7.4, -1.7, 0.15);
-  b.drawn(nameplate(name), a - 0.9, 3.7, 0.2).block(paint('#b7402f'), c + 0.3, c + 1.5, 3.6, 5.8, 0.15, 0.9, false);
+  for (const u of [a - 0.9, c + 0.9]) b.block(pillar, u - 0.9, u + 0.9, 0.4, 7.6, -1.7, 0.15);
+  b.drawn(nameplate(name), a - 0.9, 3.7, 0.26).block(paint('#b7402f'), c + 0.3, c + 1.5, 3.6, 5.8, 0.15, 0.9, false);
   b.rect(P.dark, c + 0.45, c + 1.35, 5, 5.25, 0.95);
   if (sides === 'pickets') return;
   b.facing(0, 0, 0, Z - 0.3);
@@ -154,11 +156,15 @@ export function gas(b: Site, u: number, w = 1.6): void {
   for (const x of [-1.7, 1.7]) b.rod(P.steel, [u + x, 0.5, w], [u + x, 7.2, w], 1.4, { sides: 9 }).rod(P.steel, [u + x, 7.2, w], [u + x, 8.4, w], 1.4, { to: 0.5, sides: 9 });
 }
 
-/** A small tree full of ripe fruit, once its leaves are nearly gone. */
-export function fruits(b: Site, u: number, v: number, w: number, r: number, colour: string, count = 10, size = 0.55): void {
-  for (let i = 0; i < count; i++) {
-    const [turn, up] = [-1.5 + ((i * 0.7549) % 1) * 3, -0.35 + ((i * 0.5698) % 1) * 1.25];
-    b.at(u + r * Math.sin(turn) * Math.cos(up), v + r * Math.sin(up), w + r * Math.cos(turn) * Math.cos(up), () => b.disc(paint(colour, 'bare'), 0, 0, size, 0.1, size > 0.8 ? 8 : 6), turn, up);
+/** A small tree full of ripe fruit: so many on the side that is seen, and so many behind. */
+export function fruitTree(b: Site, u: number, v: number, w: number, high: number, r: number, leaves: Paint, colour: string, count: number, size = 0.55, behind = 0): void {
+  const before = b.built;
+  sapling(b, u, v, w, high, r, leaves);
+  for (const [side, many] of [[0, count], [Math.PI, behind]]) {
+    for (let i = 0; i < many; i++) {
+      const [turn, up] = [side - 1.5 + ((i * 0.7549) % 1) * 3, -0.35 + ((i * 0.5698) % 1) * 1.25];
+      b.onto(before, u, v + high, w, turn, up, () => b.disc(paint(colour, 'bare'), 0, 0, size, 0.1, size > 0.8 ? 8 : 6));
+    }
   }
 }
 

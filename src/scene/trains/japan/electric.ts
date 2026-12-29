@@ -87,7 +87,7 @@ export function ef65(livery: Livery): Car {
       for (const z of [-7.4, 7.4]) kit.add(M.light, box(80, 0.3, 1.4, 0, top - 0.5, z));
       for (const x of [-30, 30]) diamond(kit, x, top + 0.1, 9.6, 8.6);
       fitCabs(kit, nose, { lampY: 23.1, lampZ: 5.9, tailY: 11.4, tailZ: 7.5, skirt: '#808a92', roof: top, half: S65.half });
-      underLoco(kit, L);
+      underLoco(kit, L, S65.bottom);
     },
   });
 }
@@ -160,9 +160,9 @@ function crossedArms(kit: Assembly, x: number, top: number, reach: number, stand
   }
 }
 
-function underLoco(kit: Assembly, length: number): void {
-  kit.add(M.dark, box(length - 14, 1.4, 7, 0, 6.6, 0));
-  for (const z of [-7, 7]) for (const x of [-length * 0.17, length * 0.17]) kit.add(M.dark, box(5, 4, 2.6, x, 4.6, z));
+function underLoco(kit: Assembly, length: number, floor: number): void {
+  kit.add(M.dark, box(length - 14, floor - 5.6, 7, 0, (floor + 6.2) / 2, 0));
+  for (const z of [-7, 7]) for (const x of [-length * 0.17, length * 0.17]) kit.add(M.dark, box(5, 4, 2.6, x, 4.6, z), ...[-1.6, 1.6].map((d) => box(0.6, floor - 6.2, 2.2, x + d, (floor + 6.6) / 2, z)));
 }
 
 /** What the three trucks of an electric locomotive are like. */
@@ -262,7 +262,7 @@ export function ef210(livery: Livery): Car {
       // the long low housing between the pantographs
       kit.add(paint('#908a7d'), box(40, 2.6, 13, 0, top + 1, 0));
       for (let i = 0; i < 4; i++) for (const z of [-6.6, 6.6]) kit.add(M.grille, box(6, 1.4, 0.15, -14 + i * 9.4, top + 1.2, z));
-      underLoco(kit, L);
+      underLoco(kit, L, S210.bottom);
     },
   });
 }
@@ -353,7 +353,7 @@ export function ef81(livery: Livery): Car {
       for (const x of [-22, -16, 16, 22]) kit.add(GREEN, rod(0.5, 1.9, 'y', x, top + 0.8, 4.4, 10));
       fitCabs(kit, nose, { lampY: 22.9, lampZ: 5, tailY: 11.3, tailZ: 6.6, skirt: p.skirt, roof: top, half: S81.half, hem: 9, low: 4.2, plough: 8.8 });
       hang(kit, TWILIGHT_BOARD, nose(12.5) + 0.15, 12.5, 2.2);
-      underLoco(kit, L);
+      underLoco(kit, L, S81.bottom);
     },
   });
 }

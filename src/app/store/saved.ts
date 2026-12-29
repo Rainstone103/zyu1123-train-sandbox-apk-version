@@ -4,7 +4,7 @@ import { SAMPLES } from '../../core/samples';
 import { type SaveData, type Unreadable, parseFile, parseSave } from '../../core/save';
 import { standBack } from '../../core/scenery';
 import { MOST_TRAINS, normalSpec, sim, trainLength } from '../fleet';
-import { seal } from './kept';
+import { seal } from './shelf';
 import type { Mode, Origin, State } from './state';
 import { type Table, putThose, setTable, toast } from './table';
 

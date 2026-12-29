@@ -109,8 +109,8 @@ function broken(pen: SidePen, colour: string, [low, high]: Span, thin: number, [
   }
 }
 
-const boxes = (kit: Car, x: (d: number) => number, list: [d0: number, d1: number, low: number][], colour: string): void => {
-  for (const [d0, d1, low] of list) for (const z of [-7, 7]) kit.add(paint(colour), hung(x((d0 + d1) / 2), d1 - d0, z, 3.6, 6.2 - low, 6.2));
+const boxes = (kit: Car, x: (d: number) => number, list: [d0: number, d1: number, low: number][], colour: string, floor = 6.2): void => {
+  for (const [d0, d1, low] of list) for (const z of [-7, 7]) kit.add(paint(colour), hung(x((d0 + d1) / 2), d1 - d0, z, 3.6, floor - low, floor));
 };
 
 const GREEN25: Look = {
@@ -425,7 +425,7 @@ const OLD: Look = {
   cooler: '',
   gangway: 'steel',
   under: (kit, x) => {
-    boxes(kit, x, [[101, 119, 2.4]], '#6f6a62');
+    boxes(kit, x, [[101, 119, 2.4]], '#6f6a62', 7.2);
     for (const z of [-6, 6]) kit.add(M.dark, tank(x(56), 11, z, 1.9, 4.4), hung(x(72), 6, z, 3.4, 3, 7));
     kit.add(M.dark, box(2.4, 3.4, 3, x(38), 5.4, 0));
   },
@@ -612,7 +612,7 @@ function entrance(kit: Car, look: Look, plan: Kind, x: (d: number) => number, d:
       steps.forEach((y, i) => kit.add(coat, box(4.6, 0.3, 2, mid, y, s * (8 + i * 0.45))));
       for (const dx of [-2.45, 2.45]) kit.add(coat, box(0.25, below - 2.6, 3, mid + dx, (below + 3) / 2, s * 7.9));
       // rails to hold on to
-      for (const at of [d - 0.35, d + 5.5]) kit.add(M.steel, bar([x(at), leaf[0] + 0.4, s * 10.05], [x(at), 15.8, s * 10.05], 0.26));
+      for (const at of [Math.max(d - 0.35, 0.4), Math.min(d + 5.5, L - 0.4)]) kit.add(M.steel, bar([x(at), leaf[0] + 0.4, s * 10.05], [x(at), 15.8, s * 10.05], 0.26), ...[leaf[0] + 0.6, 15.6].map((y) => box(0.22, 0.22, 0.6, x(at), y, s * 9.8)));
     }
     return;
   }
@@ -626,7 +626,7 @@ function entrance(kit: Car, look: Look, plan: Kind, x: (d: number) => number, d:
     kit.add(coat, slabUp(foot, 0.25, z));
     for (const n of [0, 5.7]) kit.add(M.black, box(0.2, sole - low, 0.06, edge(n), (sole + low) / 2, Math.sign(z) * 9.47));
   }
-  kit.add(M.dark, box(5, 0.4, 17, edge(3), low + 0.4, 0));
+  kit.add(M.dark, box(5, 0.4, 18.2, edge(3), low + 0.4, 0));
 }
 
 /** Under the older coaches, with coil springs; under those for 160 km/h, with air springs and no bolster. */

@@ -12,7 +12,7 @@ function Marked({ id, material }: { id: string | null; material: typeof MAT.hove
   const piece = useStore((s) => (id ? s.topo.pieces.get(id) : undefined));
   if (!piece) return null;
   const { x, y, z, h } = piece.pose;
-  return <mesh geometry={trackModel(piece.def).shape} material={material} position={[x, z + 0.06, -y]} rotation-y={h} renderOrder={1} />;
+  return <mesh geometry={trackModel(piece.def).shape} material={material} position={[x, z, -y]} rotation-y={h} renderOrder={1} />;
 }
 
 /** Stripes between the rails of a set of points. Near the toe they overlap, and those for the way it is set lie on top. */

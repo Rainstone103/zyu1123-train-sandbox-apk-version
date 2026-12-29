@@ -162,7 +162,7 @@ export function pencils(): Site {
     ribbon(b, -22.6, -2, v + 5, 8.6, 4, ['.h.c', 'b..h', '.c..', 'hh.b'][i % 4]);
     if (glass[i]) b.drawn(glass[i], -12.4, v + 5.6, 0.7);
     if (i % 3 !== 1) airCon(b, i % 2 ? -5.4 : -19, v + 0.4, 0.3);
-    b.rect(P.concrete, -29, 1, v - 0.4, v + 0.3, 0.2);
+    b.rect(P.concrete, -29, 1, v - 0.4, v + 0.3, 0.12);
   }
   stack(b, -27.4, 30, 2, ['tavern', 'mahjong', 'english', 'pawn', 'chess', 'karaoke', 'massage', 'bar']);
 
@@ -184,7 +184,8 @@ export function pencils(): Site {
     pen.ground('#ece5d2');
     ['9F スナック', '7F カラオケ', '4F 英会話', '2F 居酒屋'].forEach((t, i) => pen.fill(0.3, 5.7, 0.35 + (3 - i) * 1.4, 1.55 + (3 - i) * 1.4, ['#5d3f74', '#b98f22', '#2f6fa8', '#b93226'][i]).text(t, 3, 0.95 + (3 - i) * 1.4, 0.85, cream, { type: 'round', max: 5 }));
   }, 16), P.alu, -4.5, 15, 0, 0.5);
-  lantern(b, -9.4, 15, 1.6, 'そば', true, 1.7, 2.4);
+  for (const u of [-6.6, -2.4]) b.block(P.steel, u - 0.2, u + 0.2, 21, GROUND + 0.4, 0.05, 0.45, false);
+  lantern(b, -9.4, 15, 0.8, 'そば', true, 1.7, 2.4, 15.7);
   slidingDoors(b, 11.4, 15, 14, -2.8, P.alu, 2, P.glass);
   b.board(fascia('kinken', 25, 5.6, (pen) => pen.ground('#f0c23a').fill(0, 25, 0, 0.6, red).text('チケット', 6, 3.1, 2.3, red, { max: 9.4 }).text(`${TOWN}金券`, 18, 3.1, 3.1, '#23406a', { max: 12.4 })), paint('#b98f22'), 15.5, 15.6, 0, 1);
   b.drawn(drawing('tickets', 14, 4, (pen) => {
@@ -209,7 +210,7 @@ export function pencils(): Site {
   roofGear(b, pale, 9, 8, left + 0.4);
   waterTank(b, 20, left + 0.4, 9, true);
   front(b);
-  hoarding(b, cider(), 15.5, right + 3, -2, 3);
+  hoarding(b, cider(), 15.5, right + 0.4, -2, 5.6);
   return b;
 }
 
@@ -254,7 +255,7 @@ export function playhouse(): Site {
     ['#c9503e', '#e08a3a', '#e9c33c', '#4f9a5e', '#3f7fae', '#7d5a94'].forEach((c, i, all) => (i ? pen : pen.ground(c)).fill((57 * i) / all.length, 57, 0, 8.4, c));
     pen.round(8, 49, 1, 7.4, 1.4, '#a02a20').text('パチンコ', 18.4, 4.2, 4.8, '#f7d34e', { edge: ['#5a1a14', 0.06], max: 19 }).text(`ニュー${TOWN}`, 38.6, 4.2, 3.6, cream, { type: 'round', max: 18 });
     for (let x = 1.4; x < 57; x += 2.6) for (const y of [0.55, 7.85]) pen.disc(x, y, 0.32, '#fbf0c0');
-  }), P.brown, 0, 15, 0.2, 1.6);
+  }), P.brown, 0, 15, 0, 1.8);
   for (const u of [-9.7, 9.7]) {
     b.rod(P.white, [u, 0.6, 2.4], [u, 9, 2.4], 0.3, { sides: 4 }).at(u, 11, 2.6, () => {
       b.disc(paint('#c9503e'), 0, 0, 3.3, 0, 14).disc(paint('#f0c23a'), 0, 0, 2.5, 0.12, 12).disc(P.white, 0, 0, 1.6, 0.24, 10);
@@ -303,7 +304,7 @@ export function hotel(): Site {
   b.block(paint('#4d6480'), -29.4, -23, GROUND, height + 6, -8, 1);
   b.drawn(drawing('great:hotel', 6, 78, (pen) => pen.ground('#4d6480').down(here(`ホテル${TOWN}`, '站前宾馆'), 3, 72.6, 4.9, cream, { type: 'mincho', apart: 1.12, max: 75 }), 9), -26.2, height - 74, 1.05);
   onTop(b, drawing('roof:hotel', 40, 8, (pen) => pen.ground('#4d6480').frame(0.4, 39.6, 0.4, 7.6, 0.25, '#e2c98f').text(here('HOTEL GOBLIN', '站前宾馆'), 20, 4, 5, '#f3e3b4', { type: here('roman', 'song'), apart: here(0, 0.4), max: 37 }), 10), 6, height + 4.4, -1.4);
-  for (const u of [-10, 6, 22]) b.block(P.iron, u - 0.4, u + 0.4, height, height + 4.4, -1.4, -0.6);
+  for (const u of [-10, 6, 22]) b.block(P.iron, u - 0.4, u + 0.4, height, height + 4.4, -1.3, -0.5);
 
   // the way in, under a roof that keeps the guests dry, and a restaurant
   slidingDoors(b, -4, 15, 14.6, -3.8, P.bronze, 4, LOBBY);
@@ -359,7 +360,7 @@ export function offices(): Site {
   for (const u of [-28, -9.4, 9.4, 28]) b.block(stone, u - 1.2, u + 1.2, 0.6, GROUND - 3, 0, 1.4);
   for (const u of [-18.6, 18.6]) ribbon(b, u - 7.6, u + 7.6, 3, 11, 3, 'hhh', { glass: LOBBY, frame: P.bronze, w: 0.1 });
   slidingDoors(b, 0, 14, 13.8, 0.3, P.bronze, 2, LOBBY);
-  b.board(fascia('shinkin', 58, 5.6, (pen) => {
+  b.board(fascia('shinkin', 57.8, 5.6, (pen) => {
     pen.ground('#2f6b52').fill(0, 58, 0, 0.6, '#e6b23f');
     pen.disc(8.6, 3.1, 2, cream).disc(8.6, 3.1, 1.45, '#2f6b52').disc(8.6, 3.1, 0.7, '#e6b23f');
     pen.text(here(`${TOWN}信用金庫`, '信用合作社'), 24.4, 3.1, 3.5, cream, { type: 'mincho', apart: 0.12, max: 27 }).text(here('駅前支店', '站前分社'), 49, 3.1, 2, '#f0dca4', { type: 'round' });
@@ -405,7 +406,7 @@ export function department(): Site {
   }
   for (let i = 0; i < 5; i++) ribbon(b, -5, 5, GROUND + i * storey + 4, 11, 3, ['..h', 'h..', '.h.'][i % 3]);
   // the mark of the house
-  b.at(0, height - 5.4, 0.4, () => {
+  b.at(0, height - 5.4, 0.15, () => {
     b.drawn(drawing('mark:maruhi', 44, 8.6, (pen) => {
       pen.ground('#e3d3ad').disc(5, 4.3, 3.9, '#a8332a').ring(5, 4.3, 3, 0.4, cream).text(here('日', '百'), 5, 4.3, 3.9, cream, { type: 'mincho' });
       pen.text(here('丸日百貨店', '百货大楼'), 26, 4.3, 6, '#7d2a22', { type: 'mincho', apart: 0.12, max: 33 });
@@ -511,7 +512,7 @@ function balconies(b: Site, { floors, storey, edges, deep, slab, parapet: solid,
       ribbon(b, a + 1.6, edge - 1.6, v + 0.6, 12, 2, ['c.', 'cc', '.c', 'bb'][(i + k) % 4]);
       if (k) fin(b, P.white, a, v, v + storey - 1.2, deep - 0.9);
       if (luck === 0 || luck === 5) bedding(b, mid - 1, v + (slats ? 6.4 : 6.1), deep, quilts[(i + k) % 5], 5);
-      if (luck === 2 || luck === 3 || luck === 7) washing(b, a + 2, edge - 2, v + 11.6, deep - 1.8, i + k * 2);
+      if (luck === 2 || luck === 3 || luck === 7) washing(b, a + 2, edge - 2, v + 11.6, deep - 1.8, i + k * 2, v);
       if (luck % 3 === 1) airCon(b, edge - 4, v, 0.6);
     });
   }
@@ -588,12 +589,12 @@ export function whiteFlats(): Site {
   // open day and night
   b.facing(Math.PI, 0, 0, FRONT + 1);
   b.block(wall, -29, 29, GROUND - 2.4, GROUND - 0.9, -4, 0);
-  ribbon(b, -27, -4, 2, 12.6, 4, '', { glass: paint('#dfcf9f', 'bare'), w: -3.6 });
+  ribbon(b, -27, -4, 2, 12.6, 4, '', { glass: paint('#dfcf9f', 'bare'), w: -3.9 });
   b.drawn(drawing('shelves:mart', 22, 6.4, (pen) => {
     const colours = ['#c5372a', '#2f6fb0', '#e9c33c', '#3f8a4e', '#efe6cf', '#d9692b'];
     pen.ground('#dfcf9f');
     for (let r = 0; r < 3; r++) for (let i = 0; i < 22; i++) pen.fill(0.2 + i, 0.95 + i, r * 2.1 + 0.3, r * 2.1 + 1.3 + ((i * 7) % 3) * 0.2, colours[(i * 5 + r * 2) % 6]);
-  }, 11), -15.5, 2.2, -3.1);
+  }, 11), -15.5, 2.2, -3.45);
   slidingDoors(b, 3, 11, 14.4, -3.4, P.alu, 2, paint('#e6d9ae', 'bare'));
   b.board(fascia('mart', 42, 6, (pen) => {
     pen.ground('#efe7d0').fill(0, 42, 4.3, 6, '#3f8a5e').fill(0, 42, 3.8, 4.3, '#e58a3a').fill(0, 42, 0, 0.9, '#3f8a5e');
@@ -633,7 +634,7 @@ export function council(): Site {
   const [wall, trim] = [paint('#dfcfa8'), paint('#c9a06f')];
   const [storey, floors] = [16.4, 8];
   const height = GROUND + (floors - 1) * storey;
-  b.facing(0).block(wall, -31, 31, 0, height, FRONT + 5, FRONT + DEPTH - 10);
+  b.facing(0).block(wall, -31, 31, 0.6, height, FRONT + 5, FRONT + DEPTH - 10);
   b.facing(Math.PI, 0, 0, FRONT + 5);
   balconies(b, { floors, storey, edges: [-31, -18.6, -6.2, 6.2, 18.6, 31], deep: 4.6, slab: wall, parapet: trim, panel: paint('#b98f68', 'ribs') });
   // the lowest homes have gardens instead
@@ -643,13 +644,13 @@ export function council(): Site {
   }
   sapling(b, -9, 0.6, 8.4, 14, 5);
   b.block(paint('#c98a52'), 12, 18, 0.6, 1.4, 7, 11).block(P.steel, 20, 20.6, 0.6, 10, 8, 8.6).block(P.steel, 27, 27.6, 0.6, 10, 8, 8.6).block(P.steel, 20, 27.6, 10, 10.6, 8, 8.6);
-  washing(b, 20.8, 26.8, 8.6, 8.2, 1);
+  washing(b, 20.8, 26.8, 8.6, 8.2, 1, null);
 
   // stairs and passages at the back
   b.facing(0, 0, 0, FRONT + DEPTH - 10);
   passage(b, wall, -31, 31, floors, storey, 5);
   for (let k = 0; k < 5; k++) b.rect(paint('#7a5a48'), -29.4 + k * 12.4, -24.4 + k * 12.4, 0.6, 12.6, 0.2).rect(P.dim, -23 + k * 12.4, -20 + k * 12.4, 7, 11.6, 0.2);
-  b.block(wall, -8, 8, 0, height + 9, 5.2, 14);
+  b.block(wall, -8, 8, 0.6, height + 9, 5.2, 14);
   b.facing(0, 0, 0, FRONT + DEPTH + 4);
   for (let i = 1; i < floors; i++) sash(b, 0, GROUND + (i - 1) * storey + 4, 6, 8, { frame: FRAME, leaves: 1 });
   b.rect(P.dim, -4, 4, 0.6, 14, 0.2);

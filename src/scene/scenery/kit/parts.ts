@@ -1,6 +1,7 @@
 import { type Paint, paint } from '../../drawing/ink';
 import { here } from './country';
-import { type Drawing, type SignPen, drawing } from './sheet';
+import type { SignPen } from './pen';
+import { type Drawing, drawing } from './sheet';
 import type { Site, Spot } from './site';
 import { TOWN } from './town';
 
@@ -86,6 +87,12 @@ export function bars(b: Site, coat: Paint, u0: number, u1: number, v0: number, v
   }
 }
 
+/** Bars before a window, which two rails hold to the wall, or to whatever is `from` that far in front of it. */
+export function guard(b: Site, coat: Paint, u0: number, u1: number, v0: number, v1: number, w: number, count: number, thick = 0.28, from = 0): void {
+  bars(b, coat, u0, u1, v0, v1, w, count, thick);
+  for (const v of [v0, v1 - 0.35]) b.block(coat, u0 - thick / 2, u1 + thick / 2, v, v + 0.35, from, w - 0.05, false);
+}
+
 /** A balcony with a solid front, or with a railing. */
 export function balcony(b: Site, floor: Paint, front: Paint, u0: number, u1: number, v: number, deep: number, high = 6.4, railing?: Paint): void {
   b.block(floor, u0, u1, v - 0.9, v, 0, deep);
@@ -116,9 +123,19 @@ export function bedding(b: Site, u: number, v: number, w: number, colour: string
 
 const CLOTHES = ['#f0ead9', '#7fa0b4', '#c9705a', '#f0ead9', '#d9b75f', '#8fa77a'];
 
-/** A line of washing. */
-export function washing(b: Site, u0: number, u1: number, v: number, w: number, from = 0): void {
+/**
+ * A line of washing on a pole. It lies on two arms that come out of the wall, or
+ * on two posts if there is a balcony for them to stand on, at the height of
+ * `foot`. With null for that it lies on something which is there already.
+ */
+export function washing(b: Site, u0: number, u1: number, v: number, w: number, from = 0, foot?: number | null): void {
   b.block(P.steel, u0, u1, v, v + 0.3, w, w + 0.3);
+  if (foot !== null) {
+    for (const u of [u0 + 0.3, u1 - 0.6]) {
+      if (foot === undefined) b.block(P.steel, u, u + 0.3, v - 0.3, v, 0, w + 0.5, false);
+      else b.block(P.steel, u, u + 0.3, foot, v, w, w + 0.3, false);
+    }
+  }
   for (let x = u0 + 0.8, i = from; x < u1 - 2; i++) {
     const [wide, long] = [[2.4, 3.6], [1.5, 2.4], [2, 3], [3.4, 2.6], [1.3, 2]][i % 5];
     const [end, coat] = [Math.min(x + wide, u1), paint(CLOTHES[i % CLOTHES.length], 'plain', 0.7)];
@@ -280,8 +297,9 @@ const paperLantern = (red: boolean, text: string): Drawing =>
     else pen.down(text, 4.5, 3.6, 1.55, ink, { type: 'clerk', max: 3.2 });
   }, 20);
 
-/** A paper lantern hanging from `v`. */
-export function lantern(b: Site, u: number, v: number, w: number, text = '酒', red = true, r = 1.55, h = 2.1): void {
+/** A paper lantern just below `v`. Its string goes up to `top`, where there is a roof, or whatever it hangs from. */
+export function lantern(b: Site, u: number, v: number, w: number, text: string, red: boolean, r: number, h: number, top: number): void {
+  b.rod(P.dark, [u, v - 0.4, w], [u, top, w], 0.12, { sides: 3 });
   b.ball(P.white, u, v - h - 0.4, w, r, h, r, { on: paperLantern(red, text), round: 10, rows: 5 });
   b.block(P.dark, u - r * 0.5, u + r * 0.5, v - 0.75, v - 0.3, w - r * 0.5, w + r * 0.5);
   b.block(P.dark, u - r * 0.5, u + r * 0.5, v - 2 * h - 0.5, v - 2 * h - 0.1, w - r * 0.5, w + r * 0.5);
@@ -305,7 +323,7 @@ export function banner(b: Site, u: number, w: number, colour: string, ink: strin
 /** A board that folds open on the pavement. */
 export function easel(b: Site, what: Drawing, u: number, w: number, frame: Paint = P.brown): void {
   for (const turn of [0, Math.PI]) {
-    b.at(u, 0.4, w, () => b.at(0, 0, 1.1, () => b.board(what, frame, 0, 0.5, -0.4, 0.4), 0, 0.17), turn);
+    b.at(u, 0.15, w, () => b.at(0, 0, 1.1, () => b.board(what, frame, 0, 0.5, -0.4, 0.4), 0, 0.17), turn);
   }
 }
 
@@ -322,7 +340,7 @@ const fan = (): Drawing =>
 
 /** The outdoor half of an air conditioner, with its pipe up the wall if that is given a length. */
 export function airCon(b: Site, u: number, v: number, w = 0.3, pipe = 0): void {
-  b.block(P.ivory, u - 2.7, u + 2.7, v, v + 3.9, w, w + 2.1);
+  b.block(P.ivory, u - 2.7, u + 2.7, v, v + 3.9, w - 0.3, w + 2.1);
   b.drawn(fan(), u, v + 0.1, w + 2.15);
   if (pipe) b.block(P.white, u + 2.9, u + 3.35, v + 0.8, v + pipe, 0, 0.45);
 }
@@ -463,6 +481,7 @@ export function chillers(b: Site, u: number, v: number, w: number, count = 1): v
   for (let i = 0; i < count; i++) {
     const x = u + i * 8.6;
     b.block(paint('#c3c0b2', 'boards'), x - 4, x + 4, v + 1, v + 7, w - 4, w + 4).at(x, v + 7.05, w, () => b.drawn(fanTop(), 0, -4, 0), 0, Math.PI / 2);
+    for (const s of [-2.8, 2.8]) b.block(P.iron, x + s - 0.4, x + s + 0.4, v, v + 1, w - 3.7, w + 3.7, false);
   }
 }
 
@@ -487,7 +506,7 @@ export function waterTank(b: Site, u: number, v: number, w: number, round = fals
 /** A bicycle leaning on its stand, seen from the side. */
 export function bicycle(b: Site, u: number, w: number, colour: string, turn = 0): void {
   const frame = paint(colour, 'bare');
-  b.at(u, 0.6, w, () => {
+  b.at(u, 0.5, w, () => {
     for (const x of [-3.4, 3.4]) {
       for (const [r, coat, z] of [[2.1, P.dark, 0], [1.65, P.pavement, 0.04]] as const) {
         b.disc(coat, x, 2.1, r, z, 10);

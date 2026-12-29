@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type Board, depthOf, widthOf } from '../core/board';
 import { Assembly, box } from './drawing/build';
-import type { Paint } from './drawing/ink';
+import { GROUND_INK, type Paint } from './drawing/ink';
 import { PAINT } from './drawing/look';
 
 /** How thick the board is that everything stands on. */
@@ -12,6 +12,14 @@ const RIM = 4;
 
 const flat = (width: number, depth: number, x: number, z: number): THREE.BufferGeometry => new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2).translate(x, 0, z);
 
+/** What lies under everything else is drawn after it, so that nothing is worked out for the parts of it that are hidden. */
+function under(solids: Assembly, order: number): THREE.Mesh {
+  const mesh = solids.mesh();
+  mesh.material = GROUND_INK;
+  mesh.renderOrder = order;
+  return mesh;
+}
+
 /** The table: a board with a planked edge and ground on top of it, which is at height 0. The ground is drawn by the shader, so that no part of it moves when the table is made larger. */
 export function tableTop(board: Board): THREE.Mesh {
   const [width, depth] = [widthOf(board), depthOf(board)];
@@ -20,17 +28,17 @@ export function tableTop(board: Board): THREE.Mesh {
     flat(width, RIM, x, z + (side * (depth - RIM)) / 2),
     flat(RIM, depth - 2 * RIM, x + (side * (width - RIM)) / 2, z),
   ]);
-  return new Assembly()
+  const table = new Assembly()
     // far enough below the ground not to come through it when the camera is a long way off
     .add(PAINT.boardEdge, box(width, BOARD_THICKNESS - 0.6, depth, x, -BOARD_THICKNESS / 2 - 0.3, z))
     .add(PAINT.rim, ...rim)
-    .add(PAINT.turf, flat(width - 2 * RIM, depth - 2 * RIM, x, z))
-    .mesh();
+    .add(PAINT.turf, flat(width - 2 * RIM, depth - 2 * RIM, x, z));
+  return under(table, 1);
 }
 
 /** A sheet of paper that goes on past the edge of the picture. */
 export function sheetPlane(coating: Paint): THREE.Mesh {
-  const mesh = new Assembly().add(coating, new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2)).mesh();
+  const mesh = under(new Assembly().add(coating, new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2)), 2);
   mesh.castShadow = false;
   return mesh;
 }

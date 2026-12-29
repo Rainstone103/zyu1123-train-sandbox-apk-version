@@ -154,6 +154,22 @@ describe('one line over another', () => {
     expect(car.body.z).toBeCloseTo((480 - 65) * GRADE, 6);
     expect(car.bogies[0].z).toBeGreaterThan(car.bogies[1].z);
   });
+
+  it('keeps every bogie along the track under it', () => {
+    const track = new Track();
+    const run = track.line(pose(0, 0), 'S280 S280+');
+    const topo = buildTopology({ pieces: track.pieces });
+    const uphill = placeTrain(topo, {}, { piece: run.laid[1].piece.id, path: 0, s: 60 }, 130)!.train;
+    const [at] = carPoses(topo, uphill, [{ length: 130, insets: [20, 20] }], 0);
+    // the one in front is on the slope already, and the one behind it still on the level
+    expect(at.slopes[0]).toBeCloseTo(Math.atan(GRADE), 6);
+    expect(at.slopes[1]).toBe(0);
+    expect(at.climb).toBeGreaterThan(0);
+    expect(at.climb).toBeLessThan(at.slopes[0]);
+    const downhill = placeTrain(topo, {}, { piece: run.laid[1].piece.id, path: 0, s: 100, dir: -1 }, 130)!.train;
+    const [other] = carPoses(topo, downhill, [{ length: 130, insets: [20, 20] }], 0);
+    expect(other.slopes[0]).toBeCloseTo(-Math.atan(GRADE), 6);
+  });
 });
 
 describe('a tunnel', () => {

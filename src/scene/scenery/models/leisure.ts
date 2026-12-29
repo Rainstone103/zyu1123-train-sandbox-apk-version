@@ -85,7 +85,8 @@ function park(): Site {
   // a horse and a snail on springs
   for (const [u, w, coat] of [[-2, 2, yellow], [4.6, -2, blue]] as const) {
     b.at(u, 0.8, w, () => {
-      for (let i = 0; i < 4; i++) b.rod(P.iron, [0, i * 0.7, 0], [0, i * 0.7 + 0.4, 0], 0.9, { sides: 9 });
+      for (let i = 0; i < 5; i++) b.rod(P.iron, [0, i * 0.7, 0], [0, i * 0.7 + 0.4, 0], 0.9, { sides: 9 });
+      b.rod(P.dark, [0, 0, 0], [0, 3.2, 0], 0.4, { sides: 5 });
       b.prism(coat, [[-2.4, 3], [1.8, 3], [2.6, 5], [3.4, 7.6], [1.8, 8], [0.8, 5.6], [-1.6, 5.6], [-2.8, 6.6]], -0.7, 0.7);
       b.rod(P.dark, [1.6, 6.6, -1.5], [1.6, 6.6, 1.5], 0.25, { sides: 5 });
     }, 0.5);
@@ -140,7 +141,7 @@ function fountain(): Site {
   };
   for (let i = 0; i < 8; i++) arc((i / 8) * Math.PI * 2, 0.3, 17, 2.6, 13.4, 0.8, 0.18);
   for (let i = 0; i < 12; i++) arc((i / 12) * Math.PI * 2 + 0.2, 6.9, 8.8, 10.4, 2.8, 1, 0.26);
-  for (let i = 0; i < 12; i++) arc((i / 12) * Math.PI * 2, 14.6, 3.4, 7.6, 2.8, 5, 0.22);
+  for (let i = 0; i < 12; i++) arc((i / 12) * Math.PI * 2, 15.3, 3.5, 7.6, 2.8, 5, 0.22);
   // flowers in the four corners
   for (const [x, z] of [[-17.4, -17.4], [17.4, -17.4], [-17.4, 17.4], [17.4, 17.4]]) {
     b.rod(STONE, [x, 0.6, z], [x, 2.6, z], 2.6, { to: 3.4, sides: 10 });

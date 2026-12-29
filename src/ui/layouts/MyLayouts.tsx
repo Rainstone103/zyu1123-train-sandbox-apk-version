@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { homeOf, useStore } from '../../app/store';
 import type { Kept } from '../../app/store/kept';
 import { sampleById } from '../../core/samples';
@@ -59,6 +59,40 @@ function Bar() {
           e.currentTarget.value = ''; // or the same file could not be picked again
         }}
       />
+    </div>
+  );
+}
+
+/** Where the files of them lie. Somebody may put some there, or take some away, while this is open. */
+function Place() {
+  const place = useStore((s) => s.place);
+  const { lookAgain, movePlace } = useStore.getState();
+  useEffect(() => {
+    const look = (): void => void lookAgain();
+    look();
+    window.addEventListener('focus', look);
+    return () => window.removeEventListener('focus', look);
+  }, [lookAgain]);
+  if (!place) return null;
+  const { path, shut } = place;
+  return (
+    <div className="shelf-place" data-shut={shut || undefined}>
+      <p title={path}>
+        {shut ? '存布局的文件夹打不开：' : '每张一个文件，存放在：'}
+        {path}
+      </p>
+      {shut ? (
+        <button className="btn small quiet" onClick={() => void lookAgain()}>
+          再看看
+        </button>
+      ) : (
+        <button className="btn small quiet" onClick={() => globalThis.layoutFolder?.show()}>
+          打开文件夹
+        </button>
+      )}
+      <button className="btn small quiet" onClick={() => void movePlace()} title={shut ? '换一个文件夹来存' : '换一个文件夹来存，现有的一起搬过去'}>
+        更改位置
+      </button>
     </div>
   );
 }
@@ -143,6 +177,7 @@ function Card({ kept }: { kept: Kept }) {
 export function MyLayouts() {
   const kept = useStore((s) => s.kept);
   const sealed = useStore((s) => s.sealed);
+  const shut = useStore((s) => !!s.place?.shut);
   const [own, spares] = [kept.filter((k) => !k.spare), kept.filter((k) => k.spare)];
   const cards = (list: Kept[]) => (
     <div className="cards">
@@ -154,7 +189,10 @@ export function MyLayouts() {
   return (
     <>
       <Bar />
-      {own.length ? cards(own) : <p className="nothing-kept">还没有存过。搭好一张就点“存下”，取个名字，以后随时能换回来；别人发来的布局文件，拖进窗口就能打开。</p>}
+      <Place />
+      {shut && <p className="nothing-kept">可能是移动硬盘没插上，或者文件夹被挪走、改名了。布局都还在那个文件夹里：接好以后点“再看看”；要是文件夹搬了家，点“更改位置”重新选它。</p>}
+      {own.length > 0 && cards(own)}
+      {!own.length && !shut && <p className="nothing-kept">还没有存过。搭好一张就点“存下”，取个名字，以后随时能换回来；别人发来的布局文件，拖进窗口就能打开。</p>}
       {spares.length > 0 && (
         <>
           <h3 className="shelf-name">没存过就换下来的</h3>

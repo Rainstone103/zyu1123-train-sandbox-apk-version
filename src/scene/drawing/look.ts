@@ -14,6 +14,9 @@ export const PAINT = {
 
 const [BLUE, BROWN, VERMILION, STRAW] = ['#2f66c9', '#5d4f3d', '#c8452e', '#fff1c4'];
 
+/** A wash that goes over the whole of something which is there already, and lies right on every side of it. */
+const over = (color: string, opacity: number): THREE.ShaderMaterial => Object.assign(wash(color, opacity), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+
 /**
  * Washes for what only exists while building: the piece being held, open ends,
  * the selection. Ink blue is where something fits, brown is anywhere else and
@@ -29,11 +32,15 @@ export const MAT = {
   plateSnapped: wash(BLUE, 0.45),
   plateFree: wash(BROWN, 0.35),
   plateBlocked: wash(VERMILION, 0.55),
-  hover: wash(STRAW, 0.45),
-  selected: wash('#6f9df0', 0.6),
+  hover: over(STRAW, 0.45),
+  selected: over('#6f9df0', 0.6),
+  /** The same over all of a house or a tree, which has to be known by its colours still, and over one that cannot stand where it is held. */
+  hoverAll: over(STRAW, 0.42),
+  selectedAll: over('#6f9df0', 0.45),
+  blockedAll: over(VERMILION, 0.42),
   /** Track with something wrong about it, or with something to mind when it is built. */
-  wrong: wash('#d9663f', 0.62),
-  minded: wash('#ddb03c', 0.55),
+  wrong: over('#d9663f', 0.62),
+  minded: over('#ddb03c', 0.55),
   /** What is put under such track to be found from afar, and round the very spot. */
   selectedUnder: wash('#8fb4f2'),
   wrongUnder: wash('#ec8f68'),

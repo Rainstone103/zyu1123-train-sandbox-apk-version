@@ -306,7 +306,7 @@ function face(kit: Car, hull: Hull): void {
   const at = (d: number): number => CAB / 2 - d;
   const levels = PLOUGH.map(({ y, edge }) => ({ y, line: twin([...edge, [15.6, edge[6][1]]]).map(([d, a]) => [at(d), a] as const) }));
   for (const i of [0, 1]) kit.add(paint('#e6e3da'), tapered(levels[i].line, levels[i + 1].line, levels[i].y, levels[i + 1].y));
-  for (const z of [-8.6, 8.6]) kit.add(M.black, rod(0.34, 3.6, 'y', at(25.2), 3.2, z, 10), rod(0.42, 4.6, 'x', at(31), 3.55, z * 0.95, 12));
+  for (const z of [-8.6, 8.6]) kit.add(M.black, rod(0.34, 3.6, 'y', at(25.2), 3.2, z, 10), rod(0.42, 4.6, 'x', at(31), 3.55, z * 0.95, 12), box(0.5, 1.5, 0.5, at(33.1), 4.1, z * 0.95));
 }
 
 // ---------------------------------------------------------------------------

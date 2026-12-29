@@ -21,6 +21,8 @@ import { type Doors, Stops } from './stops';
 
 /** A train as somebody sees it who draws it. */
 export interface Seen {
+  /** What was asked for when it was made. If something else is wanted by now, that is still to come. */
+  spec: TrainSpec;
   units: readonly Unit[];
   poses: readonly CarPose[];
   /** Millimetres that it has come in all, less those that it went backwards. */

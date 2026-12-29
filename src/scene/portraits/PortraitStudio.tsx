@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react';
 import { Studio } from './studio';
 
 /**
- * Takes the pictures that the train shed and the parts box ask for. It borrows
- * the canvas for each just before the table is drawn, so that the models are
- * loaded only once and nothing of it is seen.
+ * Takes the pictures that the train shed and the parts box ask for, a little of
+ * the work before each picture of the table. It uses the same graphics context
+ * as the table does, so that every model has to be loaded only once.
  */
 export function PortraitStudio() {
   const invalidate = useThree((s) => s.invalidate);

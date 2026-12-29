@@ -18,7 +18,7 @@ const Press = ({ keys, children }: { keys: string; children: ReactNode }) => (
 );
 
 const REFUSED: Record<string, string> = {
-  outside: '超出桌面了',
+  outside: '超出桌面了，桌子可以在“桌面大小”里加大',
   overlap: '已经有轨道',
   headroom: '上下两条线离得太近，要升到高架的高度才跨得过去',
   pier: '桥墩会压到下面的轨道，挪一挪或者换成桥',
@@ -60,6 +60,7 @@ export function HintBar() {
   const selectedPiece = useStore((s) => (s.selected ? s.topo.pieces.get(s.selected) : undefined));
   const selectedScenery = useStore((s) => (s.selected ? s.layout.scenery.find((i) => i.id === s.selected) : undefined));
   const noTrack = useStore((s) => s.layout.pieces.length === 0);
+  const noEnds = useStore((s) => s.topo.freePorts.length === 0);
   const placingTrain = useStore((s) => s.placingTrain);
   const chosen = useStore((s) => s.chosen);
   const many = useStore((s) => s.trains.length > 1);
@@ -76,6 +77,10 @@ export function HintBar() {
   const heights = laid && ghost ? laid.ports.map((port) => Math.round(ghost.piece.pose.z + port.pose.z)) : [];
   const [lowest, highest] = [Math.min(...heights), Math.max(...heights)];
   const height = !heights.length || highest < 1 ? null : lowest === highest ? `高 ${highest} mm · ` : `坡道 ${lowest} → ${highest} mm · `;
+  // its far end may all but meet another one
+  const gap = Math.round(ghost?.closing?.gap ?? 0);
+  const both = gap > 0 && ghost?.closing?.pieces ? `点一下两头都接上，差的 ${gap} mm 匀进各个接头` : null;
+  const short = gap > 0 && !both && `，不过另一头还差 ${gap} mm`;
   const slopes = tool.type === 'place' && canSlope(getDef(tool.def)) && (
     <>
       {' '}
@@ -138,19 +143,19 @@ export function HintBar() {
     if (ghost?.chained) {
       hint = (
         <>
-          {height}再点一下，接着往前铺 · <Press keys="R">换一端</Press>{slopes} · <Press keys="Esc">放下零件</Press>
+          {height}{both ?? '再点一下，接着往前铺'}{short} · <Press keys="R">换一端</Press>{!both && slopes} · <Press keys="Esc">放下零件</Press>
         </>
       );
     } else if (ghost?.snapped) {
       hint = (
         <>
-          {height}点一下接上 · <Press keys="R">换一端</Press>{slopes} · <Press keys="Esc">取消</Press>
+          {height}{both ?? '点一下接上'}{short} · <Press keys="R">换一端</Press>{!both && slopes} · <Press keys="Esc">取消</Press>
         </>
       );
-    } else if (noTrack) {
+    } else if (noEnds) {
       hint = (
         <>
-          {height}点桌面放下第一块 · <Press keys="R">旋转</Press> · <Press keys="F">换一端</Press>{slopes}
+          {height}{noTrack ? '点桌面放下第一块' : '桌上的轨道都接好了，这一块可以另外放'} · <Press keys="R">旋转</Press> · <Press keys="F">换一端</Press>{slopes}
         </>
       );
     } else {
@@ -210,8 +215,8 @@ export function HintBar() {
       <div className="hint-main">{hint}</div>
       <div className="hint-camera">
         {byHand}
-        {seat === 'table' && '拖动平移 · 右键或 Shift+拖动旋转 · 滚轮缩放'}
-        {seat === 'beside' && '跟车中：拖动绕着看 · 滚轮远近 · '}
+        {seat === 'table' && '拖动或 WASD 平移 · 右键、Shift+拖动或 QE 旋转 · 滚轮缩放'}
+        {seat === 'beside' && '跟车中：拖动或 AD 绕着看 · 滚轮或 WS 远近 · '}
         {seat === 'cab' && '前方视野 · '}
         {seat !== 'table' && (
           <>

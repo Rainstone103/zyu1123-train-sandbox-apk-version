@@ -13,8 +13,17 @@ import { pierInWay } from './piers';
  */
 const CLEARANCE = 12;
 
-/** A new piece necessarily touches its neighbour at the joint, so its ends are not tested. */
+/** Two ends may come as near to each other as they like, so this much of either is not tested against the end of the other. */
 const END_MARGIN = 14;
+
+const inners = new WeakMap<PlacedPiece, ReturnType<typeof samplePiece>>();
+
+/** Points along the track of a piece, all but its ends. */
+function innerOf(piece: PlacedPiece): ReturnType<typeof samplePiece> {
+  let inner = inners.get(piece);
+  if (!inner) inners.set(piece, (inner = samplePiece(piece, END_MARGIN)));
+  return inner;
+}
 
 /**
  * What must be between the rails of one track and those of another that
@@ -63,8 +72,9 @@ function underHill(tunnel: PlacedPiece, { points, heights }: Trace): boolean {
  */
 export type TrackConflict = 'overlap' | 'headroom' | 'pier' | 'hill';
 
-/** Is one piece on top of another, or too low over it? */
-function tooNear(candidate: PlacedPiece, inner: Pick<Trace, 'points' | 'heights'>, other: PlacedPiece): TrackConflict | null {
+/** Is one piece, all but its ends, on top of another, or too low over it? */
+function tooNear(candidate: PlacedPiece, other: PlacedPiece): TrackConflict | null {
+  const inner = innerOf(candidate);
   const { points, heights } = pieceTrace(other);
   const [mine, theirs] = [getDef(candidate.def), getDef(other.def)];
   let joints: ReturnType<typeof sharedJoints> | null = null;
@@ -92,8 +102,8 @@ function tooNear(candidate: PlacedPiece, inner: Pick<Trace, 'points' | 'heights'
 }
 
 /**
- * Does another track run right through a joint of this piece? At the ends of
- * both pieces nothing else would tell: either may end there by itself.
+ * Is there a third piece at a joint of this one? If that one ends there as
+ * well, nothing else would tell: two ends may be as near to each other as that.
  */
 function jointInWay(candidate: PlacedPiece, near: readonly PlacedPiece[]): boolean {
   return endsOf(candidate).some((end) => {
@@ -109,7 +119,6 @@ function jointInWay(candidate: PlacedPiece, near: readonly PlacedPiece[]): boole
 
 export function trackConflict(candidate: PlacedPiece, others: Iterable<PlacedPiece>): TrackConflict | null {
   const mine = pieceTrace(candidate);
-  const inner = samplePiece(candidate, END_MARGIN);
   const hill = getDef(candidate.def).cover ?? 0;
   const close: PlacedPiece[] = [];
   for (const other of others) {
@@ -118,7 +127,8 @@ export function trackConflict(candidate: PlacedPiece, others: Iterable<PlacedPie
     const cover = getDef(other.def).cover ?? 0;
     const reach = mine.radius + theirs.radius + Math.max(CLEARANCE, SPACING, hill, cover);
     if ((mine.cx - theirs.cx) ** 2 + (mine.cy - theirs.cy) ** 2 > reach * reach) continue;
-    const near = tooNear(candidate, inner, other);
+    // the end of either of them may lie on the middle of the other
+    const near = tooNear(candidate, other) ?? tooNear(other, candidate);
     if (near) return near;
     if ((hill && underHill(candidate, theirs)) || (cover && underHill(other, mine))) return 'hill';
     if (pierInWay(candidate, theirs) || pierInWay(other, mine)) return 'pier';

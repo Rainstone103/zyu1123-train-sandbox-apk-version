@@ -1,6 +1,7 @@
 import { type Paint, paint } from '../../drawing/ink';
 import { P, bars } from './parts';
-import { type Drawing, type SignPen, drawing } from './sheet';
+import type { SignPen } from './pen';
+import { type Drawing, drawing } from './sheet';
 import { INKS } from './shell';
 import type { Site } from './site';
 
@@ -21,9 +22,10 @@ export const GILT = paint('#d9b04a');
 
 export const sign = (name: string, width: number, height: number, draw: (pen: SignPen) => void, px = 14): Drawing => drawing(`china:${name}`, width, height, draw, px);
 
-/** A lantern of red silk. */
-export function lantern(b: Site, u: number, v: number, w: number, r = 1.7): void {
-  b.rod(P.dark, [u, v + r * 0.9, w], [u, v + r * 1.7, w], 0.14, { sides: 4 }).ball(paint(RED, 'plain', 0.4), u, v, w, r, r * 0.86, r, { round: 11, rows: 6 });
+/** A lantern of red silk. Its string goes up to `top`, which has to be something: if there is nothing, `arm` puts an arm there that comes out of the wall. */
+export function lantern(b: Site, u: number, v: number, w: number, r = 1.7, top = v + r * 1.7, arm = false): void {
+  if (arm) b.block(P.dark, u - 0.2, u + 0.2, top, top + 0.4, 0, w + 0.4, false);
+  b.rod(P.dark, [u, v + r * 0.9, w], [u, top, w], 0.14, { sides: 4 }).ball(paint(RED, 'plain', 0.4), u, v, w, r, r * 0.86, r, { round: 11, rows: 6 });
   for (const y of [-0.82, 0.76]) b.rod(GILT, [u, v + y * r, w], [u, v + (y + 0.16) * r, w], r * 0.5, { sides: 9 });
   b.rod(GILT, [u, v - r * 0.8, w], [u, v - r * 1.8, w], 0.24, { to: 0.4, sides: 5 });
 }

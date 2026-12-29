@@ -237,24 +237,24 @@ export function cr400bf(kind: string, livery: Livery): Car {
     fit: (kit, hull) => {
       const [dark, plate, grey] = [paint('#4b5157'), paint('#dcd8cd'), paint('#b9b6ab')];
       const x = (d: number): number => L / 2 - d;
-      const slabOn = (from: number, to: number, wide: number, colour = plate): void => {
-        kit.add(colour, box(to - from, 0.34, wide, x((from + to) / 2), 25.2, 0));
+      const slabOn = (from: number, to: number, wide: number, colour = plate, y = 25.24): void => {
+        kit.add(colour, box(to - from, 0.34, wide, x((from + to) / 2), y, 0));
       };
       // two dark troughs along the roof, and at its ends the covers over the air conditioning
       const [from, to] = cab ? [80, 146] : [28, L - 9];
       if (kind !== 'pan') for (const z of [-2.4, 2.4]) kit.add(dark, box(to - from, 0.34, 2.7, x((from + to) / 2), 25.2, z));
       slabOn(L - 22, L - 3, 8.4);
-      slabOn(L - 18.5, L - 9.5, 5, grey);
+      slabOn(L - 18.5, L - 9.5, 5, grey, 25.28);
       if (cab) {
         slabOn(69, 79, 8.4);
-        for (const [d, z] of [[75.3, -0.75], [76.4, 0.75]] as const) kit.add(dark, rod(0.62, 0.1, 'y', x(d), 25.42, z, 18));
+        for (const [d, z] of [[75.3, -0.75], [76.4, 0.75]] as const) kit.add(dark, rod(0.62, 0.1, 'y', x(d), 25.45, z, 18));
         kit.add(dark, hull.onTop([[65, -2.7], [65, 2.7], [68.7, 2.7], [68.7, -2.7]]));
         for (const d of [68, 81, 93.4, 105.6, 119.4, 132, 143.6]) kit.add(dark, slabUp([[x(d) - 0.9, 25.3], [x(d) + 0.9, 25.3], [x(d) - 0.5, 26.1]], 0.14));
         face(kit, hull);
         return;
       }
       slabOn(4, 22, 8.4);
-      slabOn(8, 17, 5, grey);
+      slabOn(8, 17, 5, grey, 25.28);
       if (kind !== 'pan') return;
       // the pantograph lies in a tray, from where a cable runs along the roof and over to the next car
       const seat = L - 38;
