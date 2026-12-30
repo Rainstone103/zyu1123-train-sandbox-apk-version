@@ -95,8 +95,8 @@ toy create dist \
 `toy update` 的 `--icon` 和 `--poster` 按 CLI 当前要求传入；发布后 slug 不可修改。
 审核中的版本不能再次 update（`307013`），需等审核结束。
 
-**发布记录**：Toy ID `71807046542336`。`v001`–`v004` 均已审核通过并上线（仅链接可见、水印开启）；
-`v005`（同步上游 1.2：地形、KATO 轨道、观景模式等，并修复双指旋转 / 平移不跟手）于 2026-12-30 22:48 提交，当前状态 `auditing`，线上仍为 v004。
+**发布记录**：Toy ID `71807046542336`。`v001`–`v005` 均已审核通过并上线（仅链接可见、水印开启）；
+`v005` 同步了上游 1.2（地形、KATO 轨道、观景模式等），并修复了双指旋转 / 平移不跟手。
 地址：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>。
 v001 – v005 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`、`publish-v005.log`，在已登录的 B站浏览器中打开。
 
