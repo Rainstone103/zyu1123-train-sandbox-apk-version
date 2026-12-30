@@ -11,10 +11,12 @@
  * and written to `--toy-safe-*`, so the stage content moves in by the same physical distance.
  */
 
-import { toySdk, withTimeout } from './sdk';
+import { inToyPage, toySdk, withTimeout } from './sdk';
 import type { TrainToyContainerState, TrainToySafeArea } from './env';
 
 const DESIGN_WIDTH = 1040;
+/** The host header is no longer reserved; only enough room to keep the bar off the very edge is. */
+const COMPACT_TOP = 4;
 
 let started = false;
 let last = '';
@@ -24,7 +26,10 @@ let lastArea: TrainToySafeArea | undefined;
 function writeSafeArea(area: TrainToySafeArea | undefined): void {
   if (!area) return;
   const px = (value: unknown): number => Math.ceil(Math.max(0, Number(value) || 0) * insetScale);
-  const values = [px(area.top), px(area.right), px(area.bottom), px(area.left)];
+  // A full Toy header is taller than the bar needs. The capsule is avoided by the top bar's right
+  // reserve instead, so only a few pixels of top inset remain.
+  const top = Math.ceil(Math.min(Math.max(0, Number(area.top) || 0), COMPACT_TOP) * insetScale);
+  const values = [top, px(area.right), px(area.bottom), px(area.left)];
   const key = values.join(',');
   if (key === last) return;
   last = key;
@@ -49,13 +54,16 @@ function syncStage(): void {
   const root = document.documentElement;
   const vw = Math.max(1, window.innerWidth || root.clientWidth || DESIGN_WIDTH);
   const vh = Math.max(1, window.innerHeight || root.clientHeight || 468);
-  const width = vw < DESIGN_WIDTH ? DESIGN_WIDTH : vw;
+  const toy = inToyPage();
+  const width = Math.max(DESIGN_WIDTH, vw);
   const scale = vw / width;
   insetScale = 1 / scale;
 
   root.style.setProperty('--toy-stage-w', `${width}px`);
   root.style.setProperty('--toy-stage-h', `${vh * insetScale}px`);
   root.style.setProperty('--toy-stage-scale', `${scale}`);
+  if (toy) root.dataset.toyPage = '1';
+  else delete root.dataset.toyPage;
   root.dataset.toyStage = scale < 0.9995 ? 'fit' : 'native';
   // The same safe-area numbers become larger inside the unscaled stage, so after the CSS
   // transform they cover the same physical strip of the phone.

@@ -3,8 +3,8 @@
 [zyu1123/train-sandbox](https://github.com/zyu1123/train-sandbox) 的非官方 B站 Toy 版本。
 原版是用钢笔墨水手绘风格做的 N 比例铁路沙盘：自己铺轨、摆房子、挑几列车放上去一起跑。
 
-- 当前版本：**1.1.0.v003**（对应上游 Windows 版 1.1.0，Toy 移植第 3 次迭代）
-- 本次改动：修复手机 toy 真实宽度下的横向裁切，缩短首屏等待；包体从约 6 MB 降到约 3.2 MB
+- 当前版本：**1.1.0.v004**（对应上游 Windows 版 1.1.0，Toy 移植第 4 次迭代）
+- 本次改动：**只把标题栏缩到自身的 90% 并上移**，让出 B站右上角气泡；画布、调度台和零件盒大小不变
 - 触屏 / Android 适配参考：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - Toy 源码分支：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - 源可用许可：[PolyForm Noncommercial 1.0.0](LICENSE)，**不是** OSI 认证的开源许可，禁止商业使用
@@ -29,8 +29,9 @@
 | --- | --- |
 | 入口路径 | Vite `base: './'`，所有资源用相对路径，能在 `/toy/<slug>/` 下加载 |
 | 手机布局 | 不再依赖 `viewport width=1040`。`.app` 仍是 1040 设计尺寸，由 `container.ts` 按真实 CSS 宽度整体缩放，铺满 844×390 等手机横屏；R3F 以未变换的布局尺寸渲染 |
+| 标题栏避让 | 只在 Toy 页面把 `.topbar` 以左上角为原点缩到 90%；顶栏只保留 4px 顶部安全区，画布与调度台不缩小。顶栏右侧因此空出约 10% 给 B站气泡 |
 | SDK | 页面顶部按协议相对地址加载 Toy 官方 SDK |
-| 新详情页安全区 | `getContainerState()` / `onContainerChange()` 写入 `--toy-safe-*`，整个 `.app-body` 向内让位；安全区按 `1 / 舞台缩放比` 换算 |
+| 新详情页安全区 | `getContainerState()` / `onContainerChange()` 写入 `--toy-safe-*`，安全区按 `1 / 舞台缩放比` 换算；顶部只取 4px，右侧气泡由标题栏避让解决 |
 | 手机方向 | 沿用桌球 Toy 的顺序：渲染前直接请求 `setContainerMode({ orientation: 'landscape', immersive: true })`，首屏补两次，必要时在首次点击后回退到 Fullscreen + 屏幕方向锁；**不提供竖屏页面** |
 | 触屏操作 | 触屏设备显示「旋转 / 换端 / 放下 / 删除」工具条；桌上零件改为两段式点按，先预览、原地再点一下才放下 |
 | 首屏提速 | `index.html` 内联一个小加载页；手写字体 CSS（约 0.65 MB）改为异步加载；音效合成延后到浏览器空闲；Toy 首次进入使用更轻的「起步小圈」示例 |
@@ -75,7 +76,7 @@ Windows 上不会真的拒绝写入，因此这条会失败；它与网页 / Toy
 ```bash
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.1.0.v003.zip
+python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.1.0.v004.zip
 
 toy create dist \
   --title "火车沙盘 Toy版" \
@@ -92,14 +93,15 @@ toy create dist \
 `toy update` 的 `--icon` 和 `--poster` 按 CLI 当前要求传入；发布后 slug 不可修改。
 审核中的版本不能再次 update（`307013`），需等审核结束。
 
-**发布记录**：Toy ID `71807046542336`。`v001`、`v002` 均已上线（仅链接可见、水印开启）；
-`v003` 于 2026-12-30 22:26 提交更新，当前状态 `auditing`，线上仍为 v002。
+**发布记录**：Toy ID `71807046542336`。`v001`、`v002`、`v003` 均已上线（仅链接可见、水印开启）；
+`v004`（标题栏缩到 90% 并上移）于 2026-12-30 22:34 提交更新，当前状态 `auditing`，线上仍为 v003。
 地址：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>。
-v001 / v002 / v003 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`，在已登录的 B站浏览器中打开。
+v001 – v004 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`，在已登录的 B站浏览器中打开。
 
 **源码发布**：APK 仓库 `Rainstone103/zyu1123-train-sandbox-apk-version` 已新建分支
 [`Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)，
-首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；`main` 的 Android 端未改动。
+首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；`08822d0` 记录 v003 发布，
+`v004` 的标题栏调整也会同步到该分支；`main` 的 Android 端未改动。
 
 ## 目录
 

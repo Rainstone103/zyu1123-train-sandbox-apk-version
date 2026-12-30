@@ -3,15 +3,15 @@
 本分支是 [zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version) 的 Toy 渠道分支。
 `main` 继续维护 Android APK；本分支在 `toy/` 下放 B站 Toy 的完整源码和已构建的 `toy/dist/`，不改动 Android 主线的构建。
 
-- 当前 Toy 版本：**1.1.0.v003**（基于上游 Windows 版 1.1.0）
-- 发布状态：v001、v002 已上线；v003（手机整页适配、首屏提速、搬运说明弹窗）于 2026-12-30 22:26 提交审核，审核中
+- 当前 Toy 版本：**1.1.0.v004**（基于上游 Windows 版 1.1.0）
+- 发布状态：v001、v002、v003 已上线；v004（标题栏单独缩到 90% 并上移，B站气泡避让）于 2026-12-30 22:34 提交审核，审核中
 - 原版：zyu1123 / train-sandbox，B站 UID **175974006**
 - Android / 触屏适配：Rainstone103
 - Toy 移植：AI 搬运与适配，非官方版本
 - 许可：PolyForm Noncommercial 1.0.0（见 `toy/LICENSE`），仅作非商业分发
 - Toy 地址（仅链接可见）：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>
 - Toy ID：`71807046542336`
-- 本分支首个提交：`9b13ba0 Add Bilibili Toy port (1.1.0.v003)`
+- 本分支首个提交：`9b13ba0 Add Bilibili Toy port (1.1.0.v003)`；v003 发布记录 `08822d0`
 
 ## 这个分支里有什么
 
@@ -33,6 +33,7 @@ toy/                         可直接构建、运行的 Toy 源码
 Toy 适配：
 
 - 手机 iframe 按真实宽度把 1040 设计舞台整体缩放，不再依赖 `viewport width=1040`；画布以未缩放尺寸渲染。
+- 标题栏（不是整张画面）在 Toy 页面缩到自身的 90%，并贴到顶部，右侧自然留出约 10% 避开 B站气泡；画布、调度台、零件盒不缩小。
 - 沿用桌球 Toy 的做法：启动、重试、首次点击后依次请求 `setContainerMode(landscape)`，必要时回退 Fullscreen + 方向锁；不绘制竖屏页面。
 - 进入横屏后先弹出搬运说明：原作者 UID、AI 搬运、本分支开源、B站水印不可撤销、版权归原作者。
 - Toy 云存档：gzip + Base64 分块，最多 126 块 + 1 个 meta + 1 个 sound；本地缓存为主副本。

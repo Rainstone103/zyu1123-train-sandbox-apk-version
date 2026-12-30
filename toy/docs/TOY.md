@@ -20,8 +20,11 @@ v003 改为：
 - 舞台内部看到的尺寸一直是 1040×480.6（844×390 的手机上），所以 Canvas、面板、文字和点击目标
   不需要任何响应式分支。R3F 的 `Canvas` 传 `resize={{ scroll: false, offsetSize: true }}`，
   否则 `getBoundingClientRect` 会返回缩放后的 844，画布只占舞台的 81%。
-- Toy SDK 的 `safeArea` 是真实 CSS 像素，写入 `--toy-safe-*` 前乘以 `1 / scale`，再经舞台的 CSS 缩放，
-  实际让出的物理高度正好等于宿主顶部栏。
+- Toy SDK 的 `safeArea` 是真实 CSS 像素，写入 `--toy-safe-*` 前乘以 `1 / scale`；顶部只取
+  `min(safeArea.top, 4px)`，右侧 / 底部 / 左侧仍照 SDK 的值。
+- 顶栏单独缩到自身的 90%（`html[data-toy-page='1'] .topbar { transform: scale(.9); transform-origin: 0 0 }`），
+  因此它上移并变矮，右侧也会自然空出约 10% 的宽度。B站右上角的气泡落在这段空位里，不需要把整张画面缩小；
+  画布、调度台、零件盒仍按完整 1040 舞台尺寸绘制。
 
 安全区不能写在 `.app` 的 `padding` 上：面板都是 `position: absolute`，绝对定位的包含块是 padding box，
 `padding-top` 并不会把它们顶下去。因此 App 的内容包在 `.app-body` 中，`.app-body` 用
@@ -95,7 +98,7 @@ APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coa
 - `npm run typecheck`
 - `npm run test:toy`（除上游 `desktop/layouts.test.ts` 的 Windows chmod 用例外通过）
 - 浏览器中加载真实构建，配合模拟 Toy SDK 验证：
-  - 安全区 56 px 时 `.app-body` top = 1040/844 × 56 = 70 CSS px，顶栏从 14 px 移到 84 px
+  - 安全区 56 px 时：844×390 手机上顶栏 top≈15.4 px、right≈750.5 px（0.9 倍后），画布仍为 844×390；1120×540 上顶栏 top≈18 px、right≈996.8 px，画布仍为 1120×540
   - 844×390 iframe：`.app` 舞台 1040×480.6、scale 0.8115，标题不再换行，调度台完整可见；Canvas 的 CSS 尺寸 844×390、绘制缓冲 1040×481
   - 触屏两段式点按：第一次 0 块 + ghost，第二次 1 块
   - 云存档：当前桌面 6 块、布局 12 块；多布局 107 个键、最大 value 900；新设备恢复 active + shelf

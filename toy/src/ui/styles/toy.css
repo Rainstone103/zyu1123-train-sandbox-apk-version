@@ -32,6 +32,13 @@
   transform-origin: 0 0;
 }
 
+/* Only the bar is reduced, not the table: 90% of its own size, still anchored top-left. It moves
+   up out of the old header gap, while its shorter right edge leaves the host capsule its corner. */
+html[data-toy-page='1'] .topbar {
+  transform: scale(0.9);
+  transform-origin: 0 0;
+}
+
 /* Absolutely positioned panels ignore their parent's padding, so the whole interface lives in a
    second layer whose edges are moved inwards instead. */
 .app-body {
