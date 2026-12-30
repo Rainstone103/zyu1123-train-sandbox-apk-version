@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { type PlacedPiece, buildTopology } from '../../core/layout';
+import { pose } from '../../core/math';
+import { carPoses, consistLength, placeTrain } from '../../core/train';
+import { type TrainType, type Unit, streamlined, trainType, wagonOf } from '../../data/trains';
+import { solidMesh } from '../drawing/build';
+import { INK } from '../drawing/ink';
+import { placeAt } from '../drawing/look';
+import { TrainModel, prepare } from '../fleet/trainModel';
+import { trackModel } from '../track/trackModel';
+import { type Sitting, usePicture } from './album';
+
+/** Pictures of the trains for the shed: the very models that run on the table, each drawn once on a length of track. */
+
+/** The front of the train from an angle, or a good part of it from the side. */
+export type Pose = 'front' | 'side';
+
+/** Size in CSS pixels, how much of the train to show, and which way the camera stands from it. */
+const POSES: Record<Pose, { size: readonly [number, number]; length: (type: TrainType) => number; from: THREE.Vector3 }> = {
+  front: { size: [138, 88], length: (type) => (streamlined(type) ? 128 : 84), from: new THREE.Vector3(-1.15, 0.42, 1) },
+  side: { size: [580, 140], length: () => 320, from: new THREE.Vector3(-0.36, 0.24, 1) },
+};
+
+/** Six straights end to end, running to the left, with the front of the train on the fifth. */
+const LINE: PlacedPiece[] = Array.from({ length: 6 }, (_, i) => ({ id: `t${i}`, def: 'S280', pose: pose(840 - 280 * i, 0, Math.PI) }));
+const FRONT = { piece: 't4', path: 0, s: 100 };
+const FRONT_X = 840 - 280 * 4 - FRONT.s;
+const topo = buildTopology({ pieces: LINE });
+
+/** The picture of a train, or null while it is being taken. A goods train is shown with its own `load`, if it is given. */
+export function usePortrait(id: string, livery: string, view: Pose, load?: readonly string[]): string | null {
+  return usePicture([id, livery, view, ...(load ?? [])].join(':'), () => {
+    const type = trainType(id);
+    const { size, length, from } = POSES[view];
+    const span = length(type);
+    // as many vehicles as are in the picture
+    let room = span * 1.4;
+    const units = type.units(type.cars.usual, load).filter(({ length: long }) => (room -= long) > -long);
+    return { size, sit: () => sit(type, units, livery, span, from) };
+  });
+}
+
+/** A wagon from an angle, as it is on the shelf, or straight from the side, as it stands in its train. */
+export type WagonPose = 'shelf' | 'rake';
+
+/** From the side they are all drawn to one scale, so that their pictures side by side make up a train: CSS pixels for a millimetre, and for the height of all of them. */
+export const RAKE = { scale: 1.44, high: 66 };
+const SIDE_ON = new THREE.Vector3(0, 0.2, 1);
+const ANGLE = new THREE.Vector3(-0.72, 0.4, 1);
+
+/** Room that is left free to the left and to the right of what a picture shows, together. */
+const ASIDE = 10;
+
+/**
+ * The picture of one wagon by the name of its model, or of the engine with its
+ * tender or other half if there is no such wagon. It is shown at half its
+ * size, which makes the pen half as thick.
+ */
+export function useWagonPortrait(id: string, livery: string, model: string, view: WagonPose): string | null {
+  const type = trainType(id);
+  const wagon = type.goods && wagonOf(type.goods, model);
+  return usePicture(`${wagon ? id : `${id}:${livery}`}:${model}:${view}`, () => {
+    const units = wagon ? [{ model, ...wagon.shape }] : [...(type.goods?.engine ?? type.units(type.cars.min))];
+    const span = consistLength(units, type.gap);
+    const size = view === 'shelf' ? ([264, 116] as const) : ([Math.round(span * RAKE.scale) + ASIDE, RAKE.high] as const);
+    return { size, sit: () => sit(type, units, livery, span, view === 'shelf' ? ANGLE : SIDE_ON) };
+  });
+}
+
+function* sit(type: TrainType, units: Unit[], livery: string, span: number, from: THREE.Vector3): Generator<void, Sitting> {
+  yield* prepare(type, units, livery);
+
+  const placed = placeTrain(topo, {}, FRONT, consistLength(units, type.gap));
+  const train = new TrainModel(type, units, livery);
+  if (placed) train.place(carPoses(topo, placed.train, units, type.gap));
+  train.light(1);
+  const model = new THREE.Group().add(train.group);
+  for (const piece of LINE) {
+    const track = solidMesh(trackModel('S280').model.geometry, INK);
+    placeAt(track, piece.pose);
+    model.add(track);
+  }
+  const corners = [FRONT_X, FRONT_X + span].flatMap((x) => [4, 33].flatMap((y) => [-10, 10].map((z) => new THREE.Vector3(x, y, z))));
+  return { model, corners, from, clear: () => train.dispose() };
+}

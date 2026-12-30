@@ -1,0 +1,215 @@
+/* ---- drawers: the train shed and the layouts. Every picture is a plate with an inked edge ---- */
+
+.drawer {
+  position: absolute;
+  top: 78px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 92px);
+  padding: 5px 8px 8px;
+  animation: drawer-in 0.16s ease-out;
+}
+
+.drawer.shed {
+  width: min(622px, calc(100% - 28px));
+}
+
+/* The last bit fades out, which shows that there is more below; at the end only the padding fades. */
+.drawer-body {
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  padding-bottom: 22px;
+  margin: 0 -8px -10px 0; /* the scroll bar stands in the margin of the drawer */
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
+  mask-image: linear-gradient(to top, transparent, #000 22px);
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.drawer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 9px;
+  padding-bottom: 4px;
+  border-bottom: var(--rule);
+}
+
+.drawer-head h2 {
+  font-size: 20px;
+  letter-spacing: 0.08em;
+}
+
+.drawer-head .sub {
+  flex: 1;
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+
+.btn.close {
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.btn.close svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.portrait {
+  display: block;
+  overflow: hidden;
+  border: var(--line);
+  border-radius: 2px;
+  background: var(--paper-deep);
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.portrait.side {
+  aspect-ratio: 580 / 140;
+}
+
+.portrait.front {
+  aspect-ratio: 138 / 88;
+}
+
+.shed-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.shed-title .card-line {
+  flex: 1;
+}
+
+.shed-title .train-name {
+  font-size: 21px;
+}
+
+.shed-about {
+  min-height: 2.9em; /* room for two lines, so that the cards below stay where they are */
+  margin-top: 3px;
+  font-size: 15px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 11px;
+  padding-bottom: 10px;
+  border-bottom: 1.3px dashed var(--ink);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.cards {
+  display: grid;
+  gap: 8px;
+}
+
+.drawer-body > .segmented:first-child {
+  margin-bottom: 9px;
+}
+
+/* whose trains, and beside it which of them */
+.shelves {
+  display: flex;
+  gap: 8px;
+}
+
+.shelves .wide {
+  flex: 1;
+}
+
+.shed .cards {
+  margin-top: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 5px 6px;
+  border: 1.4px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover,
+.chip:hover {
+  background: var(--ochre-pale);
+}
+
+.card[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.card-name {
+  margin: 6px 3px 0;
+  font-size: 15.5px;
+  /* a long name goes on to the next line at its space, not in the middle of a word */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.card-line {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.card > .card-line,
+.card-about {
+  margin: 1px 3px 0;
+}
+
+.card-line .swatch {
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+}
+
+.card-train {
+  margin-right: 9px;
+  white-space: nowrap;
+}
+
+.card-about {
+  color: var(--ink-2);
+  font-size: 13.5px;
+}

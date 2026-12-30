@@ -1,0 +1,102 @@
+/* ---- the button for the sound, and the slip of paper with its dials that hangs below it ---- */
+
+.sound {
+  position: relative;
+}
+
+.speaker {
+  width: 19px;
+  height: 15px;
+  margin: 0 2px -2px 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.speaker-body {
+  fill: var(--ochre);
+}
+
+.sound-slip {
+  position: absolute;
+  top: calc(100% + 20px);
+  right: -10px;
+  z-index: 3;
+  display: grid;
+  gap: 9px;
+  width: 272px;
+  padding: 7px 9px 9px;
+}
+
+.volume {
+  display: grid;
+  grid-template-columns: 48px 1fr 30px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+
+.volume[data-off] {
+  color: var(--ink-3);
+}
+
+.volume output {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* a line ruled across the paper, washed as far as it is turned up, and a knob to take hold of */
+.volume input {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  border-radius: var(--corner);
+  background: none;
+  appearance: none;
+  cursor: grab;
+}
+
+.volume input:active {
+  cursor: grabbing;
+}
+
+.volume input::-webkit-slider-runnable-track {
+  height: 9px;
+  border: 1.3px solid var(--ink);
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--accent) var(--filled), #d3c4a0 var(--filled));
+}
+
+.volume input::-moz-range-track {
+  height: 6.4px;
+  border: 1.3px solid var(--ink);
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--accent) var(--filled), #d3c4a0 var(--filled));
+}
+
+.volume input::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -5.8px;
+  border: 1.7px solid var(--ink);
+  border-radius: 50%;
+  background: #faf3df;
+  appearance: none;
+}
+
+.volume input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.7px solid var(--ink);
+  border-radius: 50%;
+  background: #faf3df;
+}
+
+.volume[data-off] input {
+  opacity: 0.55;
+}

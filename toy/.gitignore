@@ -1,0 +1,11 @@
+node_modules
+.npm-cache
+dist
+dist-android
+release
+android/build
+android/assets
+*.keystore
+.DS_Store
+.chrome-test
+.test-profile

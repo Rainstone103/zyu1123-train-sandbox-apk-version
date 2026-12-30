@@ -1,0 +1,310 @@
+import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { MOST_TRAINS, type Train, sim } from '../app/fleet';
+import { usePanel } from '../app/panel';
+import { chosenTrain, specAtHand, useStore } from '../app/store';
+import { DEG, clamp } from '../core/math';
+import { type Goods, liveryOf, modelSpeedToKmh, trainType } from '../data/trains';
+import { CarsStepper } from './CarsStepper';
+import { honk } from './horn';
+import { describeLoad, shortName } from './labels';
+import { MAKE_UP } from './shed/MakeUp';
+import { NumberRing } from './TrainNumbers';
+
+/** The dial turns through 270°, from seven o'clock round to five. Angles are clockwise from straight up. */
+const START = -135;
+const SWEEP = 270;
+const CENTRE = 74;
+
+const at = (deg: number, r: number): [number, number] => [
+  CENTRE + r * Math.sin(deg * DEG),
+  CENTRE - r * Math.cos(deg * DEG),
+];
+
+/** The scale is a band round the dial: the outline of the part of it between two angles. */
+const INNER = 57;
+const OUTER = 67;
+
+function band(from: number, to: number): string {
+  const far = to - from > 180 ? 1 : 0;
+  return (
+    `M${at(from, OUTER)}A${OUTER} ${OUTER} 0 ${far} 1 ${at(to, OUTER)}` +
+    `L${at(to, INNER)}A${INNER} ${INNER} 0 ${far} 0 ${at(from, INNER)}Z`
+  );
+}
+
+function Dial({ value, onChange, disabled }: { value: number; onChange(value: number): void; disabled: boolean }) {
+  const last = useRef(START);
+
+  const angleOf = (e: PointerEvent<SVGSVGElement>): number => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return Math.atan2(e.clientX - (box.left + box.width / 2), box.top + box.height / 2 - e.clientY) / DEG;
+  };
+  const turnTo = (deg: number): void => {
+    last.current = clamp(deg, START, START + SWEEP);
+    onChange((last.current - START) / SWEEP);
+  };
+
+  const angle = START + value * SWEEP;
+  const [nx0, ny0] = at(angle, 27);
+  const [nx1, ny1] = at(angle, 39);
+  return (
+    <svg
+      className="dial"
+      viewBox="0 0 148 148"
+      role="slider"
+      aria-label="速度"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      aria-disabled={disabled}
+      onPointerDown={(e) => {
+        if (disabled) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        turnTo(angleOf(e));
+      }}
+      onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        const deg = angleOf(e);
+        // dragging across the gap at the bottom must not jump from full speed to stop
+        if (Math.abs(deg - last.current) < 150) turnTo(deg);
+      }}
+    >
+      <path className="dial-track" d={band(START, START + SWEEP)} />
+      {value > 0 && <path className="dial-value" d={band(START, angle)} />}
+      {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const [x0, y0] = at(START + t * SWEEP, 69.5);
+        const [x1, y1] = at(START + t * SWEEP, 72.5);
+        return <line key={t} className="dial-tick" x1={x0} y1={y0} x2={x1} y2={y1} />;
+      })}
+      <circle className="dial-face" cx={CENTRE} cy={CENTRE} r={46} />
+      <line className="dial-notch" x1={nx0} y1={ny0} x2={nx1} y2={ny1} />
+      <text className="dial-text" x={CENTRE} y={CENTRE + 7}>
+        {Math.round(value * 100)}
+      </text>
+    </svg>
+  );
+}
+
+/** A train's speed as a real train's, in km/h. Read from the simulation as it runs. */
+function useSpeedKmh(id: number | undefined, scale: number): number {
+  const [speed, setSpeed] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      const { v } = (id !== undefined && sim.get(id)) || { v: 0 };
+      setSpeed(Math.round(modelSpeedToKmh(Math.abs(v), scale)));
+      frame = requestAnimationFrame(read);
+    };
+    frame = requestAnimationFrame(read);
+    return () => cancelAnimationFrame(frame);
+  }, [id, scale]);
+  return speed;
+}
+
+/** One of the trains on the table: which it is and what it is doing. A click takes its controls. */
+function TrainCard({ train, chosen }: { train: Train; chosen: boolean }) {
+  const { id } = train;
+  const type = trainType(train.spec.type);
+  const speed = useSpeedKmh(id, type.scale);
+  const waitsFor = useStore((s) => s.waiting[id]);
+  const waits = waitsFor !== undefined;
+  // nobody has the number 0: that is a signal which somebody keeps at red
+  const doing = waitsFor ? `${speed ? '让' : '等'} ${waitsFor} 号` : waits ? (speed ? '见红灯' : '等红灯') : speed ? `${speed} km/h` : '停着';
+  return (
+    <button
+      className="train-card"
+      aria-pressed={chosen}
+      data-held={waits || undefined}
+      title={`开 ${id} 号车：${type.name}（按 ${id}）`}
+      onClick={() => useStore.getState().chooseTrain(id)}
+    >
+      <span className="train-card-name">{shortName(type)}</span>
+      <span className="train-card-doing">
+        <NumberRing train={train} />
+        {doing}
+      </span>
+    </button>
+  );
+}
+
+/** The button for the horn, which sounds for as long as it is held. */
+function HornButton({ disabled }: { disabled: boolean }) {
+  const letGo = (): void => honk(false);
+  return (
+    <button
+      className="btn quiet"
+      data-sounds
+      disabled={disabled}
+      title="按住鸣笛（H）"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        honk(true);
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && honk(true)}
+      onKeyUp={letGo}
+      onBlur={letGo}
+    >
+      鸣笛
+    </button>
+  );
+}
+
+/** What kind of goods train it is. A click leads to its wagons in the shed. */
+function LoadButton({ goods, load, open }: { goods: Goods; load: readonly string[]; open: boolean }) {
+  return (
+    <button
+      className="btn quiet small"
+      title="选车厢"
+      onClick={() => {
+        if (!open) useStore.getState().toggleDrawer('shed', false);
+        requestAnimationFrame(() => document.getElementById(MAKE_UP)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      }}
+    >
+      {describeLoad(goods, load)}
+    </button>
+  );
+}
+
+/** The desk that all the trains are driven from: which there are, the chosen one, and its dial. */
+export function Controller() {
+  const trains = useStore((s) => s.trains);
+  const own = useStore(chosenTrain);
+  const spec = useStore(specAtHand);
+  const placing = useStore((s) => s.placingTrain);
+  const shed = useStore((s) => (s.drawer !== 'shed' ? null : s.adding ? 'adding' : 'changing'));
+  const { setThrottle, setDirection, setLivery, stopAll, beginPlacingTrain, turnTrain, removeTrain, cancel, toggleDrawer } = useStore.getState();
+  const type = trainType(spec.type);
+  const livery = liveryOf(type, spec.livery);
+  const choice = type.liveries.length > 1;
+  const speed = useSpeedKmh(own?.id, type.scale);
+  const throttle = own?.throttle ?? 0;
+  const direction = own?.direction ?? 1;
+  const hidden = usePanel((s) => s.hidden);
+
+  /** Put the controller away, or bring it back. The view on the table stays as it is. */
+  const show = (hide: boolean): void => {
+    usePanel.getState().setHidden(hide);
+  };
+
+  if (hidden) {
+    return (
+      <button className="btn small quiet panel-peek" onClick={() => show(false)} title="显示调度面板" aria-label="显示调度面板">
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d="M3.5 10 8 5.5 12.5 10" />
+        </svg>
+        调度
+      </button>
+    );
+  }
+
+  return (
+    <section className="panel controller" aria-label="控制器">
+      <button className="panel-fold" onClick={() => show(true)} title="隐藏调度面板" aria-label="隐藏调度面板">
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d="M3.5 6 8 10.5 12.5 6" />
+        </svg>
+      </button>
+      <div className="train-cards" role="group" aria-label="桌上的列车">
+        {trains.map((t) => (
+          <TrainCard key={t.id} train={t} chosen={t === own} />
+        ))}
+        {trains.length < MOST_TRAINS && (
+          <button className="train-card add" aria-expanded={shed === 'adding'} onClick={() => toggleDrawer('shed', true)}>
+            ＋ 加一列
+          </button>
+        )}
+      </div>
+
+      <div className="at-hand">
+        <div className="train-name">
+          {own ? <NumberRing train={own} /> : <i className="swatch" style={{ background: livery.body }} />}
+          {choice ? `${type.name} · ${livery.name}` : type.name}
+        </div>
+        <div className="handling">
+          <button className="btn quiet small" aria-expanded={shed === 'changing'} onClick={() => toggleDrawer('shed', false)}>
+            换车
+          </button>
+          {placing ? (
+            <button className="btn quiet small" onClick={cancel}>
+              取消
+            </button>
+          ) : own ? (
+            <button className="btn quiet small" onClick={beginPlacingTrain} title="把它放到轨道的别处">
+              挪车
+            </button>
+          ) : (
+            <button className="btn primary small" onClick={beginPlacingTrain}>
+              放上轨道
+            </button>
+          )}
+          {own && (
+            <>
+              <button className="btn quiet small" onClick={turnTrain} title="车头朝另一边">
+                调头
+              </button>
+              <button className="btn quiet small" onClick={() => removeTrain()} title="从桌上收回盒子">
+                收回
+              </button>
+            </>
+          )}
+        </div>
+        <div className="train-setup">
+          {choice && (
+            <div className="swatches" role="group" aria-label="涂装">
+              {type.liveries.map((l) => (
+                <button
+                  key={l.id}
+                  className="swatch-btn"
+                  aria-pressed={l.id === livery.id}
+                  aria-label={l.name}
+                  title={l.name}
+                  onClick={() => setLivery(l.id)}
+                >
+                  <i style={{ background: l.body }} />
+                </button>
+              ))}
+            </div>
+          )}
+          {type.goods && spec.load ? (
+            <LoadButton goods={type.goods} load={spec.load} open={shed === 'changing'} />
+          ) : (
+            !choice && <span className="only-livery">{livery.name}</span>
+          )}
+          <CarsStepper />
+        </div>
+      </div>
+
+      <div className="drive" data-idle={!own || undefined}>
+        <Dial value={throttle} onChange={setThrottle} disabled={!own} />
+        <div>
+          <div className="speed" title="换算成实车的速度">
+            <span className="speed-value">{own ? speed : '–'}</span>
+            <span className="speed-unit">km/h</span>
+            <span className="speed-most">最高 {type.maxSpeedKmh}</span>
+          </div>
+          <div className="segmented wide" role="group" aria-label="行驶方向">
+            <button aria-pressed={direction < 0} onClick={() => setDirection(-1)} disabled={!own}>
+              ◀ 后退
+            </button>
+            <button aria-pressed={direction > 0} onClick={() => setDirection(1)} disabled={!own}>
+              前进 ▶
+            </button>
+          </div>
+          <div className="stops">
+            <button className="btn stop" onClick={() => setThrottle(0)} disabled={throttle === 0}>
+              停车
+            </button>
+            {trains.length > 1 && (
+              <button className="btn stop" onClick={stopAll} disabled={!trains.some((t) => t.throttle)} title="桌上的车全部停下（Shift+空格）">
+                全停
+              </button>
+            )}
+            <HornButton disabled={!own} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

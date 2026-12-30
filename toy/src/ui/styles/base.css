@@ -1,0 +1,144 @@
+/*
+ * The interface goes with the drawing on the table: slips of old paper with a
+ * ruled double frame, lettered by hand in brown ink. Nothing is white and
+ * nothing is dark. There are two washes on the paper: ochre for what is chosen,
+ * brick red for the main button, for stop and for refusals.
+ */
+:root {
+  color-scheme: light;
+  --page: #e2d6b8;
+  --paper: #efe5cb; /* panels */
+  --paper-light: #f7f0dc; /* things raised off a panel: keys, toasts */
+  --paper-deep: #e0d2ae; /* wells, and pictures that are not there yet */
+  --ink: #30271e;
+  --ink-2: #4f4337;
+  --ink-3: #6b5d4c;
+  --accent: #a9502f;
+  --ochre: #dcb963;
+  --ochre-pale: rgba(220, 185, 99, 0.28);
+  --ochre-wash: rgba(220, 185, 99, 0.62);
+  --warn: #a03a1f;
+  --warn-soft: #e6b597;
+  --line: 1.4px solid var(--ink);
+  --rule: 1.3px solid var(--ink);
+  --corner: 5px;
+  --hand: Yozai, 'Kaiti SC', KaiTi, cursive;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2330271e'%3E%3Crect x='2' y='2' width='92' height='92' stroke-width='4'/%3E%3Crect x='10.5' y='10.5' width='75' height='75' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E");
+  /* the fibres in the paper, tiled */
+  /* The filter reference is written with %75 instead of u so the Toy package checker does not mistake the nested SVG url() for a missing page resource. */
+  --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.22  0 0 0 0.42 -0.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='%75rl(%23f)'/%3E%3C/svg%3E");
+  --stains:
+    radial-gradient(55% 45% at 88% 8%, rgba(140, 118, 82, 0.2), transparent 72%),
+    radial-gradient(50% 40% at 6% 94%, rgba(140, 118, 82, 0.16), transparent 70%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.45 var(--hand);
+  /* the font has one weight, and a thickened copy of it is ugly */
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--ochre);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+
+/* What does not fit into a panel is moved with this slip of paper. The bars that Windows and some Macs put there are white. */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-left: 2px solid transparent; /* a gap to what is beside it */
+  border-radius: 5px 3px 3px 5px;
+  background: var(--ochre) padding-box;
+  box-shadow: inset 0 0 0 1.2px var(--ink);
+}
+
+.app {
+  /* how wide the drawer with the layouts is: as wide as fits beside the controller */
+  --layouts: min(980px, max(640px, 100% - 378px), 100% - 28px);
+  /* and the one with the list of parts: so narrow that the controller has room beside it, and the table between them (see openAreas in CameraRig.tsx) */
+  --ledger: 424px;
+
+  position: fixed;
+  inset: 0;
+}
+
+.scene {
+  touch-action: none;
+}
+
+.app[data-pointing] .scene {
+  cursor: pointer;
+}
+
+/* until the first picture is there, nothing but paper is to be seen, and after a while a word about it */
+.scene:not([data-drawn]) canvas {
+  visibility: hidden;
+}
+
+.laying {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-content: center;
+  color: var(--ink-3);
+  font-size: 19px;
+  pointer-events: none;
+  animation: laying-in 0.3s 0.6s both;
+}
+
+@keyframes laying-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the filters in here only have to exist; nothing shows them */
+.ink-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.panel {
+  border: 9px solid transparent;
+  border-image: var(--frame) 16 / 9px stretch;
+  background: var(--stains), var(--paper) var(--flecks);
+  background-origin: border-box;
+  box-shadow: 2px 4px 0 rgba(48, 39, 30, 0.14);
+}

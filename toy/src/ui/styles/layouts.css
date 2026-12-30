@@ -1,0 +1,233 @@
+/* ---- the drawer with the layouts: one's own and the samples, and files that are dropped on the table ---- */
+
+.drawer.layouts {
+  width: var(--layouts);
+}
+
+.layouts .cards {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+/* the table now, and what to do with it */
+.shelf-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 0 3px 10px 5px;
+  border-bottom: 1.3px dashed var(--ink);
+}
+
+.shelf-bar p {
+  flex: 1;
+  font-size: 15px;
+}
+
+/* where the files are */
+.shelf-place {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -6px 0 6px;
+  padding-left: 5px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.shelf-place p {
+  overflow: hidden;
+  margin-right: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-place .btn {
+  flex: none;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 13.5px;
+}
+
+.shelf-place[data-shut] p {
+  color: var(--warn);
+}
+
+.nothing-kept {
+  max-width: 540px;
+  margin: 26px auto 20px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.shelf-name {
+  margin: 16px 5px 0;
+  font-size: 16.5px;
+}
+
+.shelf-name + .sub {
+  margin: 0 5px 6px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* a layout of one's own: the picture and the name put it up, and below them is what else can be done with it */
+.card.kept {
+  cursor: default;
+}
+
+.card.kept[data-on-table] {
+  border-color: var(--ink);
+  background: var(--ochre-wash);
+}
+
+.card-open {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+input.card-name {
+  outline: none; /* it has an edge, and what is in it is marked */
+  margin: 3px 0 -3px;
+  padding: 2px 3px;
+  border: var(--line);
+  border-radius: 3px;
+  background: var(--paper-light);
+  color: inherit;
+  font-family: inherit;
+}
+
+.card-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  margin: 3px 0 0 -4px;
+  font-size: 13px;
+}
+
+.card-tools .btn {
+  height: 26px;
+  padding: 0 7px;
+  font-size: 13.5px;
+}
+
+.card-tools > span {
+  margin-left: 7px;
+  color: var(--warn);
+}
+
+/* a file is being held over the window */
+.drop-here {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: rgba(220, 185, 99, 0.28);
+  pointer-events: none;
+}
+
+.drop-here p {
+  padding: 10px 22px;
+  font-size: 19px;
+}
+
+/* a plan of a layout: all of them are given as much room, whatever shape the table has */
+.layout-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  overflow: visible;
+}
+
+.layout-map > * {
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.layout-map .map-board {
+  fill: #e9e0c2;
+  stroke: var(--ink);
+  stroke-width: 1.4px;
+}
+
+.map-field {
+  fill: #c2c48c;
+  stroke: #7d7a48;
+}
+
+.map-water {
+  fill: #a9c0bd;
+}
+
+.map-hill {
+  fill: #a9ad72;
+  stroke: #7d7a48;
+}
+
+.map-road {
+  fill: #b9ae99;
+}
+
+.map-shrub,
+.map-tree {
+  fill: #8e9760;
+}
+
+.map-conifer {
+  fill: #6c7a56;
+}
+
+.map-fence {
+  fill: #8a7a5c;
+}
+
+.map-platform {
+  fill: #e8e2d0;
+  stroke: #8f8877;
+}
+
+.map-goods {
+  fill: #7d4150;
+}
+
+.map-house,
+.map-hall,
+.map-shop,
+.map-works,
+.map-tower {
+  stroke: var(--ink);
+}
+
+.map-house {
+  fill: #b9826a;
+}
+
+.map-hall,
+.map-shop {
+  fill: #d6ccb4;
+}
+
+.map-works {
+  fill: #c0a98a;
+}
+
+.map-tower {
+  fill: #a7a99f;
+}
+
+.layout-map .map-track {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+}
+
+.layout-map .map-train {
+  fill: none;
+  stroke-width: 3.6px;
+}

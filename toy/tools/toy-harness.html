@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Toy harness</title>
+<style>
+  html,body{margin:0;background:#4a4a4a;overflow:hidden}
+  #stage{position:absolute;left:0;top:0;transform-origin:0 0}
+  iframe{border:0;display:block;background:#e2d6b8}
+</style></head>
+<body>
+<div id="stage"><iframe id="app"></iframe></div>
+<script>
+const q = new URLSearchParams(location.search);
+const w = +(q.get('w') || 1040), h = +(q.get('h') || 481), scale = +(q.get('scale') || 1);
+const vw = +(q.get('vw') || w), vh = +(q.get('vh') || h);
+const safe = (q.get('safe') || '0,0,0,0').split(',').map(Number);
+if (q.get('fresh') === '1') {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('train-sandbox') || k.startsWith('mockcloud:')) localStorage.removeItem(k);
+  sessionStorage.removeItem('train-sandbox:toy-notice:v1');
+}
+const stage = document.getElementById('stage');
+stage.style.transform = 'scale(' + scale + ')';
+const frame = document.getElementById('app');
+frame.width = w; frame.height = h;
+const mock = `
+<script>
+window.__TOY_TEST__ = true;
+window.__bootTimes = { start: performance.now() };
+document.addEventListener('DOMContentLoaded', function () {
+  window.__bootTimes.dcl = performance.now();
+  var check = function () {
+    var scene = document.querySelector('.scene');
+    if (scene && scene.getAttribute('data-drawn') && !window.__bootTimes.drawn) window.__bootTimes.drawn = performance.now();
+    if (!document.getElementById('boot') && !window.__bootTimes.bootGone) window.__bootTimes.bootGone = performance.now();
+  };
+  new MutationObserver(check).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-drawn'] });
+  check();
+});
+const P = { vw: ${vw}, vh: ${vh}, safe: ${JSON.stringify(safe)} };
+const prefix = 'mockcloud:';
+window.toy = {
+  _modeCalls: [],
+  async getContainerState() { return { deviceType: 'phone', orientation: P.vh > P.vw ? 'portrait' : 'landscape', viewport: { width: P.vw, height: P.vh }, safeArea: { top: P.safe[0], right: P.safe[1], bottom: P.safe[2], left: P.safe[3] }, immersive: false }; },
+  onContainerChange() { return function () {}; },
+  async setContainerMode(mode) { this._modeCalls.push(mode); return {}; },
+  async getCloudStorage(keys) { if (!keys) keys = Object.keys(localStorage).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)); const out = {}; for (const k of keys) { const v = localStorage.getItem(prefix + k); if (v !== null) out[k] = v; } return out; },
+  async setCloudStorage(items) { for (const [k, v] of Object.entries(items)) localStorage.setItem(prefix + k, v); },
+  async removeCloudStorage(keys) { for (const k of keys) localStorage.removeItem(prefix + k); },
+};
+<\/script>`;
+fetch('/dist/index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(html => {
+  const injected = html
+    .replace(/<script[^>]*toy-sdk\.js[^>]*><\/script>/, '')
+    .replace('<head>', '<head><base href="/dist/">' + mock);
+  frame.srcdoc = injected;
+});
+</script>
+</body></html>

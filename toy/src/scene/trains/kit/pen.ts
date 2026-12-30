@@ -1,0 +1,227 @@
+import { type Face, letter, sheet } from '../../drawing/build';
+
+type Fill = string | CanvasGradient;
+
+const GLASS = ['#46514e', '#909d9a'] as const;
+export const SASH = '#c8ccc9'; // unpainted aluminium
+export const GASKET = '#2f3332'; // the rubber round a fixed window
+
+/** A canvas in millimetres with y up. Heights are above the rail head. */
+class Pen {
+  readonly canvas: HTMLCanvasElement;
+  protected readonly ctx: CanvasRenderingContext2D;
+
+  constructor(
+    readonly width: number,
+    readonly low: number,
+    readonly high: number,
+    pxPerMm: number,
+  ) {
+    const made = sheet(width, high - low, pxPerMm);
+    this.canvas = made.canvas;
+    this.ctx = made.ctx;
+  }
+
+  /** Where a distance along the sheet falls on the canvas. */
+  protected at(x: number): number {
+    return x;
+  }
+
+  fill(x0: number, x1: number, y0: number, y1: number, color: Fill): void {
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(Math.min(this.at(x0), this.at(x1)), y0 - this.low, Math.abs(x1 - x0), y1 - y0);
+  }
+
+  round(x0: number, x1: number, y0: number, y1: number, r: number, color: Fill): void {
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.roundRect(Math.min(this.at(x0), this.at(x1)), y0 - this.low, Math.abs(x1 - x0), y1 - y0, r);
+    this.ctx.fill();
+  }
+
+  disc(x: number, y: number, r: number, color: Fill): void {
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.arc(this.at(x), y - this.low, r, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+
+  poly(points: ReadonlyArray<readonly [number, number]>, color: Fill): void {
+    this.trace(points);
+    this.ctx.closePath();
+    this.ctx.fillStyle = color;
+    this.ctx.fill();
+  }
+
+  line(points: ReadonlyArray<readonly [number, number]>, width: number, color: string): void {
+    this.trace(points);
+    this.ctx.strokeStyle = color;
+    this.ctx.lineWidth = width;
+    this.ctx.lineJoin = 'round';
+    this.ctx.stroke();
+  }
+
+  private trace(points: ReadonlyArray<readonly [number, number]>): void {
+    this.ctx.beginPath();
+    points.forEach(([x, y], i) => {
+      if (i) this.ctx.lineTo(this.at(x), y - this.low);
+      else this.ctx.moveTo(this.at(x), y - this.low);
+    });
+  }
+
+  text(text: string, x: number, y: number, size: number, color: string, maxWidth?: number, face?: Face): void {
+    letter(this.ctx, text, this.at(x), y - this.low, size, color, maxWidth, face);
+  }
+
+  /** Keep the pen off a patch: thin markings on it stay paint, and are not outlined. */
+  quiet(x0: number, x1: number, y0: number, y1: number): void {
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = 'destination-out';
+    this.fill(x0, x1, y0, y1, 'rgba(0, 0, 0, 0.2)');
+    this.ctx.restore();
+  }
+
+  /** A thin line of paint, without a line of ink along its edges. */
+  stripe(x0: number, x1: number, y0: number, y1: number, color: Fill): void {
+    this.fill(x0, x1, y0, y1, color);
+    this.quiet(x0, x1, y0 - 0.2, y1 + 0.2);
+  }
+
+  /** Glass, dark at the bottom where it looks into the car and pale at the top where it catches the sky. */
+  private glassFill(y0: number, y1: number): CanvasGradient {
+    const g = this.ctx.createLinearGradient(0, y0 - this.low, 0, y1 - this.low);
+    g.addColorStop(0, GLASS[0]);
+    g.addColorStop(1, GLASS[1]);
+    return g;
+  }
+
+  /** A window: glass inside a frame `rim` wide. */
+  pane(x0: number, x1: number, y0: number, y1: number, r = 0.5, frame = GASKET, rim = 0.15): void {
+    if (rim) this.round(x0 - rim, x1 + rim, y0 - rim, y1 + rim, r + rim, frame);
+    this.round(x0, x1, y0, y1, r, this.glassFill(y0, y1));
+  }
+
+  /** A window of any shape in a thin frame. */
+  glazed(points: ReadonlyArray<readonly [number, number]>, frame = GASKET, rim = 0.16): void {
+    const heights = points.map(([, y]) => y);
+    this.poly(points, this.glassFill(Math.min(...heights), Math.max(...heights)));
+    this.line([...points, points[0], points[1]], rim, frame);
+  }
+
+  /** A row of sash windows in one frame, each with a meeting rail across it. */
+  sashes(x0: number, count: number, each: number, y0: number, y1: number, frame = SASH, post = 0.4): void {
+    const total = count * each + (count - 1) * post;
+    this.fill(x0 - 0.3, x0 + total + 0.3, y0 - 0.3, y1 + 0.3, frame);
+    for (let i = 0; i < count; i++) {
+      const a = x0 + i * (each + post);
+      this.fill(a, a + each, y0, y1, this.glassFill(y0, y1));
+      this.fill(a, a + each, (y0 + y1) / 2 - 0.14, (y0 + y1) / 2 + 0.14, frame);
+    }
+  }
+
+  /** The seams of a door leaf or a hatch, as a thin line round it. */
+  seam(x0: number, x1: number, y0: number, y1: number, color: string, width = 0.14): void {
+    this.line(
+      [
+        [x0, y0],
+        [x0, y1],
+        [x1, y1],
+        [x1, y0],
+        [x0, y0],
+      ],
+      width,
+      color,
+    );
+  }
+
+  /** Slats across an opening. */
+  louvre(x0: number, x1: number, y0: number, y1: number, slats: number, dark: string, lit: string): void {
+    this.fill(x0, x1, y0, y1, dark);
+    const step = (y1 - y0) / slats;
+    for (let i = 0; i < slats; i++) this.fill(x0 + 0.12, x1 - 0.12, y0 + (i + 0.45) * step, y0 + (i + 0.95) * step, lit);
+  }
+
+  /** Slight darkening towards the bottom, where less light reaches. */
+  modelling(strength = 0.13): void {
+    const g = this.ctx.createLinearGradient(0, 0, 0, this.high - this.low);
+    g.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+    g.addColorStop(0.4, 'rgba(0, 0, 0, 0)');
+    g.addColorStop(1, `rgba(255, 255, 255, ${strength * 0.4})`);
+    this.ctx.fillStyle = g;
+    this.ctx.fillRect(0, 0, this.width, this.high - this.low);
+  }
+}
+
+/** The side of a vehicle. Distances run from its rear end to its front, on either side of it. */
+export class SidePen extends Pen {
+  constructor(
+    length: number,
+    low: number,
+    high: number,
+    private readonly mirrored: boolean,
+    pxPerMm: number,
+  ) {
+    super(length, low, high, pxPerMm);
+  }
+
+  /** Whether this is the left-hand side, for coaches whose two sides are not alike. */
+  get far(): boolean {
+    return this.mirrored;
+  }
+
+  // the far side is drawn mirrored, so that its lettering still reads forwards
+  protected override at(x: number): number {
+    return this.mirrored ? this.width - x : x;
+  }
+}
+
+/** An end of a vehicle as seen from in front. Distances are from the middle, positive to the viewer's right. */
+export class FacePen extends Pen {
+  constructor(half: number, low: number, high: number, pxPerMm: number) {
+    super(half * 2, low, high, pxPerMm);
+  }
+
+  protected override at(x: number): number {
+    return x + this.width / 2;
+  }
+}
+
+/** The two sides of a vehicle, drawn once for the near side and once mirrored for the far one. */
+export const bothSides = (length: number, low: number, high: number, px: number, draw: (pen: SidePen) => void): [HTMLCanvasElement, HTMLCanvasElement] => {
+  const side = (mirrored: boolean): HTMLCanvasElement => {
+    const pen = new SidePen(length, low, high, mirrored, px);
+    draw(pen);
+    return pen.canvas;
+  };
+  return [side(false), side(true)];
+};
+
+/** What the leaves of a sliding door look like, from the middle of the opening outwards. */
+interface Leaves {
+  /** Half the opening, and its lower and upper edge. */
+  half: number;
+  y: readonly [number, number];
+  /** The window in each leaf: how far it stays from the middle and from the outer edge, and its heights. */
+  glass: readonly [post: number, jamb: number, y0: number, y1: number];
+  r?: number;
+  frame?: string;
+  seam: string;
+}
+
+/** A pair of sliding doors with their middle at c. */
+export function doorway(pen: SidePen, c: number, { half, y: [y0, y1], glass: [post, jamb, g0, g1], r = 0.35, frame, seam }: Leaves): void {
+  pen.seam(c - half, c + half, y0, y1, seam, 0.18);
+  pen.line([[c, y0], [c, y1]], 0.16, seam);
+  pen.pane(c - half + jamb, c - post, g0, g1, r, frame);
+  pen.pane(c + post, c + half - jamb, g0, g1, r, frame);
+}
+
+/** The plain end of most cars: a gangway door between two small windows. */
+export function plainEnd(pen: FacePen, body: string, windows = true): void {
+  const w = pen.width / 2;
+  pen.fill(-w, w, pen.low, pen.high, body);
+  pen.fill(-3, 3, pen.low + 1.6, pen.low + 14.2, '#a9adab');
+  pen.pane(-1.8, 1.8, pen.low + 7.8, pen.low + 12.4, 0.2, SASH, 0.15);
+  if (!windows) return;
+  for (const x of [-6.6, 3.8]) pen.pane(x, x + 2.8, pen.low + 7.4, pen.low + 12.8, 0.2, SASH, 0.2);
+}

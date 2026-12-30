@@ -1,0 +1,103 @@
+# Toy 移植记录
+
+## 目标环境
+
+- B站 Toy 静态托管：`https://www.bilibili.com/toy/<slug>/index.html`
+- Toy SDK 3.x（线上实测 3.3.3）：容器状态、方向 / 沉浸模式、云存储
+- 手机 B站 App 9.9.0+ 才支持 `getContainerState` / `setContainerMode`；Web 预览会抛 `unsupported`，均已静默降级
+
+## 布局视口与安全区
+
+手机 Toy 的 shell 用 iframe 打开作品，iframe 的真实宽度是 844 等 CSS 像素时，`viewport width=1040`
+在 iframe 里不生效，v002 因此只显示了 1040 设计稿的左边一块（标题竖排、右侧调度台被切掉）。
+
+v003 改为：
+
+- `viewport` 是 `width=device-width`。
+- `.app` 仍是 1040 设计宽度，`container.ts` 在每次尺寸变化时写
+  `--toy-stage-w` / `--toy-stage-h` / `--toy-stage-scale`（`width` 取 `max(1040, innerWidth)`，
+  `scale = innerWidth / width`），CSS 用 `transform: scale()` 把整个舞台铺到宿主视口。
+- 舞台内部看到的尺寸一直是 1040×480.6（844×390 的手机上），所以 Canvas、面板、文字和点击目标
+  不需要任何响应式分支。R3F 的 `Canvas` 传 `resize={{ scroll: false, offsetSize: true }}`，
+  否则 `getBoundingClientRect` 会返回缩放后的 844，画布只占舞台的 81%。
+- Toy SDK 的 `safeArea` 是真实 CSS 像素，写入 `--toy-safe-*` 前乘以 `1 / scale`，再经舞台的 CSS 缩放，
+  实际让出的物理高度正好等于宿主顶部栏。
+
+安全区不能写在 `.app` 的 `padding` 上：面板都是 `position: absolute`，绝对定位的包含块是 padding box，
+`padding-top` 并不会把它们顶下去。因此 App 的内容包在 `.app-body` 中，`.app-body` 用
+`inset: var(--toy-safe-top) var(--toy-safe-right) var(--toy-safe-bottom) var(--toy-safe-left)`。
+
+## 方向
+
+火车沙盘设计稿是 1040 × 468 的横屏。页面启动时直接请求容器切换方向，**不画任何竖屏页面**：
+
+- 触屏设备请求 `setContainerMode({ orientation: 'landscape', immersive: true })`；桌面端只请求 landscape。
+- 初始请求发生在渲染前；首屏 SDK 通道尚未就绪时，启动后 1.3 秒、2.8 秒各补一次，页面从后台回来和方向变化时也会再请求。
+- 转屏成功时容器进入横屏 / 沉浸模式；`onContainerChange` 随后把安全区降为实际值，容器模块继续负责安全区让位。
+- 请求失败时（Web 预览、旧版 B站 App）不创建引导卡、不提供“继续竖屏”按钮，也不额外占一层 DOM。
+- 参考桌球 Toy 的顺序：先走平台 `setContainerMode`；仍竖屏时，在玩家真正点击或按键后尝试 Fullscreen +
+  `screen.orientation.lock('landscape')`，等待 1.2 秒看是否真的转过去。整个过程不创建任何竖屏页面。
+
+## 首屏加载
+
+手机 Toy 上 v002 打开很慢，v003 的取舍：
+
+- `index.html` 内联加载卡（约 2 KB），模块脚本还没到时先显示「正在铺桌子…」。
+- 手写字体从主 CSS 拆成 `font-*.css`，由 `requestIdleCallback` 异步加载；主 CSS 从约 750 KB 降到 31 KB。
+- 生成字体子集时 `keepBeside: false`：不再把 62 个通用 / 拉丁 / 假名回退字体（约 2.68 MB）打进 Toy 包，
+  只保留 CSS 里实际字形子集。界面上没出现过的自定义名字回退到系统楷体。
+- 音效预合成原本在 `startSound()` 里立刻启动 Worker；现在延后到首次空闲（最多 3.5 秒），首次点击仍会立即启动。
+- 没有本地存档时，Toy 默认打开「起步小圈」（16 块轨道、62 个场景、2 列车），而不是对象多几倍的「小镇环线」。
+  桌面版和已有存档不受影响。
+- 本地 844×390 模拟：FCP 约 0.09 秒，React 挂载约 0.10 秒，Canvas 首次画完约 0.50 秒。
+
+## 进入横屏后的搬运说明
+
+`ToyNotice` 是普通 React 覆盖层，放在 `.app-body` 内，因此跟随舞台缩放、也给宿主头部让位：
+
+- 只在 `inToyContainer()` 为真、且 `innerWidth >= innerHeight` 后出现；启动时如果还在竖屏，监听 resize /
+  `onContainerChange`，并在 0.35 / 1.3 / 2.6 秒各补查一次。
+- 每个浏览器会话只显示一次（`sessionStorage: train-sandbox:toy-notice:v1`）；用户点「我知道了，开始搭建」后才写入。
+- 弹窗展示时用捕获阶段的 `keydown` 监听挡住游戏快捷键；按钮自动获得焦点。
+- 仓库地址只写成可选的纯文本，不做成外链——Toy 不允许作品内跳站外。
+- 文案：原作者 B站 UID 175974006、原版 GitHub 开源、AI 搬运适配、本搬运版在 APK 仓库的 `Btoy-version` 分支开源、
+  B站水印用于溯源且无法撤销、版权和最终解释权归原作者；脚注保留 PolyForm Noncommercial 1.0.0。
+
+## 云存档格式
+
+`train_meta` 是 JSON，形状如下：
+
+```json
+{
+  "v": 1,
+  "at": 1798637447831,
+  "a": { "n": 12, "h": "r32kj1", "l": 10052, "t": 1798637447509 },
+  "b": { "n": 12, "h": "c9b21d", "l": 10160, "t": 1798637447105 }
+}
+```
+
+- `a` 当前桌面、`b` 我的布局；每块是 Base64 ASCII 字符串，最多 900 字符。
+- 键总数上限 128：1 个 meta + 1 个 sound + 最多 126 个块。
+- 写入前会校验每个值不超过 1024 字节；写入后如果分块变少，用一次 `removeCloudStorage(keys)` 清掉旧尾块。
+- 启动时先读 meta/sound（一次请求），再按 meta 里的数量批量读块（第二次请求）；没有轮询。
+- 本地 `localStorage` 永远是主副本；启动时只在云端更「新且未被本次会话交互改过」时采用云端。
+- 初次进入没有本地存档时，不能把启动自动保存的默认示例误判成玩家编辑；用 `hadLocalActiveAtStart` / `userInteracted` 区分。
+- 采用云端当前桌面后重新加载页面，并暂时禁止旧页面的 `pagehide` 自动保存写回旧桌面。
+- 一张示例桌子约 10–160 KB，gzip + Base64 后约 5–44 块；8 张较大布局共 107 个云键的实测通过。
+
+## 触屏
+
+APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；
+桌面鼠标仍是一点即放，触屏则是「第一下预览、原地第二下才放下」。旋转 / 换端 / 放下 / 删除工具条沿用原 APK 分支。
+
+## 验证
+
+- `npm run typecheck`
+- `npm run test:toy`（除上游 `desktop/layouts.test.ts` 的 Windows chmod 用例外通过）
+- 浏览器中加载真实构建，配合模拟 Toy SDK 验证：
+  - 安全区 56 px 时 `.app-body` top = 1040/844 × 56 = 70 CSS px，顶栏从 14 px 移到 84 px
+  - 844×390 iframe：`.app` 舞台 1040×480.6、scale 0.8115，标题不再换行，调度台完整可见；Canvas 的 CSS 尺寸 844×390、绘制缓冲 1040×481
+  - 触屏两段式点按：第一次 0 块 + ghost，第二次 1 块
+  - 云存档：当前桌面 6 块、布局 12 块；多布局 107 个键、最大 value 900；新设备恢复 active + shelf
+  - 启动即自动 `setContainerMode({orientation:'landscape',immersive:true})`，页面不生成竖屏引导 DOM
+- `toy_doctor.py dist --slug train-sandbox-toy` → 0 error / 0 warning

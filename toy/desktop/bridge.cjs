@@ -1,0 +1,12 @@
+// Runs before the page does, and hands it what is described in bridge.d.ts. It has to be CommonJS:
+// a window that is shut off from the system, as this one is, can load nothing else here.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('layoutFolder', {
+  read: () => ipcRenderer.invoke('layouts:read'),
+  // the page waits for these two: when it says that a layout has been put away, it has been
+  write: (name, text, old) => ipcRenderer.sendSync('layouts:write', name, text, old),
+  remove: (name) => ipcRenderer.sendSync('layouts:remove', name),
+  move: () => ipcRenderer.invoke('layouts:move'),
+  show: () => ipcRenderer.send('layouts:show'),
+});

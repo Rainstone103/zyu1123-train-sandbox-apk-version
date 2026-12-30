@@ -1,0 +1,41 @@
+import { useStore } from '../app/store';
+import { isTouchDevice } from '../toy/sdk';
+
+/** A phone or tablet with no keyboard to do these with. */
+const touch = isTouchDevice();
+
+/**
+ * The keys that a touch screen has not got, as buttons: turn and flip what is in hand, put it down, and delete what is selected.
+ * A keyboard does the same with R, F, Esc and Delete.
+ */
+export function TouchKeys() {
+  const tool = useStore((s) => s.tool);
+  const selected = useStore((s) => s.selected);
+  const placing = useStore((s) => s.placingTrain);
+  if (!touch) return null;
+  const holding = tool.type === 'place' || tool.type === 'scenery';
+  if (!holding && !selected && !placing) return null;
+  const { turn, flip, cancel, deleteSelected } = useStore.getState();
+  return (
+    <div className="touch-keys panel" role="toolbar" aria-label="操作">
+      {holding && (
+        <button className="btn quiet" onClick={() => turn(1)} title="旋转手里的零件（R）">
+          旋转
+        </button>
+      )}
+      {tool.type === 'place' && (
+        <button className="btn quiet" onClick={flip} title="换一端（F）">
+          换端
+        </button>
+      )}
+      {selected && !holding && (
+        <button className="btn danger" onClick={deleteSelected} title="删除选中的东西（Delete）">
+          删除
+        </button>
+      )}
+      <button className="btn quiet" onClick={cancel} title="放下手里的零件，或取消选择（Esc）">
+        放下
+      </button>
+    </div>
+  );
+}

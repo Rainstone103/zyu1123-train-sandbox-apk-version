@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import type { Aspect } from '../core/interlocking';
+import { trainType } from '../data/trains';
+import { SIGNALS, describeAspect, describeLoad } from './labels';
+
+describe('a goods train', () => {
+  it('is called after its wagons', () => {
+    const goods = trainType('ef210').goods!;
+    expect(describeLoad(goods, ['container-0', 'container-1'])).toBe('集装箱列车');
+    expect(describeLoad(goods, ['army-tank', 'yo', 'seki'])).toBe('自编列车');
+    expect(describeLoad(goods, [])).toBe('单机');
+  });
+});
+
+describe('the signals', () => {
+  it('are those that TOMIX makes', () => {
+    expect(SIGNALS.map(({ kind, model }) => [kind, model])).toEqual([['signal', '5564'], ['signal-home', '5562']]);
+  });
+});
+
+describe('what a signal says', () => {
+  const said = (kind: string) => (['stop', 'slow', 'caution', 'clear'] as Aspect[]).map((aspect) => describeAspect(kind, aspect));
+
+  it('is something else for each of its lamps', () => {
+    expect(new Set(said('signal-home')).size).toBe(4);
+    expect(said('signal-home').map((text) => text.split('（')[0])).toEqual(['红灯', '双黄灯', '黄灯', '绿灯']);
+  });
+
+  it('counts the free blocks, which one of three lamps does only up to two', () => {
+    expect(describeAspect('signal', 'caution')).toContain('一个区间');
+    expect(describeAspect('signal-home', 'caution')).toContain('两个区间');
+    expect(describeAspect('signal', 'clear')).toContain('两个以上');
+    expect(describeAspect('signal-home', 'clear')).toContain('三个以上');
+  });
+});

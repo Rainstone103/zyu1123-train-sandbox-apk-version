@@ -1,0 +1,104 @@
+import { version } from '../../package.json';
+import { type Seat, useStore } from '../app/store';
+import { Sound } from './Sound';
+
+/** The icon of the application, small: a piece of track on a sheet of old paper with stains of colour. */
+function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 26 26" aria-hidden>
+      <rect className="sheet" x="1" y="1" width="24" height="24" rx="6" />
+      <path className="green" d="M1 11C4 11 3 7 7 6.5 10 6 9 3 13 1H7A6 6 0 0 0 1 7zM25 16C21 16 23 20 19 20.5 16 21 16 24 12 25H19A6 6 0 0 0 25 19z" />
+      <path className="ochre" d="M25 7C22.5 7 24 10 21 11 19 12 21 15 25 14zM1 15C4 14 6 17 4 19 3 21 5 24 6 24.9A6 6 0 0 1 1 19z" />
+      <rect className="rim" x="1" y="1" width="24" height="24" rx="6" />
+      <path className="sleepers" d="M4.5 5.5h17v3h-17zM4.5 11.5h17v3h-17zM4.5 17.5h17v3h-17z" />
+      <path className="rails" d="M7.5 3.5h2v19h-2zM16.5 3.5h2v19h-2z" />
+    </svg>
+  );
+}
+
+/** The keys for undoing, redoing and putting the table away, as the keyboard has them. */
+const [UNDO, REDO, KEEP] = /mac/i.test(navigator.platform) ? ['⌘Z', '⇧⌘Z', '⌘S'] : ['Ctrl+Z', 'Ctrl+Y', 'Ctrl+S'];
+
+/** The places on the train to watch from. */
+const ABOARD: { seat: Seat; name: string; title: string }[] = [
+  { seat: 'beside', name: '跟车', title: '镜头跟着列车走，拖动绕着看（V）' },
+  { seat: 'cab', name: '前方', title: '从车头往前看（V）' },
+];
+
+export function TopBar() {
+  const mode = useStore((s) => s.mode);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
+  const empty = useStore((s) => s.layout.pieces.length === 0 && s.layout.scenery.length === 0);
+  const drawer = useStore((s) => s.drawer);
+  const layouts = drawer === 'mine' || drawer === 'samples';
+  const ledger = drawer === 'list' || drawer === 'check';
+  const anyKept = useStore((s) => s.kept.length > 0);
+  const seat = useStore((s) => s.seat);
+  const onTrack = useStore((s) => s.chosen !== null);
+  const { setMode, undo, redo, clearTable, setView, setSeat, toggleDrawer } = useStore.getState();
+
+  return (
+    <header className="topbar">
+      <div className="panel brand">
+        <Logo />
+        <span className="brand-name">火车沙盘</span>
+        <span className="brand-version">{version.replace(/\.0$/, '')}</span>
+        <div className="segmented" role="tablist" aria-label="模式">
+          <button role="tab" aria-selected={mode === 'build'} onClick={() => setMode('build')}>
+            搭建
+          </button>
+          <button role="tab" aria-selected={mode === 'run'} onClick={() => setMode('run')}>
+            运转
+          </button>
+        </div>
+      </div>
+
+      <div className="panel actions">
+        <button className="btn" onClick={undo} disabled={!canUndo} title={`撤销（${UNDO}）`}>
+          撤销
+        </button>
+        <button className="btn" onClick={redo} disabled={!canRedo} title={`重做（${REDO}）`}>
+          重做
+        </button>
+        <span className="divider" />
+        <button className="btn" aria-expanded={drawer === 'shed'} onClick={() => toggleDrawer('shed')}>
+          车库
+        </button>
+        <button className="btn" aria-expanded={layouts} onClick={() => toggleDrawer(layouts ? drawer : anyKept ? 'mine' : 'samples')} title={`存下和打开布局（${KEEP} 存下）`}>
+          布局
+        </button>
+        <button className="btn" aria-expanded={drawer === 'size'} onClick={() => toggleDrawer('size')}>
+          桌面大小
+        </button>
+        <button className="btn" aria-expanded={ledger} onClick={() => toggleDrawer(ledger ? drawer : 'list')} title="照着搭要买哪些零件，布局有没有没接好的地方">
+          清单
+        </button>
+        <button className="btn" onClick={clearTable} disabled={empty}>
+          清空
+        </button>
+        <span className="divider" />
+        <button className="btn" onClick={() => setView('top')}>
+          俯视
+        </button>
+        <button className="btn" onClick={() => setView('angled')}>
+          斜视
+        </button>
+        {ABOARD.map(({ seat: id, name, title }) => (
+          <button
+            key={id}
+            className="btn"
+            aria-pressed={seat === id}
+            onClick={() => setSeat(seat === id ? 'table' : id)}
+            disabled={!onTrack}
+            title={onTrack ? title : '先把列车放上轨道'}
+          >
+            {name}
+          </button>
+        ))}
+        <span className="divider" />
+        <Sound />
+      </div>
+    </header>
+  );
+}

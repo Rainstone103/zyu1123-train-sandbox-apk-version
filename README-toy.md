@@ -1,0 +1,69 @@
+# 火车沙盘 · B站 Toy 版（Btoy-version 分支）
+
+本分支是 [zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version) 的 Toy 渠道分支。
+`main` 继续维护 Android APK；本分支在 `toy/` 下放 B站 Toy 的完整源码和已构建的 `toy/dist/`，不改动 Android 主线的构建。
+
+- 当前 Toy 版本：**1.1.0.v003**（基于上游 Windows 版 1.1.0）
+- 原版：zyu1123 / train-sandbox，B站 UID **175974006**
+- Android / 触屏适配：Rainstone103
+- Toy 移植：AI 搬运与适配，非官方版本
+- 许可：PolyForm Noncommercial 1.0.0（见 `toy/LICENSE`），仅作非商业分发
+- Toy 地址（仅链接可见）：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>
+- Toy ID：`71807046542336`
+
+## 这个分支里有什么
+
+```
+toy/                         可直接构建、运行的 Toy 源码
+  src/toy/                   Toy SDK：安全区、强制横屏、云存档分块、容器适配
+  src/ui/ToyNotice.tsx       进入横屏后的搬运说明弹窗
+  src/ui/styles/toy.css      1040 设计舞台缩放、安全区、说明弹窗样式
+  tools/pack_toy.py          把 dist/ 打成 Toy 上传 zip
+  tools/toy-harness.html     带 Toy SDK 桩的本地验证页
+  docs/TOY.md                移植记录与实测
+  dist/                      当前构建产物（可直接上传 Toy）
+```
+
+## 功能
+
+原版功能保留：铺轨、场景、桥隧、立体交叉、信号机与进站、最多 6 列车、编组、12 张示例布局、视角、音效、布局存取 / 导入导出、清单与检查、撤销 / 重做。
+
+Toy 适配：
+
+- 手机 iframe 按真实宽度把 1040 设计舞台整体缩放，不再依赖 `viewport width=1040`；画布以未缩放尺寸渲染。
+- 沿用桌球 Toy 的做法：启动、重试、首次点击后依次请求 `setContainerMode(landscape)`，必要时回退 Fullscreen + 方向锁；不绘制竖屏页面。
+- 进入横屏后先弹出搬运说明：原作者 UID、AI 搬运、本分支开源、B站水印不可撤销、版权归原作者。
+- Toy 云存档：gzip + Base64 分块，最多 126 块 + 1 个 meta + 1 个 sound；本地缓存为主副本。
+- 首屏优化：内联加载页、手写字体异步加载、音效合成空闲时启动、Toy 首次进入默认「起步小圈」。
+- 发布包从约 6 MB 降到约 3.2 MB（内联手写字体只用到的字形，不再带 62 个回退字体文件）。
+
+## 构建与发布
+
+```bash
+cd toy
+npm ci --ignore-scripts
+npm run typecheck
+npm run test:toy
+npm run build:toy
+python tools/pack_toy.py
+```
+
+发布包只来自 `toy/dist/`。Toy CLI 更新（ID 已存在）：
+
+```bash
+toy update 71807046542336 dir-or-zip \
+  --title "火车沙盘 Toy版" --category GAME \
+  --visibility link-only --watermark \
+  --icon art/icon.png --poster art/poster.png --yes
+```
+
+## 上游更新
+
+当前 Toy 分支基于原版 1.1.0。上游 1.2 及 APK 端的同步完成后，把新的触屏 / Android 改动合入 `toy/src`，
+更新 `toy/toy-version.txt` 的迭代序号并重新构建。版本规则：`{上游版本号}.v{三位累计迭代序号}`。
+
+## 许可与署名
+
+- 原版代码、模型、图片：Copyright (c) 2026 zyu1123，PolyForm Noncommercial 1.0.0。
+- 界面手写字体 Yozai：SIL OFL 1.1；第三方声明见 `toy/THIRD-PARTY-NOTICES.md` 与构建生成的 `dist/licenses.md`。
+- 本分支不是原作者发布或背书的版本。B站 Toy 的自定义水印由平台添加，用于溯源，无法由作者或搬运者撤销。

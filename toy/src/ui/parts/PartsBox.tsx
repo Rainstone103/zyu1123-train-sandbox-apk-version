@@ -1,0 +1,200 @@
+import { type ReactNode, useState } from 'react';
+import { useStore } from '../../app/store';
+import { type PieceDef, canSlope, getDef } from '../../core/pieces';
+import { type SignalLabel, TINTS, describePiece } from '../labels';
+import { PieceIcon } from './PieceIcon';
+import { pulling } from './pulling';
+import { SceneryParts } from './SceneryParts';
+import { ShelfNames } from './ShelfNames';
+import { SignalIcon } from './SignalIcon';
+import { LYING, type Lying, SHELVES, bedOn, coloursOf, contents, slopes } from './shelves';
+
+/** What the box was opened at when it was last put away: that is where it opens again. `colours` has the colour last taken of every bridge that comes in more than one. */
+const kept: { tab: 'track' | 'scenery'; shelf: string; bed: Lying; colours: Record<string, string> } = { tab: 'track', shelf: 'usual', bed: 'wood', colours: {} };
+
+function useKept<K extends 'tab' | 'shelf' | 'bed'>(key: K): [(typeof kept)[K], (value: (typeof kept)[K]) => void] {
+  const [value, set] = useState(kept[key]);
+  return [value, (next) => {
+    kept[key] = next;
+    set(next);
+  }];
+}
+
+function Card(props: { held: boolean; onPick(): void; icon: ReactNode; name: string; detail: string; model?: string; modelNote?: string }) {
+  return (
+    <button className="part" aria-pressed={props.held} {...pulling(props.held, props.onPick)} title={props.modelNote}>
+      <span className="part-icon">{props.icon}</span>
+      <span>
+        <span className="part-name">{props.name}</span>
+        <span className="part-detail">
+          {props.model && <span className="part-model">{props.model}</span>}
+          {props.detail}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** A signal, which is held as something to stand beside the track. */
+function SignalPart({ kind, ...label }: SignalLabel) {
+  const held = useStore((s) => s.tool.type === 'scenery' && s.tool.kind === kind);
+  return <Card held={held} onPick={() => useStore.getState().pickScenery({ kind })} icon={<SignalIcon kind={kind} />} {...label} />;
+}
+
+/** A piece of track, in the colour that was last taken of it. */
+function TrackPart({ def }: { def: PieceDef }) {
+  const held = useStore((s) => (s.tool.type === 'place' ? s.tool.def : null));
+  const pickPart = useStore((s) => s.pickPart);
+  const [taken, take] = useState(kept.colours[def.id]);
+  const colours = coloursOf(def);
+  const shown = colours.find(({ id }) => id === taken) ?? def;
+  return (
+    <div className="part-place">
+      <Card held={held === shown.id} onPick={() => pickPart(shown.id)} icon={<PieceIcon def={shown} />} {...describePiece(shown)} />
+      {colours.length > 1 && (
+        <span className="part-colours" role="group" aria-label="颜色">
+          {colours.map(({ id, tint = 'red' }) => (
+            <button
+              key={id}
+              data-tint={tint}
+              aria-pressed={id === shown.id}
+              aria-label={TINTS[tint]}
+              title={TINTS[tint]}
+              onClick={() => {
+                kept.colours[def.id] = id;
+                take(id);
+                if (held !== id) pickPart(id);
+              }}
+            />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+const SLOPES = [
+  { slope: -1, name: '下坡', title: '从这里往下铺（↓）' },
+  { slope: 0, name: '平', title: '平着铺' },
+  { slope: 1, name: '上坡', title: '从这里往上铺（↑）' },
+] as const;
+
+/** Which way the track in hand is laid: level, or up or down a slope. Only plain track can lie on one. */
+function Slope() {
+  const tool = useStore((s) => s.tool);
+  const setSlope = useStore((s) => s.setSlope);
+  const able = tool.type === 'place' && canSlope(getDef(tool.def));
+  const slope = tool.type === 'place' && able ? tool.slope : 0;
+  return (
+    <div className="slope" data-idle={able ? undefined : true}>
+      <div className="segmented wide" role="group" aria-label="坡道">
+        {SLOPES.map((s) => (
+          <button key={s.slope} aria-pressed={able && slope === s.slope} disabled={!able} title={s.title} onClick={() => setSlope(s.slope)}>
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <p className="sub">{able ? '坡道每 140 mm 升降 5 mm，到 55 mm 的高架为止' : '拿一段直线或曲线，就能选上坡、下坡'}</p>
+    </div>
+  );
+}
+
+/** What the signals do, for whoever has never set one up. */
+const RULES = [
+  ['管哪一段', '管迎面开来的车。从它到下一架信号机是一个区间，里面只让进一列车。'],
+  ['灯的意思', '红灯停车；黄灯，前面只空着一个区间；绿灯，空着两个以上。'],
+  ['进站信号机', '本来的股道有车，就自己扳道岔，把车引到空着的股道。单线会车靠它。'],
+  ['架几架', '同方向绕圈的，信号机要比列车多一架，车才跑得顺。'],
+];
+
+function Rules() {
+  return (
+    <dl className="rules">
+      {RULES.map(([name, text]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="group-title">
+        {title}
+        {note && <span className="group-note">{note}</span>}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** All the track there is, a shelf at a time. The choices stay at the left; the parts come out at the right. */
+function Track() {
+  const [open, setOpen] = useKept('shelf');
+  const [bed, setBed] = useKept('bed');
+  const shelf = SHELVES.find(({ id }) => id === open) ?? SHELVES[0];
+  const lying = bedOn(shelf, bed);
+  const groups = contents(shelf, bed);
+  return (
+    <div className="parts-columns">
+      <div className="parts-menu">
+        <ShelfNames
+          about="哪一类轨道"
+          names={SHELVES.map(({ name }) => name)}
+          open={shelf.name}
+          onOpen={(name) => setOpen(SHELVES.find((s) => s.name === name)!.id)}
+          across={1}
+        />
+        {shelf.beds && (
+          <div className="segmented wide" role="group" aria-label="铺在什么上面">
+            {shelf.beds.map((on) => (
+              <button key={on} aria-pressed={on === lying} onClick={() => setBed(on)}>
+                {LYING[on]}
+              </button>
+            ))}
+          </div>
+        )}
+        {slopes(groups) && <Slope />}
+      </div>
+      <div className="parts-items">
+        {/* another shelf is seen from its top */}
+        <div key={`${shelf.id}${lying}`} className="parts-list">
+          {groups.map(({ title, note, parts, signals }) => (
+            <Group key={title} title={title} note={note}>
+              {parts.map((def) => (
+                <TrackPart key={def.id} def={def} />
+              ))}
+              {signals?.map((label) => <SignalPart key={label.kind} {...label} />)}
+              {signals && <Rules />}
+            </Group>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PartsBox() {
+  const [tab, setTab] = useKept('tab');
+  return (
+    <aside className="panel parts" aria-label="零件盒">
+      <div className="parts-head">
+        <h2>零件盒</h2>
+        <div className="segmented" role="tablist" aria-label="零件种类">
+          <button role="tab" aria-selected={tab === 'track'} onClick={() => setTab('track')}>
+            轨道
+          </button>
+          <button role="tab" aria-selected={tab === 'scenery'} onClick={() => setTab('scenery')}>
+            场景
+          </button>
+        </div>
+      </div>
+      <p className="sub">点一样拿起来放到桌上，拖过去也行</p>
+      {tab === 'track' ? <Track /> : <SceneryParts />}
+    </aside>
+  );
+}

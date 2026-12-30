@@ -1,0 +1,147 @@
+/*
+ * Bilibili Toy adds its own header and side buttons over the work. The SDK reports the
+ * covered area; container.ts turns that into these four variables.
+ */
+:root {
+  --toy-stage-w: 100vw;
+  --toy-stage-h: 100vh;
+  --toy-stage-scale: 1;
+  --toy-safe-top: 0px;
+  --toy-safe-right: 0px;
+  --toy-safe-bottom: 0px;
+  --toy-safe-left: 0px;
+}
+
+/*
+ * A Toy page can be an iframe at the phone's real CSS width. The original 1040-wide layout is
+ * kept as a stage and scaled to fit, so a 844-wide phone sees the whole table instead of the
+ * left 844 px of it. The numbers are set by toy/container.ts.
+ */
+#root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.app {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--toy-stage-w);
+  height: var(--toy-stage-h);
+  transform: scale(var(--toy-stage-scale));
+  transform-origin: 0 0;
+}
+
+/* Absolutely positioned panels ignore their parent's padding, so the whole interface lives in a
+   second layer whose edges are moved inwards instead. */
+.app-body {
+  position: absolute;
+  inset: var(--toy-safe-top) var(--toy-safe-right) var(--toy-safe-bottom) var(--toy-safe-left);
+  overflow: hidden;
+}
+
+/* ---- the carry-over notice, shown after the stage has turned to landscape ---- */
+.toy-notice-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  padding: 18px 28px;
+  background: rgba(48, 39, 30, 0.56);
+  place-items: center;
+}
+
+.toy-notice-card {
+  display: flex;
+  width: min(920px, 100%);
+  max-height: 100%;
+  padding: 22px 34px 20px;
+  overflow: auto;
+  color: var(--ink);
+  outline: 1.5px solid rgba(48, 39, 30, 0.6);
+  outline-offset: -8px;
+  border: 3px solid var(--ink);
+  background:
+    var(--stains),
+    var(--paper) var(--flecks);
+  box-shadow: 6px 9px 0 rgba(48, 39, 30, 0.2);
+  flex-direction: column;
+  overscroll-behavior: contain;
+}
+
+.toy-notice-kicker {
+  margin: 0 0 1px;
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.toy-notice-card h2 {
+  margin: 0 0 8px;
+  font-size: 31px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.toy-notice-list {
+  margin: 0;
+  padding-left: 27px;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.52;
+}
+
+.toy-notice-list li + li {
+  margin-top: 5px;
+}
+
+.toy-notice-list strong {
+  font-weight: 400;
+  color: var(--warn);
+}
+
+.toy-notice-list ::marker {
+  color: var(--accent);
+}
+
+.toy-notice-code {
+  display: inline;
+  padding: 0 3px;
+  border-radius: 2px;
+  color: var(--ink);
+  background: rgba(220, 185, 99, 0.32);
+  font-family: Consolas, 'SFMono-Regular', ui-monospace, monospace;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.toy-notice-note {
+  margin: 9px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.toy-notice-go {
+  align-self: flex-end;
+  min-width: 270px;
+  min-height: 44px;
+  margin-top: 13px;
+  padding: 7px 26px;
+  border: 2px solid var(--ink);
+  border-radius: var(--corner);
+  color: var(--paper-light);
+  background: var(--accent);
+  box-shadow: 2px 3px 0 rgba(48, 39, 30, 0.22);
+  font-size: 19px;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.toy-notice-go:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 rgba(48, 39, 30, 0.22);
+}
