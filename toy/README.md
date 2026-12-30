@@ -7,7 +7,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.2.0.v006`（上游 Windows 版 `1.2.0`，Toy 移植第 6 次迭代）
+- **当前版本**：`1.2.0.v007`（上游 Windows 版 `1.2.0`，Toy 移植第 7 次迭代）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -16,12 +16,11 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v006
+## 最近更新：v007
 
-- **触屏默认精细画质**：手机、平板进入 Toy 时默认选择「精细」画质；桌面鼠标仍默认「自动」，也可以随时在设置中切换。
-- **清晰度优先**：触屏的精细档不再先降低分辨率，而是保持屏幕分辨率，只保留一档 60 帧目标；渲染压力由节奏控制自动减少实际出图频率，画面线条更清楚。
-- **观景退出**：同步 APK v015 的触屏修复，观景模式显示常驻「退出观景」按钮，提示文字从 Esc 改为「返回键」。
-- **双指手势**：继续保留 v005 的缩放舞台手势校正，双指旋转、平移和触屏两段式放置都按屏幕实际尺寸计算。
+- **布局以云端为主**：本地 `localStorage` 只是缓存。缓存满了不再拒绝保存，布局仍进入「我的布局」并立即上传 Toy 云存储。
+- **本地可只存一部分**：本地缓存放不下全部布局时，优先保留具名和较新的布局；云端恢复后，页面仍显示完整的云端布局列表。
+- **保留 v006 的画质优化**：触屏默认精细画质，精细档保持屏幕分辨率、以较少出图频率换取清晰度；观景模式保留「退出观景」按钮。
 
 ## 原版功能
 
@@ -46,7 +45,7 @@
 | 双指手势 | `CameraRig` 用 `设计高度 / 屏幕实际高度` 校正 OrbitControls 的 `rotateLeft`、`rotateUp`、`pan`；`BuildLayer` 的触屏射线使用实际屏幕边界，缩放舞台下依然跟手 |
 | 首屏提速 | `index.html` 内联加载页；手写字体 CSS 异步加载（约 0.69 MB）；音效不在首屏同步预合成；Toy 首次进入默认加载更轻的「起步小圈」示例 |
 | 搬运说明 | 进入横屏后弹出说明卡（每个浏览器会话一次）：原作者 B站 UID、AI 搬运、本分支源码地址、B站水印不可撤销、版权归原作者 |
-| 云存档 | 使用 Toy `getCloudStorage` / `setCloudStorage` 分块备份当前桌面、我的布局和音量；本地 `localStorage` 始终为主副本 |
+| 云存档 | 使用 Toy `getCloudStorage` / `setCloudStorage` 分块保存当前桌面、我的布局和音量；我的布局以云端为主，本地 `localStorage` 只缓存能放下的部分 |
 | 发布包 | 只上传 `dist/` 的 11 个文件，zip 约 1.9 MB；字体只内联界面实际用到的字形，不再附带 62 个通用回退字体文件，入口页约 2 KB |
 
 字体的取舍：界面上实际出现的汉字、拉丁字母和假名由悠哉字体子集显示；玩家自己输入、界面中从未出现过的生僻字会回退到系统楷体或默认字体。这样不用为不一定会出现的名字下载数 MB 字体。
@@ -72,7 +71,9 @@ Toy 单个云存储值约 1 KB、每个 Toy 最多 128 个键，而一张大桌�
 
 最多 126 个分块键，加上 meta 和 sound 正好 128 个。云端超限时按「具名布局 > 自动留下 > 较新」的顺序保留能放下的内容，并在游戏里提示。
 
-自动存档先在本地写入，约 9 秒后再合并上云；页面隐藏时立即冲刷。遇到 `307044` 限流按 0.9 秒、1.8 秒退避重试，不会在点击或每一帧里写云存储。
+- **我的布局以云端为准**：本地缓存最多约 4,000,000 字符，放不下全部时只保留部分。保存布局先更新应用内列表；本地有空间就同时写 `localStorage`，没有空间就直接上传云端，并立即冲刷，不再等待 9 秒防抖。
+- **启动恢复**：从云端读回完整的布局列表；本地缓存只写能放下的部分，按「具名优先、较新优先」排序。本地放不下不会影响当前页面显示。
+- **当前桌面自动存档**：仍先写本地，约 9 秒后再合并上云；页面隐藏时立即冲刷。遇到 `307044` 限流按 0.9 秒、1.8 秒退避重试，不会在点击或每一帧里写云存储。
 
 ## 本地开发
 
@@ -87,7 +88,7 @@ npm run build:toy    # 产物在 dist/
 ```
 
 测试说明：`npm test` 是原版 Vitest fork 池写法，在受限环境里会被拦。本分支增加 `test:toy` 使用线程池。
-完整测试目前为 **1052 / 1053** 通过，唯一失败是原版 `desktop/layouts.test.ts` 中依赖 `chmod 0555` 让文件夹不可写的用例；Windows 不会真的拒绝写入，因此与网页 / Toy 功能无关。
+完整测试目前为 **1055 / 1056** 通过，唯一失败是原版 `desktop/layouts.test.ts` 中依赖 `chmod 0555` 让文件夹不可写的用例；Windows 不会真的拒绝写入，因此与网页 / Toy 功能无关。
 
 ## 打包与发布
 
@@ -95,13 +96,13 @@ npm run build:toy    # 产物在 dist/
 npm run typecheck
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v006.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v007.zip
 ```
 
 向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.2.0.v006.zip \
+toy update 71807046542336 train-sandbox-toy-v1.2.0.v007.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -113,7 +114,7 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v006.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v006 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v007 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -123,12 +124,13 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v006.zip \
 - **标题**：火车沙盘 Toy版
 - **可见性**：仅链接可见（`LINK_ONLY`）
 - **水印**：开启
-- **状态**：`v001`–`v006` 均已审核通过并上线
+- **状态**：`v001`–`v007` 均已审核通过并上线
 - **v004**：标题栏单独缩到 90% 并上移，避开 B站气泡
 - **v005**：同步上游 1.2（地形、KATO 轨道、编组、观景模式等），修复双指旋转 / 平移不跟手
 - **v006**：触屏默认精细画质、精细档保持屏幕分辨率，合入触屏「退出观景」
+- **v007**：布局改为云端为主，本地缓存可只存一部分；本地满时仍可保存并立即上传云端
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v006.log`，可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v007.log`，可在已登录的 B站浏览器中打开。
 
 源码分支 `Btoy-version` 的 `toy/` 目录镜像本仓库；分支根目录的 Android 代码跟随 APK 主线同步。首个 Toy 提交为 `9b13ba0`。
 

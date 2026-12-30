@@ -8,9 +8,11 @@
 
 import { useStore } from '../app/store';
 import { holdAutosave } from '../app/store/autosave';
+import { type Kept, inOrder } from '../app/store/kept';
 import { MODE_KEY, ORIGIN_KEY, SAVED_AT_KEY, STORAGE_KEY } from '../app/store/saved';
-import { SHELF_AT_KEY, SHELF_PREFIX, readShelf } from '../app/store/shelf';
+import { SHELF_AT_KEY, SHELF_PREFIX } from '../app/store/shelf';
 import { SOUND_KEY, useSettings } from '../sound/settings';
+import { parseFile, serializeFile } from '../core/save';
 import { packText, unpackText } from './codec';
 import { inToyContainer, retryRateLimited, toySdk, withTimeout } from './sdk';
 
@@ -80,6 +82,8 @@ let writing = false;
 let pending: Record<Part, boolean> = { ...NONE };
 let timer: number | undefined;
 let retryTimer: number | undefined;
+/** A layout the local cache could not hold must be written without the usual debounce. */
+let urgent = false;
 let failures = 0;
 let lastMeta: CloudMeta | null = null;
 let lastKept = useStore.getState().kept;
@@ -143,6 +147,24 @@ function readShelfLocal(): ShelfSnapshot {
     // No storage in this context.
   }
   return { entries, at: Math.max(Number(read(SHELF_AT_KEY)) || 0, newest) };
+}
+
+/** The layouts kept by the running app are the source of truth; local storage may only hold part of them. */
+function shelfFromState(): ShelfSnapshot {
+  const kept = useStore.getState().kept;
+  const entries: ShelfEntry[] = kept.map((entry) => ({
+    id: entry.id,
+    text: serializeFile({
+      name: entry.name,
+      time: entry.time,
+      ...(entry.spare ? { spare: true } : {}),
+      data: entry.data,
+    }),
+    time: entry.time,
+    spare: !!entry.spare,
+  }));
+  const newest = kept.reduce((latest, entry) => Math.max(latest, entry.time), 0);
+  return { entries, at: Math.max(Date.now(), newest) };
 }
 
 function readSoundLocal(): SoundSnapshot {
@@ -292,12 +314,24 @@ function removeLocalShelfExcept(keep: Set<string>): void {
 }
 
 function replaceShelfLocal(snapshot: ShelfSnapshot): void {
-  const keep = new Set(snapshot.entries.map((entry) => entry.id));
+  const ordered = [...snapshot.entries].sort(shelfOrder);
+  const keep = new Set(ordered.map((entry) => entry.id));
   removeLocalShelfExcept(keep);
-  for (const entry of snapshot.entries) write(SHELF_PREFIX + entry.id, entry.text);
+  // The local shelf is a best-effort cache. Keep the named and newer layouts first; anything that
+  // does not fit is still in the cloud and remains part of the app state until the next reload.
+  for (const entry of ordered) write(SHELF_PREFIX + entry.id, entry.text);
   write(SHELF_AT_KEY, String(snapshot.at));
-  const shelf = readShelf();
-  useStore.setState({ kept: shelf.kept, sealed: shelf.sealed });
+  const kept: Kept[] = [];
+  let sealed = 0;
+  for (const entry of ordered) {
+    const file = parseFile(entry.text);
+    if (typeof file === 'string') {
+      sealed++;
+      continue;
+    }
+    kept.push({ ...file, name: file.name || '布局', id: entry.id });
+  }
+  useStore.setState({ kept: inOrder(kept), sealed });
   lastKept = useStore.getState().kept;
 }
 
@@ -354,7 +388,7 @@ async function readCloud(sdk: NonNullable<ReturnType<typeof cloud>>): Promise<{
 
 async function writeCloud(sdk: NonNullable<ReturnType<typeof cloud>>): Promise<void> {
   const active = readActiveLocal();
-  const shelf = readShelfLocal();
+  const shelf = shelfFromState();
   const sound = readSoundLocal();
   const activePart = active ? packActive(active) : null;
   const shelfPart = activePart
@@ -409,14 +443,14 @@ async function writeCloud(sdk: NonNullable<ReturnType<typeof cloud>>): Promise<v
   lastMeta = meta;
   if (shelfPart?.trimmed && !trimmedNotice) {
     trimmedNotice = true;
-    message('云存档空间有限，只同步了较新的布局；其余仍留在这台设备上，可导出文件保存');
+    message('云存档空间有限，只同步了较新的布局；其余可能只在本机缓存中，请及时导出文件保存');
   }
 }
 
 function arm(delay: number): void {
   window.clearTimeout(timer);
   if (!ready) return;
-  timer = window.setTimeout(() => void flushToyCloud(), delay);
+  timer = window.setTimeout(() => void flushToyCloud(), urgent ? 0 : delay);
 }
 
 function mark(part: Part): void {
@@ -433,6 +467,7 @@ export async function flushToyCloud(): Promise<boolean> {
   if (!pending.active && !pending.shelf && !pending.sound) return true;
   window.clearTimeout(retryTimer);
   pending = { ...NONE };
+  urgent = false;
   writing = true;
   let failed = false;
   try {
@@ -487,7 +522,7 @@ async function restoreFromCloud(): Promise<void> {
     if (takeActive && found.active) {
       applyActive(found.active);
       reload = true;
-    } else if (found.shelf && !recentShelf && found.shelf.at > localShelf.at) {
+    } else if (found.shelf && !recentShelf && found.shelf.at >= localShelf.at) {
       replaceShelfLocal(found.shelf);
     }
 
@@ -538,6 +573,11 @@ export function startToyCloud(): void {
     // An autosave caused by the first render is not an edit; it must not hide a cloud copy.
     if (!ready && !userInteracted) return;
     mark('active');
+  });
+  window.addEventListener('train:shelf-overflow', () => {
+    // A layout the local cache could not hold must reach the cloud before the page goes away.
+    urgent = true;
+    mark('shelf');
   });
   useStore.subscribe((state) => {
     if (state.kept === lastKept) return;

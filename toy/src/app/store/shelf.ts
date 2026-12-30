@@ -1,5 +1,6 @@
 import { labelled, parseFile, serializeFile } from '../../core/save';
 import { type Kept, inOrder, newId } from './kept';
+import { inToyContainer } from '../../toy/sdk';
 
 /**
  * What the page keeps by itself. Each layout has a place of its own there, and what is there is just
@@ -43,17 +44,38 @@ export function readShelf(): { kept: Kept[]; sealed: number } {
 
 /** Write one of them down, and throw away those that are to `go` for it. Returns whether there was room for it. If not, all of them are as they were. */
 export function putOnShelf({ id, ...layout }: Kept, go: readonly Kept[] = []): boolean {
+  let stored = false;
+  let cloudOnly = false;
   try {
     const text = serializeFile(layout);
     const going = new Set([id, ...go.map((k) => k.id)].map((one) => KEY + one));
     const others = keysOf(localStorage).filter((key) => key.startsWith(KEY) && !going.has(key));
-    if (others.reduce((sum, key) => sum + (localStorage.getItem(key) ?? '').length, text.length) > ROOM) return false;
-    localStorage.setItem(KEY + id, text);
+    if (others.reduce((sum, key) => sum + (localStorage.getItem(key) ?? '').length, text.length) <= ROOM) {
+      localStorage.setItem(KEY + id, text);
+      stored = true;
+    }
   } catch {
-    return false;
+    // The local cache is unavailable or full; below, Toy can still keep the layout in the cloud.
+  }
+  if (!stored) {
+    let canUseCloud = false;
+    try {
+      canUseCloud = inToyContainer();
+    } catch {
+      // Outside a Toy container there is nowhere else to put it.
+    }
+    if (!canUseCloud) return false;
+    cloudOnly = true;
   }
   for (const k of go) takeOffShelf(k.id);
-  touched();
+  if (stored) touched();
+  if (cloudOnly) {
+    try {
+      window.dispatchEvent(new Event('train:shelf-overflow'));
+    } catch {
+      // The store subscription still schedules the cloud copy.
+    }
+  }
   return true;
 }
 
