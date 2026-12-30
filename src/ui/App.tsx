@@ -15,6 +15,7 @@ import { SignalSymbols } from './SignalSymbols';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
+import { TouchKeys } from './TouchKeys';
 import { TrainNumbers } from './TrainNumbers';
 import { useKeyboard } from './useKeyboard';
 
@@ -29,6 +30,7 @@ function Panels() {
       {(drawer === 'list' || drawer === 'check') && <Pins />}
       {drawer === 'size' && <Measures />}
       <TopBar />
+      <TouchKeys />
       {building && !drawer && <PartsBox />}
       <div className="desk">
         <Controller />

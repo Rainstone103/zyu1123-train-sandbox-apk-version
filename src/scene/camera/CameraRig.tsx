@@ -68,6 +68,10 @@ const LONGEST_STEP = 0.1;
 /** Whoever lets go of the table has it come to rest softly: this part of the way that is left goes by in every sixtieth of a second. */
 const DAMPING = 0.14;
 
+/** How far the driver may turn the view by hand each way, and how many degrees a finger across the window turns it. */
+const CAB_PEEK = THREE.MathUtils.degToRad(20);
+const CAB_PEEK_PER_PIXEL = THREE.MathUtils.degToRad(0.08);
+
 /** How wide the controller is with its three parts in a row, and with the line of hints beside it. */
 const IN_ROW = 972;
 const WITH_HINTS = IN_ROW + 12 + 600;
@@ -84,7 +88,7 @@ function openAreas(width: number, height: number, { mode, drawer, admiring }: St
   const areas =
     desk >= IN_ROW
       ? // a desk along the bottom, with the two lines of hints above it if there is no room beside it. An open drawer has none
-        [{ left, top, right, bottom: height - (drawer || desk >= WITH_HINTS ? 170 : 262) }]
+        [{ left, top, right, bottom: height - (drawer || desk >= WITH_HINTS || height <= 600 ? 190 : 262) }]
       : // the controller in the corner: above it, or beside it
         [
           { left, top, right, bottom: height - 420 },
@@ -144,12 +148,15 @@ export function CameraRig() {
   const shown = useStore(shownNow);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const page = useThree((s) => (s.events.connected as HTMLElement | undefined) ?? s.gl.domElement);
+  const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
   const flight = useRef<Flight | null>(null);
   const glide = useRef<Glide | null>(null);
   const looking = useRef<number | null>(null);
+  /** How far the driver has turned the view of the window by hand, in radians. */
+  const cabTurn = useRef(0);
   /** Where the camera was at the table, for as long as the viewer is aboard a train. */
   const home = useRef<Stand | null>(null);
   /** How much higher the camera is than whoever moves it has put it, because of a hill. */
@@ -196,8 +203,64 @@ export function CameraRig() {
   // far enough off to see all of the table
   const board = useStore((s) => s.layout.board);
   useLayoutEffect(() => {
-    controls.maxDistance = Math.max(13000, 4.5 * Math.hypot(widthOf(board), depthOf(board)));
-  }, [controls, board]);
+    const reach = Math.hypot(widthOf(board), depthOf(board));
+    controls.maxDistance = Math.max(13000, 4.5 * reach);
+    // A table of nine and a half metres needs the camera to stand much farther off before it is all in the frame.
+    const far = Math.max(60000, 6 * reach);
+    if (camera.far !== far) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+  }, [controls, board, camera]);
+
+  // In the driver's window a swipe left or right turns the view a little, and no more than twenty degrees each way.
+  useEffect(() => {
+    if (seat !== 'cab') {
+      cabTurn.current = 0;
+      return;
+    }
+    let pointer: number | null = null;
+    let last = 0;
+    const down = (e: PointerEvent): void => {
+      if (pointer !== null) return;
+      pointer = e.pointerId;
+      last = e.clientX;
+      try {
+        canvas.setPointerCapture(pointer);
+      } catch {
+        /* the browser may not take a capture for every pointer */
+      }
+    };
+    const move = (e: PointerEvent): void => {
+      if (e.pointerId !== pointer) return;
+      const dx = e.clientX - last;
+      last = e.clientX;
+      const next = THREE.MathUtils.clamp(cabTurn.current - dx * CAB_PEEK_PER_PIXEL, -CAB_PEEK, CAB_PEEK);
+      if (next === cabTurn.current) return;
+      cabTurn.current = next;
+      invalidate();
+    };
+    const up = (e: PointerEvent): void => {
+      if (e.pointerId !== pointer) return;
+      try {
+        canvas.releasePointerCapture(pointer);
+      } catch {
+        /* it is gone already */
+      }
+      pointer = null;
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+      cabTurn.current = 0;
+    };
+  }, [seat, chosen, canvas, invalidate]);
 
   // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
   const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);
@@ -234,6 +297,7 @@ export function CameraRig() {
         from: new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),
       };
       Object.assign(controls, AT_TRAIN, { enabled: false });
+      invalidate();
       return () => {
         flight.current = null;
         Object.assign(controls, AT_TABLE, { enabled: true });
@@ -242,6 +306,7 @@ export function CameraRig() {
     if (seat === 'cab') {
       const before = here();
       controls.enabled = false;
+      invalidate();
       return () => {
         looking.current = null;
         controls.enabled = true;
@@ -300,10 +365,11 @@ export function CameraRig() {
       const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
       looking.current = heading + rest;
       camera.position.copy(eyes);
+      const look = looking.current + cabTurn.current;
       controls.target.set(
-        eyes.x + Math.cos(looking.current) * AHEAD,
+        eyes.x + Math.cos(look) * AHEAD,
         eyes.y - DOWN,
-        eyes.z - Math.sin(looking.current) * AHEAD,
+        eyes.z - Math.sin(look) * AHEAD,
       );
       camera.lookAt(controls.target);
       camera.rotateZ(-0.5 * lean);

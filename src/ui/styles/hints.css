@@ -47,6 +47,9 @@
   box-shadow: 2px 3px 0 rgba(48, 39, 30, 0.18);
   font-size: 13.5px;
   animation: toast-in 0.18s ease-out;
+  /* A message is to be read even over the panels and the touch keys, and it must not catch a tap meant for them. */
+  z-index: 10;
+  pointer-events: none;
 }
 
 /* over a drawer it stands in the middle of that, where it hides nothing that can be clicked */

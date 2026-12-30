@@ -45,7 +45,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 15px;
-  padding: 6px 7px;
+  /* the top strip inside the frame holds the little fold mark at the right */
+  padding: 30px 7px 6px;
 }
 
 .controller > * + * {
@@ -356,6 +357,7 @@
   .controller {
     flex-direction: column;
     width: 336px;
+    padding: 6px 7px;
   }
 
   .controller > * + * {
@@ -366,6 +368,8 @@
 
   .train-cards {
     grid-template-columns: repeat(3, 1fr);
+    /* room at the right for the fold mark, which then needs no strip above */
+    padding-right: 32px;
   }
 
   .at-hand {
@@ -380,4 +384,50 @@
   .desk > .hint {
     max-width: max(280px, calc(100cqw - 348px));
   }
+}
+
+/* ---- the little fold mark inside the top-right corner, and the way back when the controller is put away ---- */
+
+.controller {
+  position: relative;
+}
+
+.panel-fold {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  z-index: 2;
+  display: grid;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  place-items: center;
+}
+
+.panel-fold:hover,
+.panel-fold:active,
+.panel-fold:focus-visible {
+  background: var(--ochre-pale);
+}
+
+.panel-fold svg,
+.panel-peek svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.panel-peek {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

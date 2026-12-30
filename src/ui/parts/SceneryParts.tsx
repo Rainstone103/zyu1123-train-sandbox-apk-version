@@ -46,13 +46,17 @@ export function SceneryParts() {
   const inChina = useStore((s) => isChinaHere(s, ...middleOf(s.layout.board)));
   const shelf = SHELVES.find(({ name }) => name === open) ?? SHELVES[0];
   return (
-    <>
-      <ShelfNames about="哪一类场景" names={SHELVES.map(({ name }) => name)} open={shelf.name} onOpen={(name) => setOpen((last = name))} across={7} />
-      <div key={shelf.name} className="parts-list stamps">
-        {shelf.parts.map((part) => (
-          <SceneryPart key={part.name} part={part} inChina={inChina} />
-        ))}
+    <div className="parts-columns">
+      <div className="parts-menu">
+        <ShelfNames about="哪一类场景" names={SHELVES.map(({ name }) => name)} open={shelf.name} onOpen={(name) => setOpen((last = name))} across={1} />
       </div>
-    </>
+      <div className="parts-items">
+        <div key={shelf.name} className="parts-list stamps">
+          {shelf.parts.map((part) => (
+            <SceneryPart key={part.name} part={part} inChina={inChina} />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

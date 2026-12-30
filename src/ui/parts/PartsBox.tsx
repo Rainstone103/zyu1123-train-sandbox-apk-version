@@ -16,7 +16,7 @@ type Tab = 'track' | 'scenery' | 'ground';
 const TABS: readonly { tab: Tab; name: string; about: string }[] = [
   { tab: 'track', name: '轨道', about: '点一样拿起来放到桌上，拖过去也行' },
   { tab: 'scenery', name: '场景', about: '点一样拿起来放到桌上，拖过去也行' },
-  { tab: 'ground', name: '地形', about: '选一样，按住鼠标在桌面上涂' },
+  { tab: 'ground', name: '地形', about: '选一样，按住屏幕在桌面上涂' },
 ];
 
 /** What the box was opened at when it was last put away: that is where it opens again. `colours` has the colour last taken of every bridge that comes in more than one. */
@@ -129,7 +129,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
   );
 }
 
-/** All the track there is, that of each system by itself and a shelf at a time. */
+/** All the track there is, one system and a shelf at a time. The choices stay at the left; the parts come out at the right. */
 function Track() {
   const [system, setSystem] = useKept('system');
   const [open, setOpen] = useKept('shelf');
@@ -140,46 +140,50 @@ function Track() {
   const groups = contents(shelf, bed);
   const own = shelf.id === OWN_SHELF;
   return (
-    <>
-      <div className="segmented wide systems" role="group" aria-label="哪一家的轨道">
-        {(['t', 'k'] as const).map((of) => (
-          <button key={of} aria-pressed={of === system} title={`尺寸和接头照着 ${SYSTEMS[of].range}`} onClick={() => setSystem(of)}>
-            {SYSTEMS[of].name}
-            <span className="maker">{SYSTEMS[of].maker}</span>
-          </button>
-        ))}
-      </div>
-      <ShelfNames
-        about="哪一类轨道"
-        names={shelves.map(({ name }) => name)}
-        open={shelf.name}
-        onOpen={(name) => setOpen(shelves.find((s) => s.name === name)!.id)}
-        across={6}
-      />
-      {shelf.beds && (
-        <div className="segmented wide" role="group" aria-label="铺在什么上面">
-          {shelf.beds.map((on) => (
-            <button key={on} aria-pressed={on === lying} onClick={() => setBed(on)}>
-              {LYING[on]}
+    <div className="parts-columns">
+      <div className="parts-menu">
+        <div className="segmented wide systems" role="group" aria-label="哪一家的轨道">
+          {(['t', 'k'] as const).map((of) => (
+            <button key={of} aria-pressed={of === system} title={`尺寸和接头照着 ${SYSTEMS[of].range}`} onClick={() => setSystem(of)}>
+              {SYSTEMS[of].name}
+              <span className="maker">{SYSTEMS[of].maker}</span>
             </button>
           ))}
         </div>
-      )}
-      {(own || slopes(groups)) && <Slope />}
-      {/* another shelf is seen from its top */}
-      <div key={`${system}${shelf.id}${lying}`} className="parts-list">
-        {own && <OwnTrack system={system} card={(id) => <TrackPart key={id} def={getDef(id)} />} />}
-        {groups.map(({ title, note, parts, signals }) => (
-          <Group key={title} title={title} note={note}>
-            {parts.map((def) => (
-              <TrackPart key={def.id} def={def} />
+        <ShelfNames
+          about="哪一类轨道"
+          names={shelves.map(({ name }) => name)}
+          open={shelf.name}
+          onOpen={(name) => setOpen(shelves.find((s) => s.name === name)!.id)}
+          across={1}
+        />
+        {shelf.beds && (
+          <div className="segmented wide" role="group" aria-label="铺在什么上面">
+            {shelf.beds.map((on) => (
+              <button key={on} aria-pressed={on === lying} onClick={() => setBed(on)}>
+                {LYING[on]}
+              </button>
             ))}
-            {signals?.map((label) => <SignalPart key={label.kind} {...label} />)}
-            {signals && <Rules rules={RULES} />}
-          </Group>
-        ))}
+          </div>
+        )}
+        {(own || slopes(groups)) && <Slope />}
       </div>
-    </>
+      <div className="parts-items">
+        {/* another shelf is seen from its top */}
+        <div key={`${system}${shelf.id}${lying}`} className="parts-list">
+          {own && <OwnTrack system={system} card={(id) => <TrackPart key={id} def={getDef(id)} />} />}
+          {groups.map(({ title, note, parts, signals }) => (
+            <Group key={title} title={title} note={note}>
+              {parts.map((def) => (
+                <TrackPart key={def.id} def={def} />
+              ))}
+              {signals?.map((label) => <SignalPart key={label.kind} {...label} />)}
+              {signals && <Rules rules={RULES} />}
+            </Group>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -193,15 +197,17 @@ export function PartsBox() {
   };
   return (
     <aside className="panel parts" aria-label="零件盒">
-      <h2>零件盒</h2>
-      <p className="sub">{TABS.find((t) => t.tab === tab)!.about}</p>
-      <div className="segmented wide" role="tablist" aria-label="零件种类">
-        {TABS.map((t) => (
-          <button key={t.tab} role="tab" aria-selected={t.tab === tab} onClick={() => turnTo(t.tab)}>
-            {t.name}
-          </button>
-        ))}
+      <div className="parts-head">
+        <h2>零件盒</h2>
+        <div className="segmented" role="tablist" aria-label="零件种类">
+          {TABS.map((t) => (
+            <button key={t.tab} role="tab" aria-selected={t.tab === tab} onClick={() => turnTo(t.tab)}>
+              {t.name}
+            </button>
+          ))}
+        </div>
       </div>
+      <p className="sub">{TABS.find((t) => t.tab === tab)!.about}</p>
       {tab === 'track' ? <Track /> : tab === 'scenery' ? <SceneryParts /> : <GroundTools />}
     </aside>
   );

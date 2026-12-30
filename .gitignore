@@ -1,4 +1,8 @@
 node_modules
 dist
+dist-android
 release
+android/build
+android/assets
+*.keystore
 .DS_Store

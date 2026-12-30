@@ -18,6 +18,13 @@ if (document.createElement('canvas').getContext('webgl2')) {
   void useStore.getState().lookAgain();
   startSound();
   expose({ useStore, sim });
+  // The Android shell hands files that were opened or shared with the app over to the page.
+  (globalThis as { __androidImport?: (files: { name: string; text: string }[]) => void }).__androidImport = (files) =>
+    useStore.getState().bringIn(files);
+  // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
+  if (new URLSearchParams(location.search).has('debug')) {
+    (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+  }
   show(<App />);
 } else {
   show(<NoPicture />);

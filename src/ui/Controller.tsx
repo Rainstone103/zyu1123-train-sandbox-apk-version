@@ -1,6 +1,7 @@
 import { type PointerEvent, useRef, useSyncExternalStore } from 'react';
 import { MOST_TRAINS, type Train, type TrainSpec, sim, topSpeedOf } from '../app/fleet';
 import { follow } from '../app/sim';
+import { usePanel } from '../app/panel';
 import { chosenTrain, specAtHand, useStore } from '../app/store';
 import { DEG, clamp } from '../core/math';
 import { type Goods, liveryOf, modelSpeedToKmh, partnersOf, trainType } from '../data/trains';
@@ -189,9 +190,31 @@ export function Controller() {
   const [partner] = partnersOf(type, livery.id);
   const throttle = own?.throttle ?? 0;
   const direction = own?.direction ?? 1;
+  const hidden = usePanel((s) => s.hidden);
+
+  /** Put the controller away, or bring it back. The view on the table stays as it is. */
+  const show = (hide: boolean): void => {
+    usePanel.getState().setHidden(hide);
+  };
+
+  if (hidden) {
+    return (
+      <button className="btn small quiet panel-peek" onClick={() => show(false)} title="显示调度面板" aria-label="显示调度面板">
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d="M3.5 10 8 5.5 12.5 10" />
+        </svg>
+        调度
+      </button>
+    );
+  }
 
   return (
     <section className="panel controller" aria-label="控制器">
+      <button className="panel-fold" onClick={() => show(true)} title="隐藏调度面板" aria-label="隐藏调度面板">
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d="M3.5 6 8 10.5 12.5 6" />
+        </svg>
+      </button>
       <div className="train-cards" role="group" aria-label="桌上的列车">
         {trains.map((t) => (
           <TrainCard key={t.id} train={t} chosen={t === own} />

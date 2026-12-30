@@ -1,6 +1,7 @@
 import { type ThreeEvent, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { isBuilding, useStore } from '../../app/store';
+import { type State, isBuilding, useStore } from '../../app/store';
 import { portPose } from '../../core/layout';
 import { getDef } from '../../core/pieces';
 import { piersUnder } from '../../core/piers';
@@ -17,6 +18,20 @@ const OPEN_END = new THREE.RingGeometry(6.5, 9.6, 32);
 /** There are so many of them round a turntable that they are smaller there. */
 const OPEN_PLACE = new THREE.RingGeometry(3.4, 5.4, 24);
 const spot = new THREE.Vector3();
+
+/** How near a second tap has to be to the first one, in CSS pixels, to put down what the first showed. */
+const SAME_PLACE = 32;
+
+/** In the Android shell the mouse cannot hover either: every map tap is only the preview first. */
+const android = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+
+/** What is in hand, so that a preview does not carry over to another piece. */
+function keyOf(s: State): string {
+  if (s.mode !== 'build') return '';
+  if (s.tool.type === 'place') return `place:${s.tool.def}`;
+  if (s.tool.type === 'scenery') return `scenery:${s.tool.kind}`;
+  return '';
+}
 
 /** A marker at every end that has nothing joined to it yet. Those in a mountain show through it. */
 function OpenEnds() {
@@ -65,25 +80,107 @@ function GhostPiece() {
 /** Everything that turns the mouse into track on the table. */
 export function BuildLayer() {
   const building = useStore(isBuilding);
+  const toolKey = useStore(keyOf);
   const pointerAt = useStore((s) => s.pointerAt);
   const clickTable = useStore((s) => s.clickTable);
   const get = useThree((s) => s.get);
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const page = useThree((s) => s.gl.domElement);
+  /** Where the last press on the table fell, and what was in hand then. */
+  const lastDown = useRef<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+    lean: { x: number; y: number };
+    grain: number;
+    key: string;
+  } | null>(null);
+  /** Where a first tap has shown what is in hand, waiting for a second tap near it. */
+  const preview = useRef<{ clientX: number; clientY: number; key: string } | null>(null);
+
+  useEffect(() => {
+    preview.current = null;
+  }, [toolKey]);
 
   // The mouse is followed on the plane of the table top, whatever it is over.
   const pointed = ({ ray, camera }: ThreeEvent<MouseEvent>, tell: typeof pointerAt): void => {
     const sight = sightOf(ray);
     if (sight) tell(sight.x, sight.y, sight.lean, grainAt(camera as THREE.PerspectiveCamera, spot.set(sight.x, 0, -sight.y), get().size.height));
   };
+
+  /** Remember where a press on the table fell, for the click that follows it. */
+  const rememberPress = (clientX: number, clientY: number, ray: THREE.Ray): void => {
+    const sight = sightOf(ray);
+    if (!sight) return;
+    const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
+    pointerAt(sight.x, sight.y, sight.lean, grainSize);
+    lastDown.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key: keyOf(useStore.getState()) };
+  };
+
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
+  const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!android || !keyOf(useStore.getState())) return;
+    rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
+  };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
-    const { tool, placingTrain } = useStore.getState();
-    const slop = tool.type === 'select' && !placingTrain ? CLICK_SLOP : LAYING_SLOP;
+    const state = useStore.getState();
+    const key = keyOf(state);
+    if (android && key) {
+      const down = lastDown.current && lastDown.current.key === key ? lastDown.current : null;
+      const shown = preview.current;
+      if (down) {
+        // The world position is the one the ghost was made at, not a ray taken later from the click.
+        if (shown && shown.key === key && Math.hypot(shown.clientX - down.clientX, shown.clientY - down.clientY) <= SAME_PLACE) {
+          preview.current = null;
+          clickTable(down.x, down.y, down.lean, down.grain);
+        } else {
+          preview.current = { clientX: down.clientX, clientY: down.clientY, key };
+        }
+        return;
+      }
+      // A click without the press we saw (an accessibility click, say): the click itself shows the place first.
+      const sight = sightOf(e.ray);
+      if (!sight) return;
+      const clientX = e.nativeEvent.clientX;
+      const clientY = e.nativeEvent.clientY;
+      const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
+      if (shown && shown.key === key && Math.hypot(shown.clientX - clientX, shown.clientY - clientY) <= SAME_PLACE) {
+        preview.current = null;
+        clickTable(sight.x, sight.y, sight.lean, grainSize);
+      } else {
+        preview.current = { clientX, clientY, key };
+      }
+      return;
+    }
+    const slop = state.tool.type === 'select' && !state.placingTrain ? CLICK_SLOP : LAYING_SLOP;
     if (e.delta <= slop) pointed(e, clickTable);
   };
 
+  // A finger that goes straight down does not move first, and the event system may not pass the
+  // pointer down on to what is in hand: follow it here, on the way down, before the click comes.
+  useEffect(() => {
+    if (!android) return;
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const place = (event: PointerEvent): void => {
+      if (event.button !== 0 || event.target !== page || !keyOf(useStore.getState())) return;
+      const box = page.getBoundingClientRect();
+      ndc.set(
+        ((event.clientX - box.left) / size.width) * 2 - 1,
+        -((event.clientY - box.top) / size.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(ndc, camera);
+      rememberPress(event.clientX, event.clientY, raycaster.ray);
+    };
+    page.addEventListener('pointerdown', place, true);
+    return () => page.removeEventListener('pointerdown', place, true);
+  }, [camera, size, page, pointerAt]);
+
   return (
     <>
-      <mesh rotation-x={-Math.PI / 2} onPointerMove={onPointerMove} onClick={onClick}>
+      <mesh rotation-x={-Math.PI / 2} onPointerMove={onPointerMove} onPointerDown={onPointerDown} onClick={onClick}>
         <planeGeometry args={[ROOM, ROOM]} />
         <meshBasicMaterial visible={false} />
       </mesh>
