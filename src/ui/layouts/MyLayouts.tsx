@@ -1,11 +1,12 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { homeOf, useStore } from '../../app/store';
 import type { Kept } from '../../app/store/kept';
+import { isBare } from '../../core/layout';
 import { sampleById } from '../../core/samples';
 import { LONGEST_NAME } from '../../core/save';
 import { LayoutMap } from './LayoutMap';
 import { sendOut, takeIn } from './files';
-import { planOf } from './plans';
+import { usePlan } from './plans';
 
 const when = (time: number): string => {
   const then = new Date(time);
@@ -16,7 +17,7 @@ const when = (time: number): string => {
 /** What is on the table, and whether it has been put away. */
 function useTableNote(): string {
   return useStore((s) => {
-    if (!s.layout.pieces.length && !s.layout.scenery.length) return '桌面还空着';
+    if (isBare(s.layout)) return '桌面还空着';
     const same = s.origin?.layout === s.layout;
     const home = homeOf(s);
     if (home?.spare) return same ? '桌上这张是自动留下的，还没取名' : '桌上这张还没存过';
@@ -29,7 +30,7 @@ function useTableNote(): string {
 /** The table now, to be put away, and files to be brought in. */
 function Bar() {
   const note = useTableNote();
-  const bare = useStore((s) => !s.layout.pieces.length && !s.layout.scenery.length);
+  const bare = useStore((s) => isBare(s.layout));
   const again = useStore((s) => !!homeOf(s) && !homeOf(s)?.spare);
   const keep = useStore((s) => s.keep);
   const picker = useRef<HTMLInputElement>(null);
@@ -131,11 +132,12 @@ function Card({ kept }: { kept: Kept }) {
   const onTable = useStore((s) => s.origin?.id === kept.id);
   // what is thrown away does not come back, so it takes a second click
   const [sure, setSure] = useState(false);
-  const { layout, trains } = planOf(kept.data);
+  const plan = usePlan(kept.data);
+  const { board, pieces, trains } = kept.data;
   return (
     <article className="card kept" data-on-table={onTable || undefined}>
       <button className="card-open" onClick={() => openKept(kept.id)} title="铺到桌上">
-        <LayoutMap layout={layout} trains={trains} />
+        <LayoutMap map={plan?.map ?? { board, paths: [] }} trains={plan?.trains} />
         {!naming && <span className="card-name">{kept.name}</span>}
       </button>
       {naming && <NameField kept={kept} />}
@@ -143,7 +145,7 @@ function Card({ kept }: { kept: Kept }) {
         {/* one without a name goes by that already */}
         {!kept.spare && <span className="card-train">{when(kept.time)}</span>}
         <span className="card-train">
-          轨道 {layout.pieces.length} 块{trains.length > 0 && ` · ${trains.length} 列车`}
+          轨道 {pieces.length} 块{trains.length > 0 && ` · ${trains.length} 列车`}
         </span>
       </span>
       {sure ? (

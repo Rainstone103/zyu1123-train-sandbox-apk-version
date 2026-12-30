@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BOARD } from './board';
 import { SAMPLES } from './samples';
 import { LONGEST_NAME, type SaveData, fileNameOf, parseFile, parseSave, serializeFile, serializeSave, tidyName } from './save';
+import { keyOf, tileOf } from './terrain/field';
+
+/** A hill of 20 mm at one corner of a tile, and a hole of 5 mm. */
+const near = new Map([[keyOf(-2, 1), tileOf(Int16Array.from({ length: 256 }, (_, i) => (i === 40 ? 20 * 64 : i === 90 ? -5 * 64 : 0)))!]]);
 
 describe('saving', () => {
   const { layout } = SAMPLES[0].build();
@@ -16,12 +20,29 @@ describe('saving', () => {
       held: ['g1'],
       trains: [
         { id: 1, route: [{ piece: 's13', path: 0, dir: 1 as const }], front: 150, direction: 1 as const, spec: { type: '103', livery: 'yamanote', cars: 4 } },
-        { id: 4, route: [{ piece: 's3', path: 0, dir: -1 as const }], front: 250, direction: -1 as const, spec: { type: 'df4b', livery: 'green', cars: 3, load: ['tank', 'army-tank'] } },
+        { id: 4, route: [{ piece: 's3', path: 0, dir: -1 as const }], front: 250, direction: -1 as const, spec: { type: 'df4b', livery: 'green', cars: 3, load: ['tank', 'army-tank'], double: true as const } },
+        { id: 5, route: [{ piece: 's5', path: 0, dir: 1 as const }], front: 20, direction: 1 as const, spec: { type: 'e5', livery: 'hayabusa', cars: 10, behind: { type: 'e6', livery: 'komachi', cars: 7 } } },
       ],
       chosen: 4,
       boxed: { type: 'd51', livery: 'blue', cars: 6 },
     };
     expect(parseSave(serializeSave(data))).toEqual(data);
+    expect(parseSave(serializeSave({ ...data, terrain: near }))).toEqual({ ...data, terrain: near });
+  });
+
+  it('can still be read by the versions before, as long as there is nothing on it that they do not know', () => {
+    const data: SaveData = { ...layout, switches: {}, held: [], trains: [], chosen: null, boxed: { type: 'd51', livery: 'blue', cars: 6 } };
+    expect(JSON.parse(serializeSave(data)).version).toBe(5);
+    expect(JSON.parse(serializeSave({ ...data, terrain: near })).version).toBe(6);
+    // and one of that version has none
+    expect(parseSave(serializeSave(data))).not.toHaveProperty('terrain');
+    const at = { x: 0, y: 900, z: 0, h: 0 };
+    const versionWith = (def: string): number => JSON.parse(serializeSave({ ...data, pieces: [...data.pieces, { id: 'new', def, pose: at }] })).version;
+    expect(['S280^10', 'C317-45-PC', 'HS280', 'E70-PC', 'TN280'].map(versionWith)).toEqual([5, 5, 5, 5, 5]);
+    expect(['KS248', 'KS62J', 'S280-WP', 'V70', 'V70~81.5', 'OS123', 'AP140', 'TT160', 'ES160', 'E40-WP'].map(versionWith)).toEqual(Array(10).fill(7));
+    const standing = (kind: string): number => JSON.parse(serializeSave({ ...data, scenery: [...data.scenery, { id: 'new', kind, pose: at, variant: 0.5 }] })).version;
+    expect(['platform', 'platform-roof-cn', 'station', 'tree'].map(standing)).toEqual([5, 5, 5, 5]);
+    expect(['platform-stairs', 'platform-wood-cn', 'platform^55', 'island', 'island-roof~50-cn'].map(standing)).toEqual([7, 7, 7, 7, 7]);
   });
 
   it('has the usual table where none was written down, or none that there can be', () => {
@@ -52,6 +73,12 @@ describe('saving', () => {
     for (const odd of [undefined, null, 'tank', { length: 3 }]) expect(boxed(odd)).toEqual({ type: 'df4b', livery: 'green', cars: 3 });
   });
 
+  it('takes nothing but a train for what is coupled to one', () => {
+    const boxed = (more: object) => parseSave(JSON.stringify({ version: 5, pieces: [], boxed: { type: 'e5', livery: 'hayabusa', cars: 10, ...more } }))?.boxed;
+    expect(boxed({ behind: { type: 'e6', livery: 7, cars: 'all', behind: { type: 'e5' } } })?.behind).toEqual({ type: 'e6', livery: '', cars: 0 });
+    for (const odd of [{ behind: 'e6' }, { behind: null }, { behind: ['e6'] }, { double: 1 }, { double: 'yes' }]) expect(boxed(odd)).toEqual({ type: 'e5', livery: 'hayabusa', cars: 10 });
+  });
+
   it('still reads a layout saved before there was scenery', () => {
     const old = JSON.stringify({ version: 1, pieces: layout.pieces, switches: {}, train: null });
     const read = parseSave(old);
@@ -62,7 +89,7 @@ describe('saving', () => {
   it('refuses text that is not a layout', () => {
     expect(parseSave('')).toBeNull();
     expect(parseSave('{"version":1}')).toBeNull();
-    expect(parseSave('{"version":6,"pieces":[]}')).toBeNull();
+    expect(parseSave('{"version":8,"pieces":[]}')).toBeNull();
     expect(parseSave('{"version":2,"pieces":[{"id":"a","def":"S999","pose":{"x":0,"y":0,"z":0,"h":0}}]}')).toBeNull();
     expect(parseSave('{"version":2,"pieces":[{"id":"a","def":"S280","pose":{"x":0,"y":null,"z":0,"h":0}}]}')).toBeNull();
   });
@@ -128,6 +155,7 @@ describe('a layout as a file', () => {
     expect(parseFile(serializeFile({ name: '江边的小镇', time: 1_798_350_000_000, data }))).toEqual({ name: '江边的小镇', time: 1_798_350_000_000, data });
     expect(parseFile(serializeFile({ name: '', time: 0, spare: true, data }))).toEqual({ name: '', time: 0, spare: true, data });
     expect(JSON.parse(file({})).app).toBe('train-sandbox');
+    expect(parseFile(serializeFile({ name: '山', time: 5, data: { ...data, terrain: near } }))).toEqual({ name: '山', time: 5, data: { ...data, terrain: near } });
   });
 
   it('is read from the table of an earlier version as well, which had no name', () => {
