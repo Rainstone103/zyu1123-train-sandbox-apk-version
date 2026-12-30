@@ -37,6 +37,8 @@
 html[data-toy-page='1'] .topbar {
   transform: scale(0.9);
   transform-origin: 0 0;
+  /* Keep the settings slip above the desk when it reaches down past the controller. */
+  z-index: 20;
 }
 
 /* Absolutely positioned panels ignore their parent's padding, so the whole interface lives in a

@@ -100,6 +100,14 @@ v003 改为：
 - 新增 `shelf-cloud.test.ts`：验证本地缓存满时 Toy 仍接受保存并转由云端保存；无 Toy 云存储时仍拒绝。
 - 浏览器实测（模拟 Toy SDK、本地塞入 4,000,000 字符占位）：本地缓存满后保存布局，本地新键不存在，云端立即出现 6 个分块 + meta；重新载入页面后，布局从云端恢复到「我的布局」，画布正常。
 
+### v008 设置页加入原作者主页入口（仅 Btoy）
+
+- 设置面板底部新增“原作者”一栏和「前往原作者主页」按钮，目标为 `https://space.bilibili.com/175974006`。
+- 使用普通 `<a target="_blank" rel="noopener noreferrer">` 在新标签页打开，明确不在 Toy iframe 内加载作者主页。
+- 设置面板底部增加一行 `Toy 迭代号（008）`，迭代号从 `toy-version.txt` 读取。
+- Btoy 的 `.topbar` 提升到 `z-index: 20`，避免设置面板向下覆盖控制器时被遮住；CF 镜像不受影响。
+- 只修改 Btoy 的 `Settings.tsx` 与 `slips.css`；CF 镜像保持原样，不带此入口。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

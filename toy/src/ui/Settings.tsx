@@ -3,6 +3,10 @@ import { usePace } from '../scene/drawing/pacing';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
 import { Slip } from './Slip';
 import { QUALITIES } from './labels';
+import toyVersion from '../../toy-version.txt?raw';
+
+const AUTHOR_SPACE = 'https://space.bilibili.com/175974006';
+const TOY_ITERATION = toyVersion.trim().split('.v').pop() ?? '';
 
 const ABOUT: Record<Choice, string> = {
   auto: '按电脑快慢自己调',
@@ -54,12 +58,32 @@ function Points() {
   );
 }
 
+/** A way out of the Toy frame to the original author's space in a separate tab, never inside the iframe. */
+function Author() {
+  return (
+    <section className="setting">
+      <h3>原作者</h3>
+      <a
+        className="btn quiet author-home"
+        href={AUTHOR_SPACE}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        前往原作者主页
+      </a>
+      <p>zyu1123 · B站 UID 175974006</p>
+    </section>
+  );
+}
+
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name="设置" title="画质、道岔指示">
+    <Slip name="设置" title="画质、道岔指示、原作者">
       <Quality />
       <Points />
+      <Author />
+      <p className="toy-iteration">Toy 迭代号（{TOY_ITERATION}）</p>
     </Slip>
   );
 }

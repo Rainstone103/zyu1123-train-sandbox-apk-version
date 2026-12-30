@@ -36,6 +36,23 @@
   font-size: 13.5px;
 }
 
+/* The way to the original author's B站 space, inside the settings slip. */
+.setting .author-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.slip .toy-iteration {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
 /* ---- the sound: its mark, and a dial for each kind ---- */
 
 .speaker {
