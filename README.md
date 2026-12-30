@@ -7,11 +7,9 @@ APK 约 4.2 MB，不内置浏览器内核，也没有任何额外权限。
 - 最新 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)
 - 当前版本：**1.1.0.v005**（上游 1.1.0，迭代 005）
 - 包名：`io.github.zyu1123.trainsandbox`
-- 布局示例：[examples/火车沙盘-江南春晓.json](examples/火车沙盘-江南春晓.json) — 在「布局 → 我的布局 → 导入文件」里选它即可
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
 
 ![零件盒：轨道/场景在标题右边，左栏分类、右栏零件](docs/android-parts.png)
-![示例布局 江南春晓](docs/android-jiangnan.png)
 ![驾驶室前方视角](docs/android-cab.png)
 
 （图为 1040×468 横屏下的界面；手机上的 WebView 会按屏幕缩放。）
@@ -58,7 +56,7 @@ Android 端与触屏有关的操作：
 
 ## 布局文件
 
-布局文件是普通 JSON，一个文件一张桌子。导入后会把布局存进当前布局文件夹。示例 `examples/火车沙盘-江南春晓.json` 是一圈带待避线的环线，里面有水乡小镇、湖心亭、砖塔、四合院、稻田、花田、柳树以及一列人民型蒸汽客车和一列东风 4B 客车。
+布局文件是普通 JSON，一个文件一张桌子。导入后会把布局存进当前布局文件夹；应用内置的官方示例布局不受影响。
 
 布局文件夹默认是应用专属的
 `Android/data/io.github.zyu1123.trainsandbox/files/layouts`；
@@ -69,7 +67,7 @@ Android 端与触屏有关的操作：
 - 版本号规则：`{上游 package.json 版本}.v{迭代次数，三位}`，例如 `1.1.0.v005`。
 - 迭代次数记录在 `android/iteration.txt`。`versionCode` 由上游主 / 次 / 修版本和迭代次数计算，保证递增。
 - **每累计到 5 的倍数（v005、v010、v015…）发布一次 GitHub Release**。当前 `1.1.0.v005` 是首个公开 Release。v001–v003 是本地迭代版本。
-- 每次发布附带 APK、布局示例和对应源码。
+- 每次发布附带 APK 和对应源码。
 
 ## 构建
 
@@ -103,7 +101,6 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `android/` — WebView 壳、布局文件夹桥、资源与构建脚本
 - `src/` — 原版的页面源码（React + three.js）
 - `desktop/` — 原版桌面打包相关源码与字体许可
-- `examples/` — 可导入的布局文件
 - `public/android-bridge.js` — 把 WebView 原生能力接成页面接口
 - `docs/` — 上游文档图与 Android 端截图
 - `THIRD-PARTY-NOTICES.md` — 随应用分发的开源库许可
