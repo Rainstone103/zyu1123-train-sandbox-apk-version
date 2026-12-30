@@ -1,10 +1,15 @@
+import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useStore } from '../app/store';
 import { depthOf, widthOf } from '../core/board';
-import { MAT, PAINT } from './drawing/look';
+import { HIGHEST } from '../core/terrain/field';
+import { PAINT } from './drawing/look';
+import { usePace } from './drawing/pacing';
+import { GRADES } from './drawing/quality';
 import { sun } from './drawing/sun';
-import { BOARD_THICKNESS, gridLines, sheetPlane, tableTop } from './ground';
+import { BOARD_THICKNESS, sheetPlane } from './ground';
+import { Terrain } from './terrain/Terrain';
 
 /** What everything stands on, and the light that falls on it. */
 
@@ -12,13 +17,15 @@ import { BOARD_THICKNESS, gridLines, sheetPlane, tableTop } from './ground';
 const FROM = new THREE.Vector3(-1250, 2100, 1500);
 /** The tallest houses. */
 const TALL = 220;
-/** Millimetres to a pixel of the shadows, and how many pixels there are across at the most: shadows are less sharp on a very large table. */
+/** Millimetres to a pixel of the shadows, at the least: they are less sharp on a very large table, or where not much can be done. */
 const GRAIN = 0.93;
-const FINEST = 4096;
 
 /** The light on the table. Its shadows take in the whole of it, and no more. */
 export function Light() {
   const board = useStore((s) => s.layout.board);
+  const hilly = useStore((s) => !!s.layout.terrain);
+  const most = usePace((s) => GRADES[s.step.grade].shadows);
+  const invalidate = useThree((s) => s.invalidate);
   const light = useMemo(sun, []);
   useEffect(() => () => light.dispose(), [light]);
 
@@ -30,22 +37,26 @@ export function Light() {
     // A directional light's shadow camera has to stand outside the whole table, or the far edge falls behind it.
     const back = Math.max(0, spread + 600 - FROM.length());
     const lightReach = FROM.length() + back;
-    const far = Math.ceil(lightReach + spread + 200);
+    // A large table and its hills need the shadow camera to see all the way past the far edge.
+    const far = Math.max(7000, Math.ceil(lightReach + spread + 200 + TALL + (hilly ? HIGHEST : 0)));
     light.target.position.copy(middle);
     light.position.copy(middle).add(FROM).addScaledVector(along, back);
     light.target.updateMatrixWorld();
     // the corners of the table as the light sees them, in the plane that it falls on squarely
     const right = new THREE.Vector3(0, 1, 0).cross(FROM).normalize();
     const up = FROM.clone().cross(right).normalize();
-    const reach = (axis: THREE.Vector3): number => (Math.abs(axis.x) * width + Math.abs(axis.z) * depth) / 2 + axis.y * TALL + 60;
-    const [across, high] = [reach(right), reach(up)];
-    const grain = Math.max(GRAIN, (2 * across) / FINEST, (2 * high) / FINEST);
+    const reach = (axis: THREE.Vector3): number => (Math.abs(axis.x) * width + Math.abs(axis.z) * depth) / 2 + 60;
+    const [across, low] = [reach(right), reach(up)];
+    // what stands on the table reaches further up from there, but nothing reaches further down
+    const high = low + up.y * (TALL + (hilly ? HIGHEST : 0));
+    const grain = Math.max(GRAIN, (2 * across) / most, (low + high) / most);
     const { camera, mapSize } = light.shadow;
-    mapSize.set(Math.ceil((2 * across) / grain), Math.ceil((2 * high) / grain));
-    Object.assign(camera, { left: -across, right: across, top: high, bottom: -high, near: 100, far });
+    mapSize.set(Math.ceil((2 * across) / grain), Math.ceil((low + high) / grain));
+    Object.assign(camera, { left: -across, right: across, top: high, bottom: -low, near: 100, far });
     camera.updateProjectionMatrix();
     light.shadow.normalBias = (1.2 * grain) / GRAIN;
-  }, [board, light]);
+    invalidate();
+  }, [board, hilly, most, light, invalidate]);
 
   return (
     <>
@@ -56,18 +67,11 @@ export function Light() {
 }
 
 export function Table() {
-  const board = useStore((s) => s.layout.board);
-  const building = useStore((s) => s.mode === 'build');
   const sheet = useMemo(() => sheetPlane(PAINT.sheet), []);
-  const table = useMemo(() => tableTop(board), [board]);
-  useEffect(() => () => table.geometry.dispose(), [table]);
-  const grid = useMemo(() => gridLines(board), [board]);
-  useEffect(() => () => grid.dispose(), [grid]);
   return (
     <>
-      <primitive object={table} />
+      <Terrain />
       <primitive object={sheet} position-y={-BOARD_THICKNESS} />
-      {building && <lineSegments geometry={grid} material={MAT.grid} position-y={0.2} />}
     </>
   );
 }

@@ -1,62 +1,74 @@
 # 火车沙盘 · Android APK 移植版
 
 [zyu1123/train-sandbox](https://github.com/zyu1123/train-sandbox) 的 Android 移植版，非官方作品。
-原项目用 Electron 在 Windows / macOS 上运行；这个版本把同一套页面装进 Android 系统 WebView。
-APK 约 4.2 MB，不内置浏览器内核，也没有任何额外权限。
+当前上游版本为 **1.2.0**；原项目用 Electron 在 Windows / macOS 上运行，这里把同一套页面装进 Android 系统 WebView。
+APK 不内置浏览器内核，也没有额外权限。
 
 - 最新 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)
-- 当前版本：**1.1.0.v005**（上游 1.1.0，迭代 005）
+- 当前版本：**1.2.0.v010**（上游 1.2.0，迭代 010）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
+- 主分支不附带 AI 生成的布局；AI 生成的沙盘放在 **`AI-created-sandbox`** 分支的 `deepseek-v4.1-flash-1214/` 目录，不混入官方内置布局。
 
-![零件盒：轨道/场景在标题右边，左栏分类、右栏零件](docs/android-parts.png)
+![零件盒：标题右边是轨道/场景/地形，左栏分类，右栏零件](docs/android-parts.png)
+![上游 1.2 地形](docs/terrain.webp)
 ![驾驶室前方视角](docs/android-cab.png)
-
-（图为 1040×468 横屏下的界面；手机上的 WebView 会按屏幕缩放。）
 
 ## 安装与运行
 
-1. 从 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases) 下载对应版本的 APK，或使用仓库外构建的安装包。
+1. 从 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases) 下载最新 APK。
 2. Android 8.0（API 26）及以上；横屏使用。
 3. 完全离线：不申请任何权限，不读取公共存储，不需要网络。
 4. 页面依赖系统 **Android System WebView** 的 WebGL2；请保持 WebView 较新。
-5. 自签名 APK 第一次安装时，系统会要求允许安装未知来源应用。
-6. 发布包使用维护者统一的发布签名；仓库不包含签名私钥。后续版本请用同一签名覆盖安装，才能保留存档。
+5. 自签名 APK 第一次安装时，系统要求允许安装未知来源应用。
+6. 发布包使用维护者统一的发布签名；仓库不包含签名私钥。后续版本请用同一签名覆盖安装，才能保留存档。使用了地形、K 轨或 1.2 新零件的布局，旧版 v005 打不开，请使用本版或更新版本。
 
-## 能做什么
+## 上游 1.2 的内容
 
-原版功能全部保留：铺轨 / 场景 / 桥隧、最多 6 列车、编组、信号与进站选股道、运行、合成音效、12 张示例布局、布局存取 / 导出 / 导入、零件清单复制与 CSV、布局检查、俯视 / 斜视 / 跟车 / 前方视角、桌面大小和撤销 / 重做。
+- **地形**：零件盒新增“地形”页，可以堆山、挖低、挖河、抹顺、整平、复原；一次涂抹算一步，可以撤销。Android 上用一根手指按住沙盘拖动即可。
+- **隧道和桥**：山堆过普通轨道会自动变成隧道；河从铁路桥和高架下面流过，桥墩一直立到河底；房子和树跟着地面升降。
+- **第 13 个官方示例布局“两山一河”**：两条隧道、两座铁路桥，可以继续改地形。
+- **K 轨**：轨道零件盒里 T 轨（TOMIX）和 K 轨（KATO）分开放，中间用转接轨接上；另有伸缩轨、转车台、机车库、更多角度的弯道、宽边轨道、岛式/高架站台等。
+- **全选搬动、道岔高亮、急弯慢行、重联和长编组、观景模式、画质设置**等 1.2 功能。
+- 本移植版保留并适配了 Android 触屏操作：零件盒、两下放置、收起调度面板、前方视角左右微调、9600 mm 桌面、系统保存对话框等。
 
-Android 端与触屏有关的操作：
+## 相对上游的改动
+
+- `android/`：完整 Android 壳（`MainActivity.java`、`LayoutStore.java`）、资源、图标、构建脚本。
+- `index.html`：1040 CSS 像素宽视口、Android 桥脚本。
+- `public/android-bridge.js`：`window.layoutFolder`、剪贴板、保存对话框。
+- `src/main.tsx`、`src/ui/saveAs.ts`、`src/ui/App.tsx`、`src/ui/TouchKeys.tsx`、`src/ui/styles/android.css`：Android 文件导入、导出、触屏操作条与短屏适配。
+- `src/ui/Controller.tsx`、`src/ui/styles/controller.css`、`src/app/panel.ts`：框内墨线 `v` 收起调度面板，右下角“调度”恢复；收起 / 展开不改变地图视角。
+- `src/ui/parts/PartsBox.tsx`、`src/ui/parts/SceneryParts.tsx`、`src/ui/styles/parts.css`：零件盒主从布局。标题和说明字号缩小 20%，`轨道 / 场景 / 地形` 选择器在标题右侧；轨道和场景从分类开始分两栏，左栏是分类 / 筛选（轨道还有 T / K 轨切换），右栏是具体零件；地形页显示地形工具。
+- `src/scene/track/BuildLayer.tsx`、`src/scene/Scene.tsx`：触屏零件两下放置（第一次预览，相近位置第二次才落下），地形涂抹不受影响。
+- `src/scene/camera/CameraRig.tsx`、`src/scene/Table.tsx`、`src/core/board.ts`：驾驶室左右微调 ±20°、大桌面相机和阴影范围、9600 × 9600 mm 上限。
+- `src/ui/styles/hints.css`：应用内提示显示在触摸条和所有面板之上。
+
+## Android 触屏操作
 
 | 桌面版 | Android 版 |
 | --- | --- |
-| 手里零件 `R` 旋转、`F` 换端 | 搭建时上方触摸条的“旋转”“换端” |
-| `Delete` 删除选中物 | 选中后触摸条的“删除” |
-| `Esc` 放下 / 关闭 | 触摸条“放下”；Android 返回键也会发 `Esc`（连按两次退出） |
+| `R` 旋转、`F` 换端 | 搭建时触摸条“旋转”“换端” |
+| `Delete` 删除选中物 | 选中后触摸条“删除” |
+| `Esc` 放下 / 关闭 | 触摸条“放下”；Android 返回键也发 `Esc`（连按两次退出应用） |
 | 鼠标滚轮 / 右键 / WASD | 单指拖动平移，双指缩放和旋转 |
 | 零件盒拖到桌上 | 点零件拿起来，再点桌面放下 |
-| 悬停预览、再点击放置 | 地图上**先点一下预览**，在相近位置再点一下才放下；点远一点只是挪动预览。鼠标、触控笔在 Android 版里同样按两下。桌面版仍是一下。 |
+| 鼠标悬停预览 | 轨道 / 场景零件先点一下预览，在相近位置再点一下才放下；地形工具按住屏幕拖动 |
 | 拖 `.json` 到窗口 | “布局 → 我的布局 → 导入文件”，或用文件管理器“打开方式 / 分享”给火车沙盘 |
 | 导出文件 | 系统“保存到…”文件选择器 |
 | 更改布局文件夹 | 系统文件夹选择器（SAF），之后读写都在该文件夹 |
 
-其他 Android 端改动：
+## 零件盒与桌面
 
-- **零件盒**：标题和说明仍在顶部，字号缩小 20%；`轨道 / 场景` 选择器放在“零件盒”标题右侧。下方从分类开始分两栏：左侧是分类 / 筛选的大菜单（选轨道时只到“信号”，选场景时从“车站”开始），右侧是具体可选的零件。
-- **右侧调度面板**：面板框内右上角有一个墨线 `v`，点击收起；收起后右下角有“调度”按钮可恢复。收起 / 展开**不改变地图视角**。
-- **前方视角**：在驾驶室视角中左右拖动屏幕，可以左右微调视线，最多 ±20°；切换视角后归零。
-- **桌面大小**：最大支持 **9600 × 9600 mm**（桌面大小面板的滑条范围也扩大到此）。
-- 应用内提示（例如“存好了”）显示在触摸条和所有面板之上，不会被遮住。
-- 不内置 Electron / Chromium，APK 无 `.so`，运行时复用系统 WebView；退到后台时先让页面保存，再暂停 WebView 定时器；不启用 `largeHeap`；渲染清晰度沿用原版自适应逻辑。
-
-## 桌面大小
-
-“桌面大小”里的宽 / 深滑条现在支持 300–9600 mm；相机、阴影范围和保存校验都按 9600 × 9600 的上限调整。超过上限的尺寸在读取旧布局时会被拒绝并回退到默认桌面。
+- 零件盒标题和说明仍在顶部，字号缩小 20%；`轨道 / 场景 / 地形` 选择器放在“零件盒”标题右侧。
+- 轨道：选择器下方分两栏，左栏是“常用 / 直线 / 曲线 / …”分类和 T / K 轨、枕木、坡道等筛选，右栏是当前分类的零件卡片。
+- 场景：左栏分类，右栏场景卡片。
+- 地形：单列显示堆山、挖低、挖河、抹顺、整平、复原六种工具和刷子大小；按住沙盘拖动来改地形。
+- 桌面大小最大支持 **9600 × 9600 mm**；相机、阴影范围和读取旧布局的尺寸校验都按这个上限处理。
 
 ## 布局文件
 
-布局文件是普通 JSON，一个文件一张桌子。导入后会把布局存进当前布局文件夹；应用内置的官方示例布局不受影响。
+布局文件是普通 JSON，一个文件一张桌子。导入后会把布局存进当前布局文件夹；应用内置 13 个上游官方示例布局。主分支不额外附带 AI 生成的布局，AI 布局在 `AI-created-sandbox` 分支里。
 
 布局文件夹默认是应用专属的
 `Android/data/io.github.zyu1123.trainsandbox/files/layouts`；
@@ -64,9 +76,9 @@ Android 端与触屏有关的操作：
 
 ## 版本号与发布节奏
 
-- 版本号规则：`{上游 package.json 版本}.v{迭代次数，三位}`，例如 `1.1.0.v005`。
+- 版本号规则：`{上游 package.json 版本}.v{迭代次数，三位}`，例如 `1.2.0.v010`。
 - 迭代次数记录在 `android/iteration.txt`。`versionCode` 由上游主 / 次 / 修版本和迭代次数计算，保证递增。
-- **每累计到 5 的倍数（v005、v010、v015…）发布一次 GitHub Release**。当前 `1.1.0.v005` 是首个公开 Release。v001–v003 是本地迭代版本。
+- **每累计到 5 的倍数（v010、v015、v020…）发布一次 GitHub Release**。当前 `1.2.0.v010` 是上游 1.2 的公开 Release。
 - 每次发布附带 APK 和对应源码。
 
 ## 构建
@@ -88,7 +100,7 @@ export KEY_ALIAS=dsh
 
 ./android/build.sh
 
-# 可选：把产物复制到手机下载目录；已经有构建好的页面时可跳过 vite 构建
+# 页面已经构建好时可只重打 APK；也可把产物复制到手机下载目录
 COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 ```
 
@@ -105,27 +117,15 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `docs/` — 上游文档图与 Android 端截图
 - `THIRD-PARTY-NOTICES.md` — 随应用分发的开源库许可
 
-## 相对上游的改动
-
-- `android/`：完整 Android 壳（`MainActivity.java`、`LayoutStore.java`）、资源、图标、构建脚本。
-- `index.html`：1040 CSS 像素宽视口、Android 桥脚本。
-- `public/android-bridge.js`：`window.layoutFolder`、剪贴板、保存对话框。
-- `src/main.tsx`、`src/ui/saveAs.ts`、`src/ui/App.tsx`、`src/ui/TouchKeys.tsx`、`src/ui/styles/android.css`：Android 文件导入、导出、触屏操作条与短屏适配。
-- `src/ui/Controller.tsx`、`src/ui/styles/controller.css`、`src/app/panel.ts`：框内收起调度面板。
-- `src/ui/parts/PartsBox.tsx`、`src/ui/parts/SceneryParts.tsx`、`src/ui/styles/parts.css`：零件盒双栏布局与标题右侧的轨道/场景选择器。
-- `src/scene/track/BuildLayer.tsx`、`src/scene/Scene.tsx`：触屏两下放置与预览保持。
-- `src/scene/camera/CameraRig.tsx`、`src/scene/Table.tsx`、`src/core/board.ts`：驾驶室左右微调、大桌面相机/阴影范围、9600 mm 上限。
-- `src/ui/styles/hints.css`：提示显示在操作条之上。
-
 ## 许可与声明
 
 - 原项目 `zyu1123/train-sandbox` 的代码、模型和图片使用 **PolyForm Noncommercial 1.0.0** 授权；允许在非商业目的下使用、修改、转发，转发须附带许可。本移植版的修改同样按该许可提供。**不得商用。**
 - 该许可不是 OSI 认证的开源许可证，仓库按上游要求公开源码（source-available），并非放弃版权。
 - 字体：悠哉字体（Yozai），SIL Open Font License 1.1，见 `desktop/licenses/Yozai-OFL.txt`。
 - 第三方开源库的许可见 `THIRD-PARTY-NOTICES.md`；APK 内也附带 `LICENSE.txt`、`Yozai-OFL.txt` 和 `licenses.md`。
-- 本作品为个人非官方作品，与各铁路公司、车辆厂、模型厂无关；车身上的公司标志、车名和涂装归各自权利人所有，不在上述授权范围内。轨道零件尺寸参考 TOMIX Fine Track，TOMIX 是株式会社トミーテック的商标；购买请支持官方正版。
+- 本作品为个人非官方作品，与各铁路公司、车辆厂、模型厂无关；车身上的公司标志、车名和涂装归各自权利人所有，不在上述授权范围内。轨道零件尺寸参考 TOMIX Fine Track 与 KATO ユニトラック，相关商标归各自权利人；购买请支持官方正版。
 - Android 移植、界面调整与打包：Rainstone103。原始项目与作者：zyu1123。
 
 ## 致谢
 
-感谢原项目作者 zyu1123 做出这个沙盘，以及所有让原项目得以运行的开放源代码作者。
+感谢原项目作者 zyu1123 做出这个沙盘及 1.2 的地形、K 轨和观景模式，以及所有让原项目得以运行的开源代码作者。

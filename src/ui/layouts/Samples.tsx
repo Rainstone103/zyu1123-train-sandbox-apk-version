@@ -1,15 +1,15 @@
 import { useStore } from '../../app/store';
 import { LayoutMap } from './LayoutMap';
-import { samplePlans } from './plans';
+import { useSamples } from './plans';
 
-/** The layouts that come with the app, each with a plan of it. */
+/** The layouts that come with the app, each with a plan of it. The first time they come one after the other. */
 export function Samples() {
   const loadSample = useStore((s) => s.loadSample);
   return (
     <div className="cards">
-      {samplePlans().map(({ sample, plan: { layout, trains } }) => (
+      {useSamples().map(({ sample, plan: { map, pieces, trains } }) => (
         <button key={sample.id} className="card" onClick={() => loadSample(sample.id)}>
-          <LayoutMap layout={layout} trains={trains} />
+          <LayoutMap map={map} trains={trains} />
           <span className="card-name">{sample.name}</span>
           <span className="card-line">
             {trains.map(({ name, colour }, i) => (
@@ -18,7 +18,7 @@ export function Samples() {
                 {name}
               </span>
             ))}
-            <span className="card-train">轨道 {layout.pieces.length} 块</span>
+            <span className="card-train">轨道 {pieces} 块</span>
           </span>
           <span className="card-about">{sample.about}</span>
         </button>

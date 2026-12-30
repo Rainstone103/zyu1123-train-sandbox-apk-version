@@ -3,12 +3,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { sim } from '../../app/fleet';
-import { type Drawer, type ViewPreset, chosenTrain, shownNow, useStore } from '../../app/store';
+import { type State, type ViewPreset, carryingNow, chosenTrain, shownNow, useStore } from '../../app/store';
 import { depthOf, widthOf } from '../../core/board';
+import { NOWHERE } from '../../core/carry';
 import { normAngle } from '../../core/math';
+import { groundOf } from '../../core/terrain/ground';
 import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
 import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
+import { overHills } from './hills';
 import { Helm, steerOver, steerRound } from './steering';
 
 /** A long lens, as for photographing models: a train seen from close by keeps its shape. */
@@ -58,8 +61,12 @@ const GLANCE = 0.14;
 const CLOSE = 1100;
 /** Seconds that the camera takes from one place at the table to the next. */
 const GLIDE = 0.6;
+/** Seconds in which the camera rises over a hill that is in its way, more or less. */
+const RISING = 0.1;
 /** A frame that took too long must not throw the camera across the table. */
-const LONGEST_STEP = 0.05;
+const LONGEST_STEP = 0.1;
+/** Whoever lets go of the table has it come to rest softly: this part of the way that is left goes by in every sixtieth of a second. */
+const DAMPING = 0.14;
 
 /** How far the driver may turn the view by hand each way, and how many degrees a finger across the window turns it. */
 const CAB_PEEK = THREE.MathUtils.degToRad(20);
@@ -70,11 +77,12 @@ const IN_ROW = 972;
 const WITH_HINTS = IN_ROW + 12 + 600;
 
 /** The parts of the window that the panels leave free, as the style sheet lays them out. */
-function openAreas(width: number, height: number, building: boolean, drawer: Drawer | null): Area[] {
+function openAreas(width: number, height: number, { mode, drawer, admiring }: State): Area[] {
+  if (admiring) return [{ left: 14, top: 14, right: width - 14, bottom: height - 14 }];
   // the slip for the size of the table is in the corner on the right, and there is no box of parts then
   if (drawer === 'size') return [{ left: 60, top: 100, right: Math.max(width - 500, width / 2), bottom: Math.max(height - 250, height / 2) }];
   // beside the list, beside the box of parts, or from the edge on
-  const from = drawer === 'list' || drawer === 'check' ? 452 : building ? 290 : 14;
+  const from = drawer === 'list' || drawer === 'check' ? 452 : mode === 'build' ? 290 : 14;
   const desk = width - 14 - from;
   const [left, top, right] = [from + 6, 84, width - 22];
   const areas =
@@ -151,11 +159,28 @@ export function CameraRig() {
   const cabTurn = useRef(0);
   /** Where the camera was at the table, for as long as the viewer is aboard a train. */
   const home = useRef<Stand | null>(null);
+  /** How much higher the camera is than whoever moves it has put it, because of a hill. */
+  const lift = useRef(0);
 
   const controls = useMemo(() => {
     const orbit = new OrbitControls(camera);
-    return Object.assign(orbit, { enableDamping: true, dampingFactor: 0.14, screenSpacePanning: false, ...AT_TABLE });
-  }, [camera]);
+    // Toy draws the 1040 design stage with a CSS scale. OrbitControls turns a finger's movement
+    // into an angle using the untransformed clientHeight, so rotation and panning would otherwise
+    // lag behind the hand by the stage scale. Feed it the visual-to-design ratio for every numeric
+    // gesture delta. This is 1 on a normal desktop window.
+    const dragRatio = (): number => {
+      const box = page.getBoundingClientRect();
+      const design = page.clientHeight || 0;
+      return box.height > 0 && design > 0 ? design / box.height : 1;
+    };
+    const rotateLeft = orbit.rotateLeft.bind(orbit);
+    const rotateUp = orbit.rotateUp.bind(orbit);
+    const pan = orbit.pan.bind(orbit);
+    orbit.rotateLeft = (angle: number): void => rotateLeft(angle * dragRatio());
+    orbit.rotateUp = (angle: number): void => rotateUp(angle * dragRatio());
+    orbit.pan = (deltaX: number, deltaY: number): void => pan(deltaX * dragRatio(), deltaY * dragRatio());
+    return Object.assign(orbit, { enableDamping: true, dampingFactor: DAMPING, screenSpacePanning: false, ...AT_TABLE });
+  }, [camera, page]);
 
   useLayoutEffect(() => {
     const changed = (): void => invalidate();
@@ -171,6 +196,14 @@ export function CameraRig() {
       controls.disconnect();
     };
   }, [controls, page, invalidate, set]);
+
+  /** Put the camera where it would be if there were no hills. Whatever moves it goes on from there. */
+  const comeDown = (): number => {
+    const lifted = lift.current;
+    camera.position.y -= lifted;
+    lift.current = 0;
+    return lifted;
+  };
 
   const helm = useMemo(() => new Helm(), []);
   useEffect(
@@ -244,8 +277,24 @@ export function CameraRig() {
     };
   }, [seat, chosen, canvas, invalidate]);
 
+  // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
+  const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);
+  const went = useRef(NOWHERE);
+  useLayoutEffect(() => {
+    const [dx, dz] = [went.current.x - gone.x, gone.y - went.current.y];
+    went.current = gone;
+    if (!dx && !dz) return;
+    const moving = glide.current;
+    for (const spot of [camera.position, controls.target, ...(moving ? [moving.from.from, moving.from.at, moving.to.from, moving.to.at] : [])]) {
+      spot.x += dx;
+      spot.z += dz;
+    }
+    camera.updateMatrixWorld();
+  }, [gone, camera, controls]);
+
   // from one train to another it is the same way as from the table
   useLayoutEffect(() => {
+    comeDown();
     const here = (): Stand => ({ from: camera.position.clone(), at: controls.target.clone() });
     if (seat === 'table') {
       if (!home.current) return;
@@ -272,7 +321,6 @@ export function CameraRig() {
     if (seat === 'cab') {
       const before = here();
       controls.enabled = false;
-      Object.assign(camera, WINDOW).updateProjectionMatrix();
       invalidate();
       return () => {
         looking.current = null;
@@ -286,10 +334,11 @@ export function CameraRig() {
 
   useEffect(() => {
     // the layout and the window as they are now: neither moves the camera when it changes later
-    const { layout, mode, drawer } = useStore.getState();
+    const table = useStore.getState();
     const { width, height } = get().size;
-    const areas = openAreas(width, height, mode === 'build', drawer);
-    const { from, at } = frameUp(landmarks(layout, view.whole), VIEWS[view.preset], LENS.fov, width, height, areas);
+    const areas = openAreas(width, height, table);
+    comeDown();
+    const { from, at } = frameUp(landmarks(table.layout, view.whole), VIEWS[view.preset], LENS.fov, width, height, areas);
     glide.current = null;
     camera.position.copy(from);
     controls.target.copy(at);
@@ -299,11 +348,12 @@ export function CameraRig() {
   // to what is pointed out, looking the same way as now: always if a check has found it, and otherwise only if not all of it is to be seen
   useEffect(() => {
     if (!shown) return;
-    const { layout, mode, drawer } = useStore.getState();
+    const table = useStore.getState();
     const { width, height } = get().size;
-    const areas = openAreas(width, height, mode === 'build', drawer);
-    const places = placesOf(layout, shown);
+    const areas = openAreas(width, height, table);
+    const places = placesOf(table.layout, shown);
     if (!places.length) return;
+    comeDown();
     camera.updateMatrixWorld();
     const now = areaOf(places, camera, width, height);
     const isSeen = areas.some(({ left, top, right, bottom }) => now.left >= left && now.top >= top && now.right <= right && now.bottom <= bottom);
@@ -318,9 +368,12 @@ export function CameraRig() {
   // after the train has moved, and before anything is drawn
   useFrame(({ size, events }, time) => {
     const dt = Math.min(time, LONGEST_STEP);
+    const lifted = comeDown();
     if (seat === 'cab') {
       const window = frontWindow();
+      // the train may still be in the making, right after another layout has been put up
       if (!window) return;
+      if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
       const { eyes, heading, lean } = window;
       const off = looking.current === null ? 0 : normAngle(looking.current - heading);
       // a train that turns back is seen from its other end at once
@@ -382,7 +435,16 @@ export function CameraRig() {
       if (gliding.done === 1) glide.current = null;
       invalidate();
     }
+    controls.dampingFactor = 1 - (1 - DAMPING) ** (60 * dt);
     controls.update();
+    const wanted = overHills(groundOf(useStore.getState().layout), camera.position);
+    if (wanted || lifted) {
+      const missing = wanted - lifted;
+      lift.current = Math.abs(missing) < 0.2 ? wanted : lifted + missing * (1 - Math.exp(-dt / RISING));
+      camera.position.y += lift.current;
+      camera.lookAt(controls.target);
+      if (lift.current !== wanted) invalidate();
+    }
     // The mouse is over another spot of the table now without having moved. What it holds goes along, unless that is offered at the end of the line.
     if (course && page.matches(':hover') && !useStore.getState().ghost?.chained) {
       camera.updateMatrixWorld();

@@ -43,16 +43,18 @@ v003 改为：
 
 ## 首屏加载
 
-手机 Toy 上 v002 打开很慢，v003 的取舍：
+手机 Toy 上 v002 打开很慢，v003 起的取舍（v005 继续沿用）：
 
 - `index.html` 内联加载卡（约 2 KB），模块脚本还没到时先显示「正在铺桌子…」。
 - 手写字体从主 CSS 拆成 `font-*.css`，由 `requestIdleCallback` 异步加载；主 CSS 从约 750 KB 降到 31 KB。
 - 生成字体子集时 `keepBeside: false`：不再把 62 个通用 / 拉丁 / 假名回退字体（约 2.68 MB）打进 Toy 包，
   只保留 CSS 里实际字形子集。界面上没出现过的自定义名字回退到系统楷体。
-- 音效预合成原本在 `startSound()` 里立刻启动 Worker；现在延后到首次空闲（最多 3.5 秒），首次点击仍会立即启动。
+- 音效不在首屏同步预合成：1.2 的 `startSound()` 把首次唤醒推迟约 1.2 秒，并只合成当时需要的声音；Toy 不再额外加 3.5 秒的空闲 Worker。
 - 没有本地存档时，Toy 默认打开「起步小圈」（16 块轨道、62 个场景、2 列车），而不是对象多几倍的「小镇环线」。
   桌面版和已有存档不受影响。
-- 本地 844×390 模拟：FCP 约 0.09 秒，React 挂载约 0.10 秒，Canvas 首次画完约 0.50 秒。
+- v004 本地 844×390（字体热缓存）模拟：FCP 约 0.09 秒，Canvas 首次画完约 0.50 秒。
+- v005 合入 1.2 后，无缓存首次加载在无 GPU 的 headless 环境约 5.3 秒（新增 1.2 资源解析 + 模型准备），
+  二次热加载 Canvas 约 0.53 秒；内联加载卡保证这段时间不是白屏。
 
 ## 进入横屏后的搬运说明
 
@@ -92,6 +94,18 @@ v003 改为：
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；
 桌面鼠标仍是一点即放，触屏则是「第一下预览、原地第二下才放下」。旋转 / 换端 / 放下 / 删除工具条沿用原 APK 分支。
+
+### 1.2 双指手势在缩放舞台下不跟手的修复
+
+- `OrbitControls` 用 `element.clientHeight` 把手指位移折算成转角；Toy 的舞台经 CSS 缩放后，
+  `clientHeight` 是 1040 设计稿的高度（476 px），而手指位移是屏幕高度（约 386 px），所以旋转 / 平移偏慢约 19%。
+- `CameraRig` 创建控件后包一层 `rotateLeft` / `rotateUp` / `pan`：参数乘以
+  `designHeight / visualHeight = page.clientHeight / page.getBoundingClientRect().height`。三个方法在每帧都会重新读这个比例，
+  转屏、缩放后仍然成立。单指平移与双指旋转都跟手；点击仍由 R3F 自己按 `offsetSize` 的舞台坐标处理。
+- `BuildLayer` 的触屏射线从 `(clientX - box.left) / size.width` 改为除以屏幕实际 `box.width` / `box.height`，
+  因此缩放舞台上的两下放置仍落在手指下方。
+- 本机验证：844×390 下比例 1.2334；调用 `controls.rotateLeft(0.1)` 后相机方位角变化 0.12334 rad（等于 0.1 × 1.2334），
+  未包装时只有 0.1 rad。
 
 ## 验证
 

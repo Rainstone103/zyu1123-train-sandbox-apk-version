@@ -4,11 +4,11 @@ The app bundles dependencies which contain the following licenses:
 
 ## @react-three/fiber - 9.8.2 (MIT)
 
-## fflate - 0.8.2 (MIT)
+## fflate - 0.8.4 (MIT)
 
 MIT License
 
-Copyright (c) 2023 Arjun Barrett
+Copyright (c) 2026 Arjun Barrett
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

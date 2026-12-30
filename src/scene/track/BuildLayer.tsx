@@ -1,23 +1,23 @@
 import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { type State, useStore } from '../../app/store';
+import { type State, isBuilding, useStore } from '../../app/store';
 import { portPose } from '../../core/layout';
+import { getDef } from '../../core/pieces';
 import { piersUnder } from '../../core/piers';
+import { groundOf } from '../../core/terrain/ground';
 import { grainAt } from '../camera/framing';
 import { CLICK_SLOP, LAYING_SLOP } from '../crowds';
-import { MAT } from '../drawing/look';
+import { MAT, through } from '../drawing/look';
+import { ROOM, sightOf } from '../sight';
+import { groundAt, useGround } from '../terrain/useGround';
 import { pierModel } from './pierModel';
 import { trackModel } from './trackModel';
 
-/** The mouse is followed this far, which is well past the edges of the largest table. */
-const ROOM = 16000;
-const TABLE_TOP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-const hit = new THREE.Vector3();
-
-/** How far from where it meets the table a line of sight passes, for every millimetre above the table. */
-const leanOf = ({ direction }: THREE.Ray): { x: number; y: number } => ({ x: direction.x / direction.y, y: -direction.z / direction.y });
 const OPEN_END = new THREE.RingGeometry(6.5, 9.6, 32);
+/** There are so many of them round a turntable that they are smaller there. */
+const OPEN_PLACE = new THREE.RingGeometry(3.4, 5.4, 24);
+const spot = new THREE.Vector3();
 
 /** How near a second tap has to be to the first one, in CSS pixels, to put down what the first showed. */
 const SAME_PLACE = 32;
@@ -33,22 +33,23 @@ function keyOf(s: State): string {
   return '';
 }
 
-/** A marker at every end that has nothing joined to it yet. */
+/** A marker at every end that has nothing joined to it yet. Those in a mountain show through it. */
 function OpenEnds() {
   const free = useStore((s) => s.topo.freePorts);
-  return (
-    <>
-      {free.map(({ ref, pose }) => (
-        <mesh
-          key={`${ref.piece}:${ref.port}`}
-          geometry={OPEN_END}
-          material={MAT.openEnd}
-          position={[pose.x, pose.z + 0.4, -pose.y]}
-          rotation-x={-Math.PI / 2}
-        />
-      ))}
-    </>
-  );
+  const buried = useStore((s) => {
+    const ground = groundOf(s.layout);
+    return ground.isLevel ? '' : s.topo.freePorts.map(({ pose }) => Number(ground.hides(pose.x, pose.y, pose.z))).join('');
+  });
+  const tables = useStore((s) => s.topo.pieces);
+  return free.map(({ ref, pose }, i) => (
+    <mesh
+      key={`${ref.piece}:${ref.port}`}
+      geometry={getDef(tables.get(ref.piece)!.def).places ? OPEN_PLACE : OPEN_END}
+      material={buried[i] === '1' ? through(MAT.openEnd) : MAT.openEnd}
+      position={[pose.x, pose.z + 0.4, -pose.y]}
+      rotation-x={-Math.PI / 2}
+    />
+  ));
 }
 
 /** A pier this near to the end that is joined is there already, under the piece that it is joined to. */
@@ -58,25 +59,27 @@ const JOINED = 30;
 function GhostPiece() {
   const ghost = useStore((s) => s.ghost);
   const port = useStore((s) => (s.tool.type === 'place' ? s.tool.port : 0));
+  const ground = useGround();
   if (!ghost) return null;
   const { piece, snapped, blocked } = ghost;
   const material = blocked ? MAT.ghostBlocked : snapped ? MAT.ghostSnapped : MAT.ghostFree;
+  const materials = ground.hidesPiece(piece) ? [material, through(material)] : [material];
   const { x, y, z, h } = piece.pose;
   const joint = portPose(piece, port);
-  const piers = piersUnder([piece]).filter((pier) => !snapped || Math.hypot(pier.x - joint.x, pier.y - joint.y) > JOINED);
-  return (
-    <>
-      <mesh geometry={trackModel(piece.def).shape} material={material} position={[x, z + 0.5, -y]} rotation-y={h} />
+  const piers = piersUnder([piece], groundAt(ground)).filter((pier) => !snapped || Math.hypot(pier.x - joint.x, pier.y - joint.y) > JOINED);
+  return materials.map((wash, n) => (
+    <group key={n}>
+      <mesh geometry={trackModel(piece.def).shape} material={wash} position={[x, z + 0.5, -y]} rotation-y={h} />
       {piers.map((pier, i) => (
-        <mesh key={i} geometry={pierModel(pier).geometry} material={material} position={[pier.x, 0, -pier.y]} rotation-y={pier.h} />
+        <mesh key={i} geometry={pierModel(pier).geometry} material={wash} position={[pier.x, pier.foot, -pier.y]} rotation-y={pier.h} />
       ))}
-    </>
-  );
+    </group>
+  ));
 }
 
 /** Everything that turns the mouse into track on the table. */
 export function BuildLayer() {
-  const building = useStore((s) => s.mode === 'build');
+  const building = useStore(isBuilding);
   const toolKey = useStore(keyOf);
   const pointerAt = useStore((s) => s.pointerAt);
   const clickTable = useStore((s) => s.clickTable);
@@ -102,25 +105,25 @@ export function BuildLayer() {
   }, [toolKey]);
 
   // The mouse is followed on the plane of the table top, whatever it is over.
-  const grain = (e: ThreeEvent<MouseEvent>): number => grainAt(e.camera as THREE.PerspectiveCamera, hit, get().size.height);
-  const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
-    if (e.ray.intersectPlane(TABLE_TOP, hit)) pointerAt(hit.x, -hit.z, leanOf(e.ray), grain(e));
+  const pointed = ({ ray, camera }: ThreeEvent<MouseEvent>, tell: typeof pointerAt): void => {
+    const sight = sightOf(ray);
+    if (sight) tell(sight.x, sight.y, sight.lean, grainAt(camera as THREE.PerspectiveCamera, spot.set(sight.x, 0, -sight.y), get().size.height));
   };
+
   /** Remember where a press on the table fell, for the click that follows it. */
   const rememberPress = (clientX: number, clientY: number, ray: THREE.Ray): void => {
-    if (!ray.intersectPlane(TABLE_TOP, hit)) return;
-    const x = hit.x;
-    const y = -hit.z;
-    const lean = leanOf(ray);
-    const grainSize = grainAt(camera, hit, size.height);
-    pointerAt(x, y, lean, grainSize);
-    lastDown.current = { clientX, clientY, x, y, lean, grain: grainSize, key: keyOf(useStore.getState()) };
+    const sight = sightOf(ray);
+    if (!sight) return;
+    const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
+    pointerAt(sight.x, sight.y, sight.lean, grainSize);
+    lastDown.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key: keyOf(useStore.getState()) };
   };
 
+  const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!android || !keyOf(useStore.getState())) return;
     rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
   };
-
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     const state = useStore.getState();
     const key = keyOf(state);
@@ -138,40 +141,38 @@ export function BuildLayer() {
         return;
       }
       // A click without the press we saw (an accessibility click, say): the click itself shows the place first.
-      if (!e.ray.intersectPlane(TABLE_TOP, hit)) return;
+      const sight = sightOf(e.ray);
+      if (!sight) return;
       const clientX = e.nativeEvent.clientX;
       const clientY = e.nativeEvent.clientY;
+      const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
       if (shown && shown.key === key && Math.hypot(shown.clientX - clientX, shown.clientY - clientY) <= SAME_PLACE) {
         preview.current = null;
-        clickTable(hit.x, -hit.z, leanOf(e.ray), grain(e));
+        clickTable(sight.x, sight.y, sight.lean, grainSize);
       } else {
         preview.current = { clientX, clientY, key };
       }
       return;
     }
     const slop = state.tool.type === 'select' && !state.placingTrain ? CLICK_SLOP : LAYING_SLOP;
-    if (e.delta <= slop && e.ray.intersectPlane(TABLE_TOP, hit)) clickTable(hit.x, -hit.z, leanOf(e.ray), grain(e));
+    if (e.delta <= slop) pointed(e, clickTable);
   };
 
   // A finger that goes straight down does not move first, and the event system may not pass the
   // pointer down on to what is in hand: follow it here, on the way down, before the click comes.
   useEffect(() => {
+    if (!android) return;
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const place = (event: PointerEvent): void => {
-      if (event.target !== page) return;
+      if (event.button !== 0 || event.target !== page || !keyOf(useStore.getState())) return;
+      const box = page.getBoundingClientRect();
       ndc.set(
-        (event.offsetX / size.width) * 2 - 1,
-        -(event.offsetY / size.height) * 2 + 1,
+        ((event.clientX - box.left) / size.width) * 2 - 1,
+        -((event.clientY - box.top) / size.height) * 2 + 1,
       );
       raycaster.setFromCamera(ndc, camera);
-      if (!raycaster.ray.intersectPlane(TABLE_TOP, hit)) return;
-      const x = hit.x;
-      const y = -hit.z;
-      const lean = leanOf(raycaster.ray);
-      const grainSize = grainAt(camera, hit, size.height);
-      pointerAt(x, y, lean, grainSize);
-      lastDown.current = { clientX: event.clientX, clientY: event.clientY, x, y, lean, grain: grainSize, key: keyOf(useStore.getState()) };
+      rememberPress(event.clientX, event.clientY, raycaster.ray);
     };
     page.addEventListener('pointerdown', place, true);
     return () => page.removeEventListener('pointerdown', place, true);

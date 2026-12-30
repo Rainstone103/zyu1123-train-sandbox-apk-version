@@ -1,20 +1,37 @@
 import { BOARD, type Board, LEAST, MOST, depthOf, widthOf } from './board';
 import { type PlacedPiece, type SceneryItem, isSignal } from './layout';
-import { isPieceId } from './pieces';
+import { getDef, isPieceId } from './pieces';
 import { contentsOf } from './resize';
 import { isSceneryKind } from './scenery';
+import type { Terrain } from './terrain/field';
+import { readTerrain, writeTerrain } from './terrain/save';
 import type { Seg } from './train';
 
-/** Version 1 had track only. Version 2 added scenery, version 3 more than one train, version 4 tables of other sizes, and version 5 signals. */
-const SAVE_VERSION = 5;
+/**
+ * Version 1 had track only. Version 2 added scenery, version 3 more than one
+ * train, version 4 tables of other sizes, version 5 signals, version 6
+ * mountains and rivers, and version 7 the track of a second maker, parts made
+ * to measure, turntables, and platforms of any size.
+ */
+const SAVE_VERSION = 7;
+/** A table with nothing of that on it is written down in such a way that the versions before can read it as well. */
+const [WITH_TERRAIN, BEFORE] = [6, 5];
 
-/** What a train is made of. An empty type means that the save is from when there was only one. */
-interface SavedSpec {
+/** Vehicles that belong together. An empty type means that the save is from when there was only one. */
+interface SavedRake {
   type: string;
   livery: string;
   cars: number;
+}
+
+/** What a train is made of. The version before leaves out the last two, and has a shorter train then. */
+interface SavedSpec extends SavedRake {
   /** The wagons of a goods train, front first. A save from before they could be chosen says only how many there are. */
   load?: readonly string[];
+  /** It has a second engine. */
+  double?: true;
+  /** What is coupled to its rear end. */
+  behind?: SavedRake;
 }
 
 /** A train on the track: its number, where it stood and which way it was to go. */
@@ -30,6 +47,8 @@ export interface SaveData {
   board: Board;
   pieces: PlacedPiece[];
   scenery: SceneryItem[];
+  /** What has been made of the ground, if anything has. */
+  terrain?: Terrain;
   switches: Record<string, number>;
   /** The signals that somebody keeps at red. */
   held: string[];
@@ -88,13 +107,20 @@ function readRoute(v: unknown): Seg[] | null {
 /** No train has more wagons than this. */
 const LONGEST_LOAD = 100;
 
+const readRake = ({ type, livery, cars }: Record<string, unknown>): SavedRake => ({
+  type: typeof type === 'string' ? type : '',
+  livery: typeof livery === 'string' ? livery : '',
+  cars: isInt(cars) ? cars : 0,
+});
+
 function readSpec(v: unknown): SavedSpec {
   const spec = isObj(v) ? v : {};
+  const { load, double, behind } = spec;
   return {
-    type: typeof spec.type === 'string' ? spec.type : '',
-    livery: typeof spec.livery === 'string' ? spec.livery : '',
-    cars: isInt(spec.cars) ? spec.cars : 0,
-    ...(Array.isArray(spec.load) && { load: spec.load.slice(0, LONGEST_LOAD).filter((model) => typeof model === 'string') }),
+    ...readRake(spec),
+    ...(Array.isArray(load) && { load: load.slice(0, LONGEST_LOAD).filter((model) => typeof model === 'string') }),
+    ...(double === true && { double }),
+    ...(isObj(behind) && { behind: readRake(behind) }),
   };
 }
 
@@ -118,7 +144,7 @@ function readObject(text: string): (Record<string, unknown> & { version: number 
 
 /**
  * Read a saved layout. The track must be intact or nothing is loaded; the
- * smaller things (the size of the table, scenery, switch positions, the trains) are dropped or fall
+ * smaller things (the size of the table, its ground, scenery, switch positions, the trains) are dropped or fall
  * back to defaults if they are damaged, because the track is what took the
  * effort to build.
  */
@@ -166,10 +192,13 @@ function readData(raw: Record<string, unknown> & { version: number }): SaveData 
     const train = readTrain(entry);
     if (train && !trains.some(({ id }) => id === train.id)) trains.push(train);
   }
+  const board = readBoard(raw.board);
+  const terrain = readTerrain(raw.terrain, board);
   return {
-    board: readBoard(raw.board),
+    board,
     pieces,
     scenery,
+    ...(terrain && { terrain }),
     switches,
     held,
     trains,
@@ -178,9 +207,22 @@ function readData(raw: Record<string, unknown> & { version: number }): SaveData 
   };
 }
 
-export function serializeSave(data: SaveData): string {
-  return JSON.stringify({ version: SAVE_VERSION, ...data });
+/** Is there a part in it that the versions before do not know? */
+const hasNewTrack = ({ def }: PlacedPiece): boolean => {
+  const { system, bed, made, stretch, places } = getDef(def);
+  return system === 'k' || bed === 'wide' || !!made || !!stretch || !!places;
+};
+/** Of the platforms it has these two only. */
+const isNewPlatform = ({ kind }: SceneryItem): boolean => /^(platform|island)/.test(kind) && !/^platform(-roof)?(-cn)?$/.test(kind);
+
+/** All of it as text can hold it, with the number of the version that can read it. */
+function plain({ terrain, ...data }: SaveData, about: object = {}): object {
+  const isNew = data.pieces.some(hasNewTrack) || data.scenery.some(isNewPlatform);
+  const version = isNew ? SAVE_VERSION : terrain ? WITH_TERRAIN : BEFORE;
+  return { version, ...about, ...data, ...(terrain && { terrain: writeTerrain(terrain) }) };
 }
+
+export const serializeSave = (data: SaveData): string => JSON.stringify(plain(data));
 
 /** A layout with a name to it: as it is put away, and as it is sent to somebody. */
 export interface LayoutFile {
@@ -249,9 +291,7 @@ export function parseFile(text: string): LayoutFile | Unreadable {
 }
 
 /** `app` is for whoever finds the file and wonders what it is. */
-export function serializeFile({ data, ...about }: LayoutFile): string {
-  return JSON.stringify({ app: 'train-sandbox', version: SAVE_VERSION, ...about, ...data });
-}
+export const serializeFile = ({ data, ...about }: LayoutFile): string => JSON.stringify({ app: 'train-sandbox', ...plain(data, about) });
 
 /** A layout that this version cannot read, with a name and a time on it for a later one that can. What is no layout at all stays as it is. */
 export function labelled(text: string, about: Pick<LayoutFile, 'name' | 'time'>): string {

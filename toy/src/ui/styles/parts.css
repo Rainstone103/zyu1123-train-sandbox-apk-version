@@ -181,6 +181,99 @@
   margin-top: 5px;
 }
 
+/* the two systems of track, each with its maker */
+.systems .maker {
+  margin-left: 5px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.systems button[aria-pressed='true'] .maker {
+  color: var(--ink-2);
+}
+
+/* track made to measure */
+.own-track > .segmented {
+  margin-top: 3px;
+}
+
+.figure {
+  display: grid;
+  grid-template-columns: 34px 26px 1fr 26px 24px;
+  align-items: center;
+  gap: 4px;
+  margin: 9px 6px 3px;
+  font-size: 14.5px;
+}
+
+.figure button {
+  height: 26px;
+  padding: 0;
+  border: var(--rule);
+  border-radius: var(--corner);
+  background: var(--paper-light);
+  cursor: pointer;
+}
+
+.figure button:hover:not(:disabled) {
+  background: var(--ochre-pale);
+}
+
+.figure button:disabled {
+  color: var(--ink-3);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.figure input {
+  width: 100%;
+  height: 26px;
+  padding: 0 4px;
+  border: var(--rule);
+  border-radius: var(--corner);
+  background: var(--paper-light);
+  color: var(--ink);
+  font: 15px var(--hand);
+  text-align: center;
+  user-select: text;
+}
+
+.figure-unit {
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1px;
+  margin: 0 5px;
+}
+
+.quick button {
+  padding: 1px 0;
+  border: 1.1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.quick button:hover {
+  background: var(--ochre-pale);
+}
+
+.quick button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+}
+
+.parts .own-track .sub {
+  margin: 10px 5px;
+}
+
 /* the names of the shelves, in two rows */
 .shelf-names {
   display: grid;
@@ -318,6 +411,56 @@
   white-space: nowrap;
 }
 
+/* what the ground is worked on with, each with a picture of what it does */
+.ground-tools {
+  padding-top: 5px;
+}
+
+.ground-tools .segmented {
+  margin-top: 6px;
+}
+
+.parts .ground-tools .sub {
+  margin: 5px 5px 0;
+  text-align: center;
+}
+
+.ground-tools .btn {
+  display: block;
+  margin: 12px auto 0;
+}
+
+.ground-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ground-icon path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground-icon .grass {
+  fill: #c3c49d;
+}
+
+.ground-icon .earth {
+  fill: #c8a878;
+}
+
+.ground-icon .water {
+  fill: #9db3ab;
+}
+
+.ground-icon .before {
+  stroke: var(--ink-3);
+  stroke-dasharray: 3 3;
+}
+
 /* a bridge comes in several colours, which are chosen by dots at the end of its line */
 .part-place {
   position: relative;
@@ -371,6 +514,11 @@
   font-size: 12.5px;
 }
 
+/* it goes to the next line as a whole, or a long number would be broken in two */
+.part-about {
+  display: inline-block;
+}
+
 /* what the maker calls a part of the same size, as on the end of its box */
 .part-model {
   margin-right: 6px;
@@ -399,9 +547,47 @@
   stroke-width: 19;
 }
 
+/* the bed of K is broader, and of bluish stones */
+.piece-icon[data-system='k'] .bed {
+  stroke: #b3b5b2;
+  stroke-width: 25;
+}
+
 .piece-icon .rails {
   stroke: #5a4a3a;
   stroke-width: 6;
+}
+
+/* a turntable, and the shed over the ends of its tracks */
+.piece-icon .ring {
+  fill: none;
+  stroke: #cdbd98;
+}
+
+.piece-icon[data-system='k'] .ring {
+  stroke: #b3b5b2;
+}
+
+.piece-icon .places {
+  stroke: #e6dfcf;
+  stroke-width: 11;
+}
+
+.piece-icon .floor {
+  fill: #ae9f83;
+}
+
+.piece-icon .across {
+  stroke: #7f9180;
+  stroke-width: 28;
+}
+
+.piece-icon[data-system='k'] .across {
+  stroke: #a3a7a3;
+}
+
+.piece-icon .roof {
+  fill: #d8d2c4;
 }
 
 .piece-icon .buffers {
@@ -414,8 +600,22 @@
   stroke: #b3afa4;
 }
 
-.piece-icon[data-bed='slab'] .bed {
+.piece-icon[data-system='k'][data-bed='pc'] .bed {
+  stroke: #c3c4bf;
+}
+
+.piece-icon:is([data-bed='slab'], [data-pit]) .bed {
   stroke: #ded9cc;
+}
+
+/* shoulders that reach to the next track are ballast as well */
+.piece-icon[data-bed='wide'] :is(.bed, .deck) {
+  stroke: #b3afa4;
+}
+
+/* over a pit the line is hollow */
+.piece-icon[data-pit] .rails {
+  stroke-dasharray: 11 5;
 }
 
 /* a deck of concrete, which shows on both sides of the ballast */
@@ -474,6 +674,14 @@
 
 [data-tint='brown'] {
   --tint: #80604a;
+}
+
+[data-tint='grey'] {
+  --tint: #8f938f;
+}
+
+[data-tint='pale'] {
+  --tint: #9db59b;
 }
 
 [data-tint='stone'] {
@@ -547,4 +755,9 @@
 .rules dd {
   margin: 0;
   text-wrap: pretty;
+}
+
+/* in the narrow menu only the two systems' names are wanted */
+.parts-menu .systems .maker {
+  display: none;
 }

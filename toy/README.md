@@ -3,8 +3,8 @@
 [zyu1123/train-sandbox](https://github.com/zyu1123/train-sandbox) 的非官方 B站 Toy 版本。
 原版是用钢笔墨水手绘风格做的 N 比例铁路沙盘：自己铺轨、摆房子、挑几列车放上去一起跑。
 
-- 当前版本：**1.1.0.v004**（对应上游 Windows 版 1.1.0，Toy 移植第 4 次迭代）
-- 本次改动：**只把标题栏缩到自身的 90% 并上移**，让出 B站右上角气泡；画布、调度台和零件盒大小不变
+- 当前版本：**1.2.0.v005**（对应上游 Windows 版 1.2.0，Toy 移植第 5 次迭代）
+- 本次改动：同步 APK 1.2（地形、KATO 轨道、观景模式、监控与编组等）；修复手机 CSS 缩放下**双指旋转 / 平移不跟手**
 - 触屏 / Android 适配参考：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - Toy 源码分支：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - 源可用许可：[PolyForm Noncommercial 1.0.0](LICENSE)，**不是** OSI 认证的开源许可，禁止商业使用
@@ -17,9 +17,10 @@
 
 原版 / Android 版能做的都保留：
 
-- 铺轨、场景、桥隧、立体交叉、信号机与进站选股道
-- 最多 6 列车、编组、货运、涂装、声效
-- 12 张示例布局，俯视 / 斜视 / 跟车 / 前方驾驶室视角
+- 铺轨、场景、地形、桥隧、立体交叉、信号机与进站选股道
+- TOMIX 与 KATO 两套轨道、转接轨、转车台、机车库、宽边与高架站台
+- 最多 6 列车、重联和长编组、货运、涂装、声效
+- 13 张官方示例布局（含 1.2 的「两山一河」），俯视 / 斜视 / 跟车 / 前方驾驶室视角、观景模式与画质设置
 - 桌面 300 × 300 mm 到 9600 × 9600 mm
 - 布局存取、导入 / 导出 JSON、零件清单与 CSV、布局检查、撤销 / 重做
 
@@ -34,7 +35,8 @@
 | 新详情页安全区 | `getContainerState()` / `onContainerChange()` 写入 `--toy-safe-*`，安全区按 `1 / 舞台缩放比` 换算；顶部只取 4px，右侧气泡由标题栏避让解决 |
 | 手机方向 | 沿用桌球 Toy 的顺序：渲染前直接请求 `setContainerMode({ orientation: 'landscape', immersive: true })`，首屏补两次，必要时在首次点击后回退到 Fullscreen + 屏幕方向锁；**不提供竖屏页面** |
 | 触屏操作 | 触屏设备显示「旋转 / 换端 / 放下 / 删除」工具条；桌上零件改为两段式点按，先预览、原地再点一下才放下 |
-| 首屏提速 | `index.html` 内联一个小加载页；手写字体 CSS（约 0.65 MB）改为异步加载；音效合成延后到浏览器空闲；Toy 首次进入使用更轻的「起步小圈」示例 |
+| 双指旋转 | 舞台被 CSS 缩放后，OrbitControls 仍按未缩放的 `clientHeight` 折算手指角度。`CameraRig` 用屏幕实际尺寸 / 设计尺寸的比值校正 `rotateLeft`、`rotateUp`、`pan`，双指旋转与平移现在跟手。零件两下放置的射线也改用屏幕实际边界 |
+| 首屏提速 | `index.html` 内联一个小加载页；手写字体 CSS（约 0.69 MB）改为异步加载；音效不在首屏同步预合成；Toy 首次进入使用更轻的「起步小圈」示例 |
 | 搬运说明 | 进入横屏后先弹出说明卡（每个浏览器会话一次）：原作者 B站 UID 175974006、AI 搬运、本搬运版 GitHub 分支、B站水印不可撤销、版权归原作者 |
 | 云存档 | 用 Toy `getCloudStorage` / `setCloudStorage` 分块保存当前桌面、我的布局和音量设置 |
 | 本地缓存 | 仍然先写 `localStorage`；云存档只是备份，离线 / 预览页写入失败也能全功能使用 |
@@ -76,7 +78,7 @@ Windows 上不会真的拒绝写入，因此这条会失败；它与网页 / Toy
 ```bash
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.1.0.v004.zip
+python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.2.0.v005.zip
 
 toy create dist \
   --title "火车沙盘 Toy版" \
@@ -94,14 +96,14 @@ toy create dist \
 审核中的版本不能再次 update（`307013`），需等审核结束。
 
 **发布记录**：Toy ID `71807046542336`。`v001`–`v004` 均已审核通过并上线（仅链接可见、水印开启）；
-`v004`（标题栏单独缩到 90% 并上移，避开 B站气泡）于 2026-12-30 22:34 提交，随后审核通过。
+`v005`（同步上游 1.2：地形、KATO 轨道、观景模式等，并修复双指旋转 / 平移不跟手）于 2026-12-30 22:48 提交，当前状态 `auditing`，线上仍为 v004。
 地址：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>。
-v001 – v004 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`，在已登录的 B站浏览器中打开。
+v001 – v005 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`、`publish-v005.log`，在已登录的 B站浏览器中打开。
 
 **源码发布**：APK 仓库 `Rainstone103/zyu1123-train-sandbox-apk-version` 已新建分支
 [`Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)，
-首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；`08822d0` 记录 v003 发布，
-`v004` 的标题栏调整也会同步到该分支；`main` 的 Android 端未改动。
+首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；之后的 `08822d0`、`0715eb2`、
+`e415e74` 分别记录 v003、v004 的发布。`v005` 的 1.2 源码会继续同步到该分支；`main` 的 Android 端未改动。
 
 ## 目录
 
