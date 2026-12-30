@@ -6,6 +6,7 @@
 - 当前版本：**1.1.0.v003**（对应上游 Windows 版 1.1.0，Toy 移植第 3 次迭代）
 - 本次改动：修复手机 toy 真实宽度下的横向裁切，缩短首屏等待；包体从约 6 MB 降到约 3.2 MB
 - 触屏 / Android 适配参考：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
+- Toy 源码分支：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - 源可用许可：[PolyForm Noncommercial 1.0.0](LICENSE)，**不是** OSI 认证的开源许可，禁止商业使用
 - 本移植不包含任何收费、充电专属或广告功能
 
@@ -91,10 +92,14 @@ toy create dist \
 `toy update` 的 `--icon` 和 `--poster` 按 CLI 当前要求传入；发布后 slug 不可修改。
 审核中的版本不能再次 update（`307013`），需等审核结束。
 
-**发布记录**：Toy ID `71807046542336`。`v001` 已于 2026-12-30 审核通过并上线（仅链接可见、水印开启）；
-`v002` 于 2026-12-30 21:43 提交更新，当前状态 `auditing`，线上仍为 v001。
+**发布记录**：Toy ID `71807046542336`。`v001`、`v002` 均已上线（仅链接可见、水印开启）；
+`v003` 于 2026-12-30 22:26 提交更新，当前状态 `auditing`，线上仍为 v002。
 地址：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>。
-v001 / v002 的官方预览链接分别见 `publish.log`、`publish-v002.log`，在已登录的 B站浏览器中打开。
+v001 / v002 / v003 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`，在已登录的 B站浏览器中打开。
+
+**源码发布**：APK 仓库 `Rainstone103/zyu1123-train-sandbox-apk-version` 已新建分支
+[`Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)，
+首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；`main` 的 Android 端未改动。
 
 ## 目录
 
