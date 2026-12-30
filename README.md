@@ -5,7 +5,7 @@
 APK 不内置浏览器内核，也没有额外权限。
 
 - 最新 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)
-- 当前版本：**1.2.0.v010**（上游 1.2.0，迭代 010）
+- 当前版本：**1.2.0.v015**（上游 1.2.0，迭代 015）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
 - 主分支不附带 AI 生成的布局；AI 生成的沙盘放在 **`AI-created-sandbox`** 分支的 `deepseek-v4.1-flash-1214/` 目录，不混入官方内置布局。
@@ -78,7 +78,7 @@ APK 不内置浏览器内核，也没有额外权限。
 
 - 版本号规则：`{上游 package.json 版本}.v{迭代次数，三位}`，例如 `1.2.0.v010`。
 - 迭代次数记录在 `android/iteration.txt`。`versionCode` 由上游主 / 次 / 修版本和迭代次数计算，保证递增。
-- **每累计到 5 的倍数（v010、v015、v020…）发布一次 GitHub Release**。当前 `1.2.0.v010` 是上游 1.2 的公开 Release。
+- **每累计到 5 的倍数（v015、v020、v025…）发布一次 GitHub Release**。当前 `1.2.0.v015` 是上游 1.2 的最新修复版。
 - 每次发布附带 APK 和对应源码。
 
 ## 构建

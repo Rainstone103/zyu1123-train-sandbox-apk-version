@@ -76,6 +76,13 @@
 
 /* ---- while somebody only looks at the table ---- */
 
+.admiring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* unlike a passing hint, the way out of looking at the table may be pressed */
 .admiring .toast {
   top: auto;
   bottom: 26px;
@@ -83,6 +90,16 @@
   align-items: center;
   gap: 12px;
   width: max-content;
+  pointer-events: auto;
+}
+
+/* phones have no Esc key, so the way back stays on the table */
+.admire-exit {
+  position: fixed;
+  right: 14px;
+  bottom: 20px;
+  z-index: 11;
+  pointer-events: auto;
 }
 
 .app:has(.admiring[data-still]) .scene {
