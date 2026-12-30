@@ -6,6 +6,7 @@
 本版保留完整的网页游戏内容，只针对 B站 Toy 容器补充触屏、横屏、安全区、云存档和首屏优化。
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
+- **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
 - **当前版本**：`1.2.0.v006`（上游 Windows 版 `1.2.0`，Toy 移植第 6 次迭代）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
