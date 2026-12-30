@@ -77,7 +77,7 @@ APK 不内置浏览器内核，也没有额外权限。
 ## 版本号与发布节奏
 
 - 版本号规则：`{上游 package.json 版本}.v{第几次修改，三位}`，例如 `1.2.0.v005`。每次打包递增一版，都会把 APK 给维护者并推送源码；**只有累计到 5 的倍数（v005、v010、v015…）时才把包体上传到 GitHub Release**，避免 Release 页面堆满版本。
-- 修改次数记录在 `android/iteration.txt`。`versionCode` 由上游主 / 次 / 修版本和修改次数计算，保证递增。
+- 修改次数记录在 `android/iteration.txt`。Android 的内部 `versionCode` 不随版本名重编而下降：`android/version-code.txt` 记住上次使用的编号，每次打包只增不减（当前基线为 `10200016`，即 v006 的编号；之后每次打包继续递增）。
 - 当前 `1.2.0.v005` 是上游 1.2 的第 5 次修改，已作为 GitHub Release 发布；`main` 上的第 6 次修改（v006，画质修复）先只推送源码，不新增 Release。
 - 每次发布附带 APK 和对应源码。
 

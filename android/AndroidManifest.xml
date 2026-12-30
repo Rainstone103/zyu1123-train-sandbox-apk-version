@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.zyu1123.trainsandbox"
-    android:versionCode="10200006"
+    android:versionCode="10200016"
     android:versionName="1.2.0.v006">
 
     <!-- The sandbox is a page drawn by the system WebView. It is wholly offline, so it asks for no permission. -->
