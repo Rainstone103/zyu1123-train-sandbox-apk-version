@@ -4,8 +4,8 @@
 当前上游版本为 **1.2.0**；原项目用 Electron 在 Windows / macOS 上运行，这里把同一套页面装进 Android 系统 WebView。
 APK 不内置浏览器内核，也没有额外权限。
 
-- 最新 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)
-- 当前版本：**1.2.0.v005**（上游 1.2.0，第 005 号修改版）
+- 最新公开 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前为 **1.2.0.v005**）
+- 当前开发包：**1.2.0.v006**（上游 1.2.0，第 006 号修改版；只更新源码和手机包，暂不新增 Release）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
 - 主分支不附带 AI 生成的布局；AI 生成的沙盘放在 **`AI-created-sandbox`** 分支的 `deepseek-v4.1-flash-1214/` 目录，不混入官方内置布局。
@@ -78,7 +78,7 @@ APK 不内置浏览器内核，也没有额外权限。
 
 - 版本号规则：`{上游 package.json 版本}.v{第几次修改，三位}`，例如 `1.2.0.v005`。每次打包递增一版，都会把 APK 给维护者并推送源码；**只有累计到 5 的倍数（v005、v010、v015…）时才把包体上传到 GitHub Release**，避免 Release 页面堆满版本。
 - 修改次数记录在 `android/iteration.txt`。`versionCode` 由上游主 / 次 / 修版本和修改次数计算，保证递增。
-- 当前 `1.2.0.v005` 是上游 1.2 的第 5 次修改，因此作为 GitHub Release 发布。
+- 当前 `1.2.0.v005` 是上游 1.2 的第 5 次修改，已作为 GitHub Release 发布；`main` 上的第 6 次修改（v006，画质修复）先只推送源码，不新增 Release。
 - 每次发布附带 APK 和对应源码。
 
 ## 构建
