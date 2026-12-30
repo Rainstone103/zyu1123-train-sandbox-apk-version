@@ -761,3 +761,11 @@
 .parts-menu .systems .maker {
   display: none;
 }
+
+/* the colours of a bridge are chosen under its card, not over the part number on it */
+.parts-items .part-colours {
+  position: static;
+  justify-content: flex-end;
+  margin: 0 4px 4px;
+  padding: 0;
+}
