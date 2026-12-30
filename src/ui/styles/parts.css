@@ -21,18 +21,156 @@
   mask-image: linear-gradient(to top, transparent, #000 18px);
 }
 
+.parts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 5px;
+  padding-bottom: 3px;
+  border-bottom: var(--rule);
+}
+
 .parts h2 {
   margin: 0 5px;
   padding-bottom: 3px;
   border-bottom: var(--rule);
-  font-size: 19px;
+  font-size: 15.2px;
   letter-spacing: 0.08em;
+}
+
+.parts-head h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.parts-head .segmented {
+  flex: none;
+  margin: 0;
+  padding: 1px;
+}
+
+.parts-head .segmented button {
+  padding: 2px 8px;
+  font-size: 13px;
 }
 
 .parts .sub {
   margin: 1px 5px 9px;
   color: var(--ink-3);
   font-size: 12.5px;
+}
+
+/* the box's own name and the line under it stay across the top, a little smaller */
+.parts > .sub {
+  font-size: 10px;
+}
+
+/* from the tabs down, a narrow menu at the left and what is on the shelf at the right */
+.parts-columns {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 6px;
+  min-height: 0;
+}
+
+.parts-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.parts-items {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.parts-items > .parts-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* the menus stand one above the other in the narrow column */
+.parts-menu .segmented {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 0 5px;
+  padding: 2px;
+}
+
+.parts-menu .segmented button {
+  flex: none;
+  width: 100%;
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+
+.parts-menu .segmented + .segmented {
+  margin-top: 0;
+}
+
+.parts-menu .shelf-names {
+  gap: 1px;
+  margin: 2px 0 4px;
+}
+
+.parts-menu .shelf-names button {
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+
+.parts-menu .slope {
+  margin-top: 0;
+}
+
+.parts-menu .slope .sub {
+  display: none;
+}
+
+.parts-menu::-webkit-scrollbar {
+  width: 4px;
+}
+
+/* the parts themselves have a little more room, the draw-alongs are made to fit */
+.parts-items .part {
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 6px;
+  padding: 5px 4px;
+}
+
+.parts-items .part-icon svg {
+  height: auto;
+  max-width: 100%;
+}
+
+.parts-items .part-name {
+  font-size: 14px;
+}
+
+.parts-items .part-detail {
+  font-size: 11.5px;
+}
+
+.parts-items .part-model {
+  margin-right: 4px;
+  padding: 0 3px;
+  font-size: 10.5px;
+}
+
+.parts-items .group-title {
+  margin: 8px 2px 3px;
+}
+
+.parts-items .stamps {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .parts .segmented {

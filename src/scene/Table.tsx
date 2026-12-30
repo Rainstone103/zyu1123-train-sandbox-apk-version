@@ -25,8 +25,14 @@ export function Light() {
   useLayoutEffect(() => {
     const [width, depth] = [widthOf(board), depthOf(board)];
     const middle = new THREE.Vector3(board.west + width / 2, 0, -board.south - depth / 2);
+    const along = FROM.clone().normalize();
+    const spread = (Math.abs(along.x) * width + Math.abs(along.z) * depth) / 2;
+    // A directional light's shadow camera has to stand outside the whole table, or the far edge falls behind it.
+    const back = Math.max(0, spread + 600 - FROM.length());
+    const lightReach = FROM.length() + back;
+    const far = Math.ceil(lightReach + spread + 200);
     light.target.position.copy(middle);
-    light.position.copy(middle).add(FROM);
+    light.position.copy(middle).add(FROM).addScaledVector(along, back);
     light.target.updateMatrixWorld();
     // the corners of the table as the light sees them, in the plane that it falls on squarely
     const right = new THREE.Vector3(0, 1, 0).cross(FROM).normalize();
@@ -36,7 +42,7 @@ export function Light() {
     const grain = Math.max(GRAIN, (2 * across) / FINEST, (2 * high) / FINEST);
     const { camera, mapSize } = light.shadow;
     mapSize.set(Math.ceil((2 * across) / grain), Math.ceil((2 * high) / grain));
-    Object.assign(camera, { left: -across, right: across, top: high, bottom: -high, near: 100, far: 7000 });
+    Object.assign(camera, { left: -across, right: across, top: high, bottom: -high, near: 100, far });
     camera.updateProjectionMatrix();
     light.shadow.normalBias = (1.2 * grain) / GRAIN;
   }, [board, light]);

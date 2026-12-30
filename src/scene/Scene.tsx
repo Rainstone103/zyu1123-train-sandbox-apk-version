@@ -37,6 +37,10 @@ function Workshop() {
   return null;
 }
 
+const debug = new URLSearchParams(location.search).has('debug');
+/** A finger lifting is not the pointer leaving the table when there is no hovering at all. */
+const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+
 export function Scene() {
   const pointerLeft = useStore((s) => s.pointerLeft);
   const fineness = usePace((s) => s.fineness);
@@ -54,8 +58,15 @@ export function Scene() {
         // the screen's own pixels, or fewer if the computer cannot keep up
         dpr={[0.5, fineness]}
         camera={{ ...LENS, far: 60000, position: VIEWS.angled }}
-        onCreated={({ get }) => expose({ three: get, running, usePace })}
-        onPointerLeave={pointerLeft}
+        onCreated={({ get }) => {
+          expose({ three: get, running, usePace });
+          if (debug) {
+            const host = globalThis as { __trainSandbox?: Record<string, unknown> };
+            host.__trainSandbox = { ...host.__trainSandbox, three: get };
+          }
+        }}
+        // A finger leaves the glass after every tap; that is not the pointer going away from the table.
+        onPointerLeave={(e) => !androidShell && e.pointerType !== 'touch' && pointerLeft()}
       >
         <Workshop />
         <Light />

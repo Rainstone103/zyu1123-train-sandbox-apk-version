@@ -30,4 +30,4 @@ export const besideTrack = ({ half = 0, cover = 0 }: PieceDef): number => Math.m
 
 /** No side of the table is shorter or longer than this. */
 export const LEAST = 300;
-export const MOST = 4800;
+export const MOST = 9600;

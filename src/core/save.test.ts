@@ -27,7 +27,9 @@ describe('saving', () => {
   it('has the usual table where none was written down, or none that there can be', () => {
     const board = (saved: unknown) => parseSave(JSON.stringify({ version: 4, pieces: [], board: saved }))?.board;
     expect(board({ west: -300, east: 300, south: -200, north: 250 })).toEqual({ west: -300, east: 300, south: -200, north: 250 });
-    for (const odd of [undefined, 'large', { west: -300, east: 300 }, { west: 0, east: 90, south: 0, north: 400 }, { west: 0, east: 9000, south: 0, north: 400 }, { west: 1e8, east: 1e8 + 900, south: 0, north: 400 }]) {
+    // A very large table is allowed, up to 9600 by 9600 millimetres.
+    expect(board({ west: -4800, east: 4800, south: -4800, north: 4800 })).toEqual({ west: -4800, east: 4800, south: -4800, north: 4800 });
+    for (const odd of [undefined, 'large', { west: -300, east: 300 }, { west: 0, east: 90, south: 0, north: 400 }, { west: 0, east: 12000, south: 0, north: 400 }, { west: 1e8, east: 1e8 + 900, south: 0, north: 400 }]) {
       expect(board(odd)).toEqual(BOARD);
     }
   });

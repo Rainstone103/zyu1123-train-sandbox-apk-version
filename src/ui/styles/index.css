@@ -15,3 +15,4 @@
 @import './ledger.css';     /* the list of the parts, and what has been found out about the table */
 @import './size.css';       /* the slip for the size of the table */
 @import './hints.css';      /* what the mouse and keys do, short messages, and the one instead of a picture */
+@import './android.css';    /* the small touch screen: fewer hints, and buttons for what the keys would do */
