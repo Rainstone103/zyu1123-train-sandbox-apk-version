@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { CLICK_SLOP } from '../scene/crowds';
+import { isTouchDevice } from '../toy/sdk';
 
 /** Milliseconds that the word about how to get back stays, and after which a mouse at rest is no longer to be seen. */
 const [STAYS, RESTS] = [4000, 2000];
+
+/** A phone has no Esc key: a swipe does not come back from looking at the table, so keep a button there for it. */
+const touch = isTouchDevice();
 
 /** Nothing is over the table while somebody only looks at it. At first a word is said about how to get back, and once more after a click, for whoever looks for something to press. */
 export function Admiring() {
@@ -59,9 +63,14 @@ export function Admiring() {
             <button className="btn small quiet" onClick={() => admire(false)}>
               回来
             </button>
-            <kbd>Esc</kbd>
+            <kbd>{touch ? '返回键' : 'Esc'}</kbd>
           </span>
         </p>
+      )}
+      {touch && !isSaid && (
+        <button className="btn small quiet admire-exit" onClick={() => admire(false)} title="退出观景模式（也可以按手机返回键）">
+          退出观景
+        </button>
       )}
     </div>
   );

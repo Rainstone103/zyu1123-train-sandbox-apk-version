@@ -107,10 +107,21 @@ APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coa
 - 本机验证：844×390 下比例 1.2334；调用 `controls.rotateLeft(0.1)` 后相机方位角变化 0.12334 rad（等于 0.1 × 1.2334），
   未包装时只有 0.1 rad。
 
+### v006 触屏默认精细画质（APK v006 体验优化）
+
+- 原版 APK 用 `AndroidBridge` 判断手机外壳；Toy / CF 没有 Android 外壳，改用 `isTouchDevice()`：
+  `(pointer: coarse)` 或移动端 UA + touch。手机、平板进入 Toy 默认选择「精细」画质；桌面鼠标仍是「自动」，也可在设置里手动切换。
+- 精细模式在触屏上不再先降低分辨率：`ladder('fine', …)` 直接取 `min(max(fine.finest, screen), 3)` 的清晰度，
+  并且只保留一档 60 帧；渲染压力通过降低帧率消化，画面线条更清楚。没有 `AndroidBridge` 的桌面保持原来的两档（清晰 60 帧 + 降分辨率 30 帧）。
+- 相关测试改为 `touch-quality.test.ts`：在测试中让 `isTouchDevice()` 为真（`__TOY_TEST__`），
+  验证 1040×468、屏幕倍率 2.32 时精细档只有 1 步，`rate: 60` 且 `fineness >= 2.32`。
+- 同时同步 APK v015 的观景退出修复：触屏观景时显示常驻「退出观景」按钮，提示文字从 Esc 改为「返回键」。
+
 ## 验证
 
 - `npm run typecheck`
 - `npm run test:toy`（除上游 `desktop/layouts.test.ts` 的 Windows chmod 用例外通过）
+- `touch-quality.test.ts` 通过（触屏精细档保持屏幕分辨率）
 - 浏览器中加载真实构建，配合模拟 Toy SDK 验证：
   - 安全区 56 px 时：844×390 手机上顶栏 top≈15.4 px、right≈750.5 px（0.9 倍后），画布仍为 844×390；1120×540 上顶栏 top≈18 px、right≈996.8 px，画布仍为 1120×540
   - 844×390 iframe：`.app` 舞台 1040×480.6、scale 0.8115，标题不再换行，调度台完整可见；Canvas 的 CSS 尺寸 844×390、绘制缓冲 1040×481

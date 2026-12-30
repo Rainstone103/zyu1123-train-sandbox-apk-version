@@ -41,8 +41,24 @@ IFS=. read -r VER_MAJOR VER_MINOR VER_PATCH <<< "$UPSTREAM_VERSION"
 case "${VER_MAJOR}${VER_MINOR}${VER_PATCH}" in
   ''|*[!0-9]*) echo "无法从上游版本 $UPSTREAM_VERSION 算出 versionCode" >&2; exit 1 ;;
 esac
+# The name says which change this is; the version code only ever goes up, which Android needs to install over an older package.
+# A number derived from the upstream version can be lower than one already installed (after renumbering the name), so keep a floor.
 # 1.1.0.v005 -> ((1*100+1)*100+0)*1000+5 = 10100005
-VERSION_CODE=$(( ((10#$VER_MAJOR * 100 + 10#$VER_MINOR) * 100 + 10#$VER_PATCH) * 1000 + 10#$ITERATION ))
+CANDIDATE_CODE=$(( ((10#$VER_MAJOR * 100 + 10#$VER_MINOR) * 100 + 10#$VER_PATCH) * 1000 + 10#$ITERATION ))
+VERSION_CODE_FILE="$AND/version-code.txt"
+if [ ! -f "$VERSION_CODE_FILE" ]; then
+  echo "缺少 $VERSION_CODE_FILE（上一次打包用的 versionCode）" >&2
+  exit 1
+fi
+LAST_CODE="$(tr -d '[:space:]' < "$VERSION_CODE_FILE")"
+case "$LAST_CODE" in
+  ''|*[!0-9]*) echo "$VERSION_CODE_FILE 里只能写一个非负整数" >&2; exit 1 ;;
+esac
+if [ "$CANDIDATE_CODE" -gt "$LAST_CODE" ]; then
+  VERSION_CODE="$CANDIDATE_CODE"
+else
+  VERSION_CODE=$((LAST_CODE + 1))
+fi
 OUTDIR="$ROOT/dist-android"
 OUT="$OUTDIR/火车沙盘-${VERSION_NAME}.apk"
 
@@ -85,7 +101,7 @@ java -Xmx2g -cp "$D8_JAR" com.android.tools.r8.D8 \
   --min-api 26 --lib "$JAR" \
   --output "$AND/build/dex" @"$AND/build/classes.txt"
 
-echo "==> 7/8 package and align"
+echo "==> 7/8 package and align (versionCode $VERSION_CODE)"
 python3 "$AND/tools/package_apk.py" "$AND/build/base.apk" "$AND/build/dex/classes.dex" "$AND/build/unsigned.apk"
 "$ZIPALIGN" -f 4 "$AND/build/unsigned.apk" "$AND/build/aligned.apk"
 
@@ -105,6 +121,7 @@ head -4 "$AND/build/verify.txt"
 head -6 "$AND/build/badging.txt"
 ls -lh "$OUT"
 
+printf '%s\n' "$VERSION_CODE" > "$VERSION_CODE_FILE"
 if [ -n "${COPY_TO:-}" ] && [ -d "$COPY_TO" ]; then
   cp -f "$OUT" "$COPY_TO/火车沙盘-${VERSION_NAME}.apk"
   echo "copied to $COPY_TO/火车沙盘-${VERSION_NAME}.apk"

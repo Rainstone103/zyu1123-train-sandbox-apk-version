@@ -4,6 +4,8 @@
  * of that. Whoever plays can choose one of them, or leave it to the computer.
  */
 
+import { isTouchDevice } from '../../toy/sdk';
+
 export type Grade = 'smooth' | 'balanced' | 'fine';
 export type Choice = 'auto' | Grade;
 
@@ -22,6 +24,9 @@ export interface Means {
   /** Models are drawn without anything that is no larger than so many of the pixels that are worked out. */
   speck: number;
 }
+
+/** A phone or tablet (including the Toy WebView) starts with the sharp setting. */
+const touchDevice = isTouchDevice();
 
 export const GRADES: Readonly<Record<Grade, Means>> = {
   smooth: { finest: 1, most: 4, shadows: 1024, drawings: 2, speck: 1.5 },
@@ -79,8 +84,8 @@ function choices(screen: number, finest: number): number[] {
 
 /** All the ways to draw a page that a choice leaves open, the finest first. There is always one at least. */
 export function ladder(choice: Choice, { width, height, screen }: Page): Step[] {
-  const steps = (grade: Grade, rate: 30 | 60, least: number, finest = GRADES[grade].finest): Step[] => {
-    const room = Math.sqrt((GRADES[grade].most * 1e6) / Math.max(width * height, 1));
+  const steps = (grade: Grade, rate: 30 | 60, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
+    const room = Math.sqrt((most * 1e6) / Math.max(width * height, 1));
     const list = choices(screen, Math.min(finest, room));
     const sharp = list.filter((fineness) => fineness >= least);
     return (sharp.length ? sharp : list.slice(0, 1)).map((fineness) => ({ grade, fineness, rate }));
@@ -88,8 +93,12 @@ export function ladder(choice: Choice, { width, height, screen }: Page): Step[] 
   switch (choice) {
     case 'auto':
       return [...steps('fine', 60, SHARP), ...steps('balanced', 60, BLURRED), ...steps('smooth', 30, 0)];
-    // whoever wants it as fine as can be has rather fewer pictures than coarser ones
+    // Whoever wants it as fine as can be has rather fewer pictures than coarser ones.
+    // A phone WebView has a fine glass but not a computer's graphics: on a touch
+    // device the fine setting keeps the screen's resolution and lowers the frame
+    // rate instead.
     case 'fine':
+      if (touchDevice) return steps('fine', 60, SHARP, Math.min(Math.max(GRADES.fine.finest, screen), 3)).slice(0, 1);
       return [...steps('fine', 60, SHARP).slice(0, 1), ...steps('fine', 30, 0)];
     case 'balanced':
       return [...steps('balanced', 60, BLURRED), ...steps('balanced', 30, 0, 1)];

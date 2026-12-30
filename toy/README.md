@@ -3,8 +3,8 @@
 [zyu1123/train-sandbox](https://github.com/zyu1123/train-sandbox) 的非官方 B站 Toy 版本。
 原版是用钢笔墨水手绘风格做的 N 比例铁路沙盘：自己铺轨、摆房子、挑几列车放上去一起跑。
 
-- 当前版本：**1.2.0.v005**（对应上游 Windows 版 1.2.0，Toy 移植第 5 次迭代）
-- 本次改动：同步 APK 1.2（地形、KATO 轨道、观景模式、监控与编组等）；修复手机 CSS 缩放下**双指旋转 / 平移不跟手**
+- 当前版本：**1.2.0.v006**（对应上游 Windows 版 1.2.0，Toy 移植第 6 次迭代）
+- 本次改动：同步 APK v006 的画质体验优化——触屏默认使用**精细画质**，精细模式在手机上保持屏幕分辨率、以较少帧数换取清晰度；同时合入 APK v015 的触屏「退出观景」按钮
 - 触屏 / Android 适配参考：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - Toy 源码分支：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - 源可用许可：[PolyForm Noncommercial 1.0.0](LICENSE)，**不是** OSI 认证的开源许可，禁止商业使用
@@ -78,7 +78,7 @@ Windows 上不会真的拒绝写入，因此这条会失败；它与网页 / Toy
 ```bash
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.2.0.v005.zip
+python tools/pack_toy.py    # 生成 train-sandbox-toy-v1.2.0.v006.zip
 
 toy create dist \
   --title "火车沙盘 Toy版" \
@@ -95,15 +95,15 @@ toy create dist \
 `toy update` 的 `--icon` 和 `--poster` 按 CLI 当前要求传入；发布后 slug 不可修改。
 审核中的版本不能再次 update（`307013`），需等审核结束。
 
-**发布记录**：Toy ID `71807046542336`。`v001`–`v005` 均已审核通过并上线（仅链接可见、水印开启）；
-`v005` 同步了上游 1.2（地形、KATO 轨道、观景模式等），并修复了双指旋转 / 平移不跟手。
+**发布记录**：Toy ID `71807046542336`。`v001`–`v006` 均已审核通过并上线（仅链接可见、水印开启）；
+`v006` 同步 APK v006 的画质优化：触屏默认精细画质，精细模式保持屏幕分辨率、以较少帧数换取清晰度；并合入 v015 的触屏「退出观景」。
 地址：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>。
-v001 – v005 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`、`publish-v005.log`，在已登录的 B站浏览器中打开。
+v001 – v006 的官方预览链接分别见 `publish.log`、`publish-v002.log`、`publish-v003.log`、`publish-v004.log`、`publish-v005.log`、`publish-v006.log`，在已登录的 B站浏览器中打开。
 
 **源码发布**：APK 仓库 `Rainstone103/zyu1123-train-sandbox-apk-version` 已新建分支
 [`Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)，
 首个提交 `9b13ba0` 包含 `toy/` 完整源码、构建产物、发布预检和测试工具；之后的 `08822d0`、`0715eb2`、
-`e415e74` 分别记录 v003、v004 的发布。`v005` 的 1.2 源码会继续同步到该分支；`main` 的 Android 端未改动。
+`e415e74` 分别记录 v003、v004 的发布；`v005`、`v006` 的源码也会同步到该分支；`main` 的 Android 端未改动。
 
 ## 目录
 
