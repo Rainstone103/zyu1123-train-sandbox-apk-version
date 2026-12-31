@@ -771,41 +771,77 @@
 }
 
 
-/* the track system selector hangs outside the box on the right, one column */
-.parts-systems {
+/* Three independent track selector strips hang outside the box on the right, each in its own fixed place. They are 80% of the old size. */
+.parts-strip {
   position: absolute;
-  top: 20px;
   left: calc(100% + 17px);
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: 70px;
-  padding: 2px;
+  gap: 1.6px;
+  width: 56px;
+  padding: 1.6px;
+  border-width: 7px;
+  border-image: var(--frame) 16 / 7px stretch;
 }
-.parts-systems button {
+.parts-systems {
+  top: 20px;
+}
+.parts-beds {
+  top: 108px;
+}
+.parts-slopes {
+  top: 222px;
+}
+.parts-strip > button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 0.8px;
   width: 100%;
-  padding: 4px 0 3px;
-  border: 1.2px solid transparent;
+  padding: 2.4px 0 1.6px;
+  border: 1px solid transparent;
   border-radius: var(--corner);
   background: transparent;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 10.5px;
   cursor: pointer;
 }
-.parts-systems button:hover {
+.parts-strip > button:hover {
   color: var(--ink);
 }
-.parts-systems button[aria-pressed='true'] {
+.parts-strip > button[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ochre);
   color: var(--ink);
 }
-.parts-systems .maker {
+.parts-strip .maker {
   margin: 0;
-  font-size: 9.5px;
+  font-size: 7.2px;
+}
+.parts-strip .parts-filter-title {
+  color: var(--ink-3);
+  font-size: 8px;
+  line-height: 1.2;
+  text-align: center;
+}
+.parts-strip .segmented {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0.8px;
+  gap: 0.8px;
+}
+.parts-strip .segmented button {
+  flex: none;
+  width: 100%;
+  padding: 1.6px 0;
+  font-size: 9.2px;
+}
+.parts-strip .slope {
+  margin: 0;
+}
+.parts-strip .slope .sub {
+  display: none;
 }

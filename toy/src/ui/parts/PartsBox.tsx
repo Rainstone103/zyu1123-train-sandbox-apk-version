@@ -139,10 +139,12 @@ function Track() {
   const lying = bedOn(shelf, bed);
   const groups = contents(shelf, bed);
   const own = shelf.id === OWN_SHELF;
+  /** A slope can only be chosen with a piece of track that is able to take one. */
+  const canTakeSlope = useStore((s) => s.tool.type === 'place' && canSlope(getDef(s.tool.def)));
   return (
     <>
-      {/* The two systems hang off the right of the box, one above the other, so they stay at hand while the shelves scroll. */}
-      <div className="panel parts-systems" role="group" aria-label="哪一家的轨道">
+      {/* Three separate strips hang off the right of the box. Each keeps its own place when another goes away. */}
+      <div className="panel parts-strip parts-systems" role="group" aria-label="哪一家的轨道">
         {(['t', 'k'] as const).map((of) => (
           <button key={of} aria-pressed={of === system} title={`尺寸和接头照着 ${SYSTEMS[of].range}`} onClick={() => setSystem(of)}>
             {SYSTEMS[of].name}
@@ -150,6 +152,24 @@ function Track() {
           </button>
         ))}
       </div>
+      {shelf.beds && (
+        <div className="panel parts-strip parts-beds" role="group" aria-label="轨枕">
+          <span className="parts-filter-title">轨枕</span>
+          <div className="segmented wide">
+            {shelf.beds.map((on) => (
+              <button key={on} aria-pressed={on === lying} onClick={() => setBed(on)}>
+                {LYING[on]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(own || slopes(groups)) && canTakeSlope && (
+        <div className="panel parts-strip parts-slopes" role="group" aria-label="坡道">
+          <span className="parts-filter-title">坡道</span>
+          <Slope />
+        </div>
+      )}
       <div className="parts-columns">
         <div className="parts-menu">
         <ShelfNames
@@ -159,16 +179,6 @@ function Track() {
           onOpen={(name) => setOpen(shelves.find((s) => s.name === name)!.id)}
           across={1}
         />
-        {shelf.beds && (
-          <div className="segmented wide" role="group" aria-label="铺在什么上面">
-            {shelf.beds.map((on) => (
-              <button key={on} aria-pressed={on === lying} onClick={() => setBed(on)}>
-                {LYING[on]}
-              </button>
-            ))}
-          </div>
-        )}
-        {(own || slopes(groups)) && <Slope />}
       </div>
       <div className="parts-items">
         {/* another shelf is seen from its top */}

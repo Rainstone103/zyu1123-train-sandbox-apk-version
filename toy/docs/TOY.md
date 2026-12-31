@@ -116,6 +116,12 @@ v003 改为：
 - `BuildLayer` 保留 Toy 的 `isTouchDevice()` 判定和 CSS 缩放下的 `box.width / box.height` 射线修正；`CameraRig` 保留双指旋转 / 平移的 `dragRatio` 校正，并合并上游的三指平移逻辑。
 - Btoy 与 CF 版本统一为 `1.2.0.v010`；CF 继续保留自己的横屏修复和设置页「下载APK版」按钮。
 
+### v011 同步 APK v010 的三个独立外挂选择条
+
+- 轨道系统、轨枕、坡道拆成三个独立 `parts-strip`，固定在零件盒右侧，尺寸约为原来的 80%。
+- 轨枕条只在当前分类原版有轨枕选项时显示；坡道条只在当前分类有坡道且选中可走坡道的铁轨时显示；隐藏任一条不改变其他条位置。
+- 版本统一为 `1.2.0.v011`。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；
