@@ -103,11 +103,11 @@ function ghostFor(s: Held): Ghost | null {
   const { freePorts } = s.topo;
   const held = getDef(s.tool.def);
   const { port, slope, rot } = s.tool;
-  const { autoSnap, noCollision } = useTaste.getState();
+  const { noCollision } = useTaste.getState();
   const nearest = (free: FreePort[]): FreePort | null => nearestFreePort(free, x, y, reach(grain), lean);
-  const chained = autoSnap ? chainTarget(s.topo) : null;
+  const chained = chainTarget(s.topo);
   // to one that it does not fit it goes as well if there is no other, and is refused there: that says more than if it kept away
-  const end = autoSnap ? (chained ?? nearest(freePorts.filter(({ joint }) => endFor(held, port, joint) !== null)) ?? nearest(freePorts)) : null;
+  const end = chained ?? nearest(freePorts.filter(({ joint }) => endFor(held, port, joint) !== null)) ?? nearest(freePorts);
   const via = (end && endFor(held, port, end.joint)) ?? port;
   // joined to nothing, it lies on the table, or as high as its piers are, under where the mouse points at that height
   const level = held.level ?? 0;
@@ -138,12 +138,12 @@ function propFor(s: Held): PropGhost | null {
   const def = getSceneryDef(kind);
   /** Where it belongs, if there is such a place near, and what becomes of it there. */
   const place = (): Fitted | null => {
-    if (!autoSnap) return null;
     if (def.sort === 'platform') return platformBeside(kind, s.layout, x, y, { lean, floor, turned: turn % 2 === 1 });
     // a car keeps to the right in China even if it is the same kind there as in Japan
     const at = placeFor(inChina && car ? { ...def, drives: 'right' } : def, s.layout, x, y, lean, turn, floor);
     if (at) return { kind, pose: at };
-    // Nothing to join: line up with another of the same length or width, if one is close by.
+    // Nothing native to join: the extra setting lines it up with another of the same length or width.
+    if (!autoSnap) return null;
     const beside = sameSizePose(scenery, x, y, def, 26, rot);
     return beside && { kind, pose: beside };
   };

@@ -5,7 +5,7 @@
 APK 不内置浏览器内核，也没有额外权限。
 
 - 最新公开 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前为 **1.2.0.v007**）
-- 当前版本：**1.2.0.v008**（上游 1.2.0，第 008 号修改版；只更新源码和手机包，暂不新增 Release）
+- 当前版本：**1.2.0.v009**（上游 1.2.0，第 009 号修改版；只更新源码和手机包，暂不新增 Release）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
 - 主分支不附带 AI 生成的布局；AI 生成的沙盘放在 **`AI-created-sandbox`** 分支的 `deepseek-v4.1-flash-1214/` 目录，不混入官方内置布局。
@@ -42,7 +42,7 @@ APK 不内置浏览器内核，也没有额外权限。
 - `src/ui/parts/PartsBox.tsx`、`src/ui/parts/SceneryParts.tsx`、`src/ui/styles/parts.css`：零件盒主从布局。标题和说明字号缩小 20%，`轨道 / 场景 / 地形` 选择器在标题右侧；轨道系统 T / K 选择器外挂在零件盒右侧，单独一列；轨道和场景从分类开始分两栏，左栏是分类 / 筛选，右栏是具体零件；地形页显示地形工具。
 - `src/scene/track/BuildLayer.tsx`、`src/scene/Scene.tsx`：触屏零件两下放置（第一次预览，相近位置第二次才落下，落下位置以第一次为准）；搭建时三指拖动强制平移，不放下零件、不涂地形。
 - `src/scene/camera/CameraRig.tsx`、`src/scene/Table.tsx`、`src/core/board.ts`：驾驶室左右微调 ±20°、大桌面相机和阴影范围、9600 × 9600 mm 上限。
-- `src/app/taste.ts`、`src/ui/Settings.tsx`：设置里增加高级设置——无碰撞（组件可重叠）与自动吸附（同长宽组件、道路/铁路边等靠近时自动对齐）。
+- `src/app/taste.ts`、`src/ui/Settings.tsx`：设置里增加高级设置——无碰撞（组件可重叠）与自动吸附（只控制额外的同长宽组件对齐；轨道端口、道路端头、贴轨、车道等原生吸附始终保留）。
 - `src/ui/styles/hints.css`：应用内提示显示在触摸条和所有面板之上。
 
 ## Android 触屏操作
@@ -78,8 +78,8 @@ APK 不内置浏览器内核，也没有额外权限。
 ## 版本号与发布节奏
 
 - 版本号规则：`{上游 package.json 版本}.v{第几次修改，三位}`，例如 `1.2.0.v005`。每次打包递增一版，都会把 APK 给维护者并推送源码；通常每累计到 5 的倍数（v005、v010、v015…）才把包体上传到 GitHub Release。`v007` 按维护者的特别安排发布；**下一次计划在 `v010` 发布**。
-- 修改次数记录在 `android/iteration.txt`。Android 的内部 `versionCode` 不随版本名重编而下降：`android/version-code.txt` 记住上次使用的编号，每次打包只增不减（当前基线为 `10200018`，即 v008 的编号；之后每次打包继续递增）。
-- `v005` 是第 5 次修改；`v006` 修复画质（只推源码）；`v007` 修复桥的颜色选择器遮挡零件编号，按维护者安排作为最新 Release；`v008` 加入外挂轨道选择器、三指平移、双击首位放置、自动吸附与无碰撞开关（只推源码）。下次计划 `v010`。
+- 修改次数记录在 `android/iteration.txt`。Android 的内部 `versionCode` 不随版本名重编而下降：`android/version-code.txt` 记住上次使用的编号，每次打包只增不减（当前基线为 `10200019`，即 v009 的编号；之后每次打包继续递增）。
+- `v005` 是第 5 次修改；`v006` 修复画质（只推源码）；`v007` 修复桥的颜色选择器遮挡零件编号，按维护者安排作为最新 Release；`v008` 加入外挂轨道选择器、三指平移、双击首位放置、自动吸附与无碰撞开关；`v009` 明确自动吸附开关只控制额外同长宽对齐，轨道端口、道路端头与贴边等原生吸附始终保留（只推源码）。下次计划 `v010`。
 - 每次发布附带 APK 和对应源码。
 
 ## 构建
