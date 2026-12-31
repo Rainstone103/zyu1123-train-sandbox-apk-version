@@ -151,6 +151,43 @@ export function placeFor(def: SceneryDef, { pieces, scenery }: Table, x: number,
 }
 
 /**
+ * Where an item goes when another of the same length or width lies near: beside
+ * it, with the matching edges touching. They face the same way, or the other
+ * way round. Circles have no length and width to match, so they are left where
+ * they are held.
+ */
+export function sameSizePose(scenery: Iterable<SceneryItem>, x: number, y: number, def: SceneryDef, within: number, rot: number): Pose | null {
+  const own = def.footprint;
+  if (own.shape !== 'rect') return null;
+  let best: Pose | null = null;
+  let bestD = Infinity;
+  for (const item of scenery) {
+    const theirs = getSceneryDef(item.kind).footprint;
+    if (theirs.shape !== 'rect') continue;
+    const turn = normAngle(rot - item.pose.h);
+    if (Math.abs(turn) > 0.02 && Math.abs(normAngle(turn - Math.PI)) > 0.02) continue;
+    const [cx, cy] = [Math.cos(item.pose.h), Math.sin(item.pose.h)];
+    const at: Pose[] = [];
+    if (Math.abs(own.w - theirs.w) < 0.01) {
+      const far = (own.w + theirs.w) / 2;
+      at.push(pose(item.pose.x + cx * far, item.pose.y + cy * far, rot), pose(item.pose.x - cx * far, item.pose.y - cy * far, rot));
+    }
+    if (Math.abs(own.d - theirs.d) < 0.01) {
+      const far = (own.d + theirs.d) / 2;
+      at.push(pose(item.pose.x - cy * far, item.pose.y + cx * far, rot), pose(item.pose.x + cy * far, item.pose.y - cx * far, rot));
+    }
+    for (const one of at) {
+      const d = Math.hypot(one.x - x, one.y - y);
+      if (d > within || d >= bestD) continue;
+      if (footprintDistance({ id: '', kind: def.id, pose: one, variant: 0 }, x, y) > within) continue;
+      best = one;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/**
  * Where an item goes that belongs to nothing near by: wherever it is put, on
  * what is there. Whoever points at the top of a platform points at a spot on
  * the table behind it, as far as `lean` tells. If there are hills, the ground is

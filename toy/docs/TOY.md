@@ -108,6 +108,14 @@ v003 改为：
 - Btoy 的 `.topbar` 提升到 `z-index: 20`，避免设置面板向下覆盖控制器时被遮住；CF 镜像不受影响。
 - 只修改 Btoy 的 `Settings.tsx` 与 `slips.css`；CF 镜像保持原样，不带此入口。
 
+### v010 同步 APK v008 / v009，高级放置设置的平台差异
+
+- 同步 APK `1.2.0.v008` / `v009`：外挂 T/K 轨道系统选择器、轨道/场景两栏零件盒、三指平移（`forcedPan`）、首次点按位置修正、自动吸附与无碰撞开关。
+- 自动吸附允许所有端使用：`autoSnap` 只关闭额外的同长宽组件对齐；轨道端口、道路端头、贴轨与贴边等原生吸附始终保留。
+- 无碰撞在所有端显示开关，但只有触屏能开启；桌面点按时提示“不支持该版本”，实际仍不允许重叠。`cursor.ts` 中 `overlap = isTouchDevice() && noCollision`。
+- `BuildLayer` 保留 Toy 的 `isTouchDevice()` 判定和 CSS 缩放下的 `box.width / box.height` 射线修正；`CameraRig` 保留双指旋转 / 平移的 `dragRatio` 校正，并合并上游的三指平移逻辑。
+- Btoy 与 CF 版本统一为 `1.2.0.v010`；CF 继续保留自己的横屏修复和设置页「下载APK版」按钮。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

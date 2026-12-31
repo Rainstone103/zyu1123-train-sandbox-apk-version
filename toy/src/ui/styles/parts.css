@@ -761,3 +761,51 @@
 .parts-menu .systems .maker {
   display: none;
 }
+
+/* the colours of a bridge are chosen under its card, not over the part number on it */
+.parts-items .part-colours {
+  position: static;
+  justify-content: flex-end;
+  margin: 0 4px 4px;
+  padding: 0;
+}
+
+
+/* the track system selector hangs outside the box on the right, one column */
+.parts-systems {
+  position: absolute;
+  top: 20px;
+  left: calc(100% + 17px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 70px;
+  padding: 2px;
+}
+.parts-systems button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  padding: 4px 0 3px;
+  border: 1.2px solid transparent;
+  border-radius: var(--corner);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.parts-systems button:hover {
+  color: var(--ink);
+}
+.parts-systems button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ochre);
+  color: var(--ink);
+}
+.parts-systems .maker {
+  margin: 0;
+  font-size: 9.5px;
+}

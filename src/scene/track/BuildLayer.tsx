@@ -2,6 +2,8 @@ import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { type State, isBuilding, useStore } from '../../app/store';
+import { cursor } from '../../app/store/cursor';
+import { useTaste } from '../../app/taste';
 import { portPose } from '../../core/layout';
 import { getDef } from '../../core/pieces';
 import { piersUnder } from '../../core/piers';
@@ -10,6 +12,7 @@ import { grainAt } from '../camera/framing';
 import { CLICK_SLOP, LAYING_SLOP } from '../crowds';
 import { MAT, through } from '../drawing/look';
 import { ROOM, sightOf } from '../sight';
+import { forcedPan } from '../camera/forcedPan';
 import { groundAt, useGround } from '../terrain/useGround';
 import { pierModel } from './pierModel';
 import { trackModel } from './trackModel';
@@ -98,11 +101,31 @@ export function BuildLayer() {
     key: string;
   } | null>(null);
   /** Where a first tap has shown what is in hand, waiting for a second tap near it. */
-  const preview = useRef<{ clientX: number; clientY: number; key: string } | null>(null);
+  const preview = useRef<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+    lean: { x: number; y: number };
+    grain: number;
+    key: string;
+  } | null>(null);
+  /** A forced pan leaves nothing to confirm: the next tap starts afresh. */
+  const panEpoch = useRef(forcedPan.epoch);
 
   useEffect(() => {
     preview.current = null;
   }, [toolKey]);
+
+  // A setting that changes what may be put down changes the ghost at once, without waiting for the mouse.
+  useEffect(
+    () =>
+      useTaste.subscribe(() => {
+        const at = cursor.pointer;
+        if (at && !forcedPan.active) pointerAt(at.x, at.y, at.lean, at.grain);
+      }),
+    [pointerAt],
+  );
 
   // The mouse is followed on the plane of the table top, whatever it is over.
   const pointed = ({ ray, camera }: ThreeEvent<MouseEvent>, tell: typeof pointerAt): void => {
@@ -121,10 +144,15 @@ export function BuildLayer() {
 
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!android || !keyOf(useStore.getState())) return;
+    if (!android || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
     rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
+    if (panEpoch.current !== forcedPan.epoch) {
+      preview.current = null;
+      panEpoch.current = forcedPan.epoch;
+    }
     const state = useStore.getState();
     const key = keyOf(state);
     if (android && key) {
@@ -134,9 +162,11 @@ export function BuildLayer() {
         // The world position is the one the ghost was made at, not a ray taken later from the click.
         if (shown && shown.key === key && Math.hypot(shown.clientX - down.clientX, shown.clientY - down.clientY) <= SAME_PLACE) {
           preview.current = null;
-          clickTable(down.x, down.y, down.lean, down.grain);
+          // The second tap only confirms; put the ghost back at the first tap's place before placing it.
+          pointerAt(shown.x, shown.y, shown.lean, shown.grain);
+          clickTable(shown.x, shown.y, shown.lean, shown.grain);
         } else {
-          preview.current = { clientX: down.clientX, clientY: down.clientY, key };
+          preview.current = { clientX: down.clientX, clientY: down.clientY, x: down.x, y: down.y, lean: down.lean, grain: down.grain, key };
         }
         return;
       }
@@ -148,9 +178,10 @@ export function BuildLayer() {
       const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
       if (shown && shown.key === key && Math.hypot(shown.clientX - clientX, shown.clientY - clientY) <= SAME_PLACE) {
         preview.current = null;
-        clickTable(sight.x, sight.y, sight.lean, grainSize);
+        pointerAt(shown.x, shown.y, shown.lean, shown.grain);
+        clickTable(shown.x, shown.y, shown.lean, shown.grain);
       } else {
-        preview.current = { clientX, clientY, key };
+        preview.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key };
       }
       return;
     }
@@ -166,6 +197,11 @@ export function BuildLayer() {
     const ndc = new THREE.Vector2();
     const place = (event: PointerEvent): void => {
       if (event.button !== 0 || event.target !== page || !keyOf(useStore.getState())) return;
+      if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
+      if (panEpoch.current !== forcedPan.epoch) {
+        preview.current = null;
+        panEpoch.current = forcedPan.epoch;
+      }
       const box = page.getBoundingClientRect();
       ndc.set(
         ((event.clientX - box.left) / size.width) * 2 - 1,

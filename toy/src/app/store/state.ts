@@ -212,6 +212,8 @@ export interface State {
   stroke(from: Spot, to: Spot, seconds: number): void;
   /** The button is let go. All that has been done since it was pressed is undone at once. */
   endStroke(): void;
+  /** Throw away what the brush has done since it was pressed, without it becoming a step to undo. */
+  abortStroke(): void;
   /** Make all of the ground as level as the table was. */
   levelAll(): void;
   /** Take everything on the table in hand, or let go of it. */

@@ -54,12 +54,37 @@ function Points() {
   );
 }
 
+/** Two ways of laying that make a table of one's own: let a piece rest on what is near, or let everything overlap. */
+function Advanced() {
+  const autoSnap = useTaste((s) => s.autoSnap);
+  const noCollision = useTaste((s) => s.noCollision);
+  const setAutoSnap = useTaste((s) => s.setAutoSnap);
+  const setNoCollision = useTaste((s) => s.setNoCollision);
+  return (
+    <section className="setting">
+      <h3>高级设置</h3>
+      <div className="segmented wide" role="group" aria-label="高级设置">
+        <button aria-pressed={noCollision} onClick={() => setNoCollision(!noCollision)}>
+          无碰撞
+        </button>
+        <button aria-pressed={autoSnap} onClick={() => setAutoSnap(!autoSnap)}>
+          自动吸附
+        </button>
+      </div>
+      <p>
+        {noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
+      </p>
+    </section>
+  );
+}
+
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name="设置" title="画质、道岔指示">
+    <Slip name="设置" title="画质、道岔指示、高级设置">
       <Quality />
       <Points />
+      <Advanced />
     </Slip>
   );
 }

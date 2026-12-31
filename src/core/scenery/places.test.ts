@@ -12,6 +12,7 @@ import {
   loosePose,
   onTable,
   placeFor,
+  sameSizePose,
   sceneryConflict,
   settled,
   throughPose,
@@ -195,5 +196,18 @@ describe('where something goes that is held somewhere', () => {
     expect(go('house', 140, 30)).toBeNull();
     // and what is given in its own frame can be found on the table
     expect(onTable({ pose: pose(100, 50, Math.PI / 2) }, 10, 0)).toMatchObject({ x: expect.closeTo(100, 6), y: expect.closeTo(60, 6) });
+  });
+});
+
+
+describe('two things of the same size', () => {
+  it('sit beside one another with their edges touching', () => {
+    const house = getSceneryDef('house');
+    const beside = sameSizePose([item('house', pose(0, 0, 0))], 60, 0, house, 26, 0);
+    expect(beside).not.toBeNull();
+    expect(beside!.x).toBeCloseTo(52, 6);
+    expect(beside!.y).toBeCloseTo(0, 6);
+    // turned away, they no longer line up
+    expect(sameSizePose([item('house', pose(0, 0, 0))], 60, 0, house, 26, 0.2)).toBeNull();
   });
 });

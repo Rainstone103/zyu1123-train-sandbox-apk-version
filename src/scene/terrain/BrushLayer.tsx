@@ -7,6 +7,7 @@ import { type Board, holds } from '../../core/board';
 import { clamp } from '../../core/math';
 import { type Brush, SIZES, type Size, type Spot } from '../../core/terrain/brush';
 import type { Ground } from '../../core/terrain/ground';
+import { forcedPan } from '../camera/forcedPan';
 import { grainAt } from '../camera/framing';
 import { ROOM, type Sight, sightOf } from '../sight';
 import { Ring } from './ring';
@@ -98,7 +99,7 @@ function Held({ brush }: { brush: Brush }) {
     invalidate();
   };
   const press = (e: ThreeEvent<PointerEvent>): void => {
-    if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
+    if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || forcedPan.active) return;
     follow(e);
     if (!sight.current) return;
     e.stopPropagation();
@@ -108,6 +109,13 @@ function Held({ brush }: { brush: Brush }) {
   };
 
   useFrame(({ camera, size: { height } }, time) => {
+    // the three fingers are sliding the table, not painting on it
+    if (forcedPan.active) {
+      work.current = null;
+      sight.current = null;
+      ring.mesh.visible = false;
+      return;
+    }
     if (work.current) {
       work.current.time += Math.min(time, LONGEST);
       if (work.current.time >= work.current.wait) go();

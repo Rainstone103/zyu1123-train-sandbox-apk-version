@@ -2,6 +2,8 @@ import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { type State, isBuilding, useStore } from '../../app/store';
+import { cursor } from '../../app/store/cursor';
+import { useTaste } from '../../app/taste';
 import { portPose } from '../../core/layout';
 import { getDef } from '../../core/pieces';
 import { piersUnder } from '../../core/piers';
@@ -10,10 +12,11 @@ import { grainAt } from '../camera/framing';
 import { CLICK_SLOP, LAYING_SLOP } from '../crowds';
 import { MAT, through } from '../drawing/look';
 import { ROOM, sightOf } from '../sight';
+import { forcedPan } from '../camera/forcedPan';
 import { groundAt, useGround } from '../terrain/useGround';
-import { isTouchDevice } from '../../toy/sdk';
 import { pierModel } from './pierModel';
 import { trackModel } from './trackModel';
+import { isTouchDevice } from '../../toy/sdk';
 
 const OPEN_END = new THREE.RingGeometry(6.5, 9.6, 32);
 /** There are so many of them round a turntable that they are smaller there. */
@@ -23,7 +26,7 @@ const spot = new THREE.Vector3();
 /** How near a second tap has to be to the first one, in CSS pixels, to put down what the first showed. */
 const SAME_PLACE = 32;
 
-/** On a touch screen there is no hover: every map tap shows the preview first. */
+/** A touch device has no hover either: every tap is only the preview first. */
 const touch = isTouchDevice();
 
 /** What is in hand, so that a preview does not carry over to another piece. */
@@ -99,11 +102,31 @@ export function BuildLayer() {
     key: string;
   } | null>(null);
   /** Where a first tap has shown what is in hand, waiting for a second tap near it. */
-  const preview = useRef<{ clientX: number; clientY: number; key: string } | null>(null);
+  const preview = useRef<{
+    clientX: number;
+    clientY: number;
+    x: number;
+    y: number;
+    lean: { x: number; y: number };
+    grain: number;
+    key: string;
+  } | null>(null);
+  /** A forced pan leaves nothing to confirm: the next tap starts afresh. */
+  const panEpoch = useRef(forcedPan.epoch);
 
   useEffect(() => {
     preview.current = null;
   }, [toolKey]);
+
+  // A setting that changes what may be put down changes the ghost at once, without waiting for the mouse.
+  useEffect(
+    () =>
+      useTaste.subscribe(() => {
+        const at = cursor.pointer;
+        if (at && !forcedPan.active) pointerAt(at.x, at.y, at.lean, at.grain);
+      }),
+    [pointerAt],
+  );
 
   // The mouse is followed on the plane of the table top, whatever it is over.
   const pointed = ({ ray, camera }: ThreeEvent<MouseEvent>, tell: typeof pointerAt): void => {
@@ -122,10 +145,15 @@ export function BuildLayer() {
 
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!touch || !keyOf(useStore.getState())) return;
+    if (!touch || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
     rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
+    if (panEpoch.current !== forcedPan.epoch) {
+      preview.current = null;
+      panEpoch.current = forcedPan.epoch;
+    }
     const state = useStore.getState();
     const key = keyOf(state);
     if (touch && key) {
@@ -135,9 +163,11 @@ export function BuildLayer() {
         // The world position is the one the ghost was made at, not a ray taken later from the click.
         if (shown && shown.key === key && Math.hypot(shown.clientX - down.clientX, shown.clientY - down.clientY) <= SAME_PLACE) {
           preview.current = null;
-          clickTable(down.x, down.y, down.lean, down.grain);
+          // The second tap only confirms; put the ghost back at the first tap's place before placing it.
+          pointerAt(shown.x, shown.y, shown.lean, shown.grain);
+          clickTable(shown.x, shown.y, shown.lean, shown.grain);
         } else {
-          preview.current = { clientX: down.clientX, clientY: down.clientY, key };
+          preview.current = { clientX: down.clientX, clientY: down.clientY, x: down.x, y: down.y, lean: down.lean, grain: down.grain, key };
         }
         return;
       }
@@ -149,9 +179,10 @@ export function BuildLayer() {
       const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
       if (shown && shown.key === key && Math.hypot(shown.clientX - clientX, shown.clientY - clientY) <= SAME_PLACE) {
         preview.current = null;
-        clickTable(sight.x, sight.y, sight.lean, grainSize);
+        pointerAt(shown.x, shown.y, shown.lean, shown.grain);
+        clickTable(shown.x, shown.y, shown.lean, shown.grain);
       } else {
-        preview.current = { clientX, clientY, key };
+        preview.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key };
       }
       return;
     }
@@ -167,10 +198,14 @@ export function BuildLayer() {
     const ndc = new THREE.Vector2();
     const place = (event: PointerEvent): void => {
       if (event.button !== 0 || event.target !== page || !keyOf(useStore.getState())) return;
+      if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
+      if (panEpoch.current !== forcedPan.epoch) {
+        preview.current = null;
+        panEpoch.current = forcedPan.epoch;
+      }
       const box = page.getBoundingClientRect();
       ndc.set(
-        // The Toy stage may be CSS-scaled. Use the on-screen box, not the untransformed design size,
-        // or a finger near the edge would be read as a point well inside the table.
+        // The Toy stage may be CSS-scaled. Use the on-screen box, not the untransformed design size.
         ((event.clientX - box.left) / box.width) * 2 - 1,
         -((event.clientY - box.top) / box.height) * 2 + 1,
       );

@@ -12,6 +12,7 @@ import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
 import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
 import { overHills } from './hills';
+import { forcedPan } from './forcedPan';
 import { Helm, steerOver, steerRound } from './steering';
 
 /** A long lens, as for photographing models: a train seen from close by keeps its shape. */
@@ -150,6 +151,7 @@ export function CameraRig() {
   const page = useThree((s) => (s.events.connected as HTMLElement | undefined) ?? s.gl.domElement);
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
+  const setEvents = useThree((s) => s.setEvents);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
   const flight = useRef<Flight | null>(null);
@@ -276,6 +278,121 @@ export function CameraRig() {
       cabTurn.current = 0;
     };
   }, [seat, chosen, canvas, invalidate]);
+
+  // Three fingers on the glass slide the table like W, A, S and D, whatever the tool in hand is doing.
+  // The tool stands aside for as long as these fingers are down.
+  useEffect(() => {
+    const active = new Map<number, { x: number; y: number }>();
+    let last: { x: number; y: number } | null = null;
+    let wasEnabled = true;
+    const middle = (): { x: number; y: number } | null => {
+      if (!active.size) return null;
+      let [x, y] = [0, 0];
+      for (const at of active.values()) {
+        x += at.x;
+        y += at.y;
+      }
+      return { x: x / active.size, y: y / active.size };
+    };
+    const slide = (dx: number, dy: number): void => {
+      if (!dx && !dy) return;
+      const grain = grainAt(camera, controls.target, get().size.height);
+      const forth = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0);
+      if (forth.lengthSq() < 1e-6) return;
+      forth.normalize();
+      const right = new THREE.Vector3().crossVectors(forth, new THREE.Vector3(0, 1, 0));
+      // the table follows the fingers
+      const move = right.multiplyScalar(-dx * grain).addScaledVector(forth, dy * grain);
+      const board = useStore.getState().layout.board;
+      const target = controls.target;
+      const wantX = Math.min(Math.max(target.x + move.x, board.west - 200), board.east + 200);
+      const wantZ = Math.min(Math.max(target.z + move.z, -board.north - 200), -board.south + 200);
+      const [ddx, ddz] = [wantX - target.x, wantZ - target.z];
+      if (!ddx && !ddz) return;
+      target.x += ddx;
+      target.z += ddz;
+      camera.position.x += ddx;
+      camera.position.z += ddz;
+      camera.updateMatrixWorld();
+      invalidate();
+    };
+    const begin = (): void => {
+      if (forcedPan.active) return;
+      const table = useStore.getState();
+      if (table.mode !== 'build' || table.seat !== 'table') return;
+      forcedPan.active = true;
+      forcedPan.quietUntil = 0;
+      forcedPan.epoch++;
+      wasEnabled = controls.enabled;
+      controls.enabled = false;
+      setEvents({ enabled: false });
+      table.abortStroke();
+      table.pointerLeft();
+      glide.current = null;
+      last = middle();
+      invalidate();
+    };
+    const finish = (): void => {
+      if (!forcedPan.active) return;
+      forcedPan.active = false;
+      forcedPan.quietUntil = performance.now() + 450;
+      controls.enabled = wasEnabled;
+      setEvents({ enabled: !useStore.getState().admiring });
+      last = null;
+      invalidate();
+    };
+    const down = (event: PointerEvent): void => {
+      if (event.pointerType !== 'touch') return;
+      active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (!forcedPan.active) {
+        if (active.size >= 3) {
+          begin();
+          if (forcedPan.active) event.preventDefault();
+        }
+      } else if (active.size >= 3) {
+        last = middle();
+      }
+      if (forcedPan.active) event.preventDefault();
+    };
+    const move = (event: PointerEvent): void => {
+      const at = active.get(event.pointerId);
+      if (at) active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (!forcedPan.active) return;
+      if (active.size < 3) {
+        last = null;
+        event.preventDefault();
+        return;
+      }
+      const now = middle();
+      if (!now) return;
+      if (last) slide(now.x - last.x, now.y - last.y);
+      last = now;
+      event.preventDefault();
+    };
+    const up = (event: PointerEvent): void => {
+      if (!active.delete(event.pointerId)) return;
+      if (!forcedPan.active) return;
+      if (!active.size) finish();
+      else last = active.size >= 3 ? middle() : null;
+    };
+    const blur = (): void => {
+      active.clear();
+      if (forcedPan.active) finish();
+    };
+    canvas.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    window.addEventListener('blur', blur);
+    return () => {
+      canvas.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      window.removeEventListener('blur', blur);
+      if (forcedPan.active) finish();
+    };
+  }, [camera, canvas, controls, get, invalidate, setEvents]);
 
   // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
   const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);

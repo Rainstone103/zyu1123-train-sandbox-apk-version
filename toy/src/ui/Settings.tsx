@@ -1,9 +1,11 @@
 import { useTaste } from '../app/taste';
 import { usePace } from '../scene/drawing/pacing';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
+import { useStore } from '../app/store';
 import { Slip } from './Slip';
 import { QUALITIES } from './labels';
 import toyVersion from '../../toy-version.txt?raw';
+import { isTouchDevice } from '../toy/sdk';
 
 const AUTHOR_SPACE = 'https://space.bilibili.com/175974006';
 const TOY_ITERATION = toyVersion.trim().split('.v').pop() ?? '';
@@ -58,6 +60,40 @@ function Points() {
   );
 }
 
+/** Two ways of laying that make a table of one's own: let a piece rest on what is near, or let everything overlap. */
+function Advanced() {
+  const touch = isTouchDevice();
+  const autoSnap = useTaste((s) => s.autoSnap);
+  const noCollision = useTaste((s) => s.noCollision);
+  const setAutoSnap = useTaste((s) => s.setAutoSnap);
+  const setNoCollision = useTaste((s) => s.setNoCollision);
+  return (
+    <section className="setting">
+      <h3>高级设置</h3>
+      <div className="segmented wide" role="group" aria-label="高级设置">
+        <button
+          aria-pressed={touch && noCollision}
+          onClick={() => {
+            if (!touch) {
+              useStore.getState().notify('不支持该版本');
+              return;
+            }
+            setNoCollision(!noCollision);
+          }}
+        >
+          无碰撞
+        </button>
+        <button aria-pressed={autoSnap} onClick={() => setAutoSnap(!autoSnap)}>
+          自动吸附
+        </button>
+      </div>
+      <p>
+        {touch && noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
+      </p>
+    </section>
+  );
+}
+
 /** A way out of the Toy frame to the original author's space in a separate tab, never inside the iframe. */
 function Author() {
   return (
@@ -79,9 +115,10 @@ function Author() {
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name="设置" title="画质、道岔指示、原作者">
+    <Slip name="设置" title="画质、道岔指示、高级设置、原作者">
       <Quality />
       <Points />
+      <Advanced />
       <Author />
       <p className="toy-iteration">Toy 迭代号（{TOY_ITERATION}）</p>
     </Slip>

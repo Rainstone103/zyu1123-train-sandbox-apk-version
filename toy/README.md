@@ -7,7 +7,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.2.0.v008`（上游 Windows 版 `1.2.0`，Toy 移植第 8 次迭代）
+- **当前版本**：`1.2.0.v010`（上游 Windows 版 `1.2.0`，Toy 移植第 10 次迭代）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -16,13 +16,13 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v008
+## 最近更新：v010
 
-- **设置页新增「前往原作者主页」**：BToy 设置面板底部可直接打开 B站 UID `175974006` 的 space 主页。
-- **设置页显示 Toy 迭代号**：面板底部显示 `Toy 迭代号（008）`。
-- **仅 Btoy**：CF 镜像不加这个入口。
-- **保留 v007 的布局保存策略**：我的布局以云端为主，本地缓存可以只存一部分。
-- **保留 v006 的画质优化**：触屏默认精细画质，精细档保持屏幕分辨率、以较少出图频率换取清晰度；观景模式保留「退出观景」按钮。
+- **同步 APK v008 / v009**：外挂轨道系统选择器、轨道/场景两栏零件盒、三指平移、首次点按位置修正，以及高级放置设置。
+- **自动吸附所有端可用**：它只控制额外的同长宽组件对齐；轨道端口、道路端头与贴边吸附始终保留。
+- **无碰撞所有端显示开关**：触屏上可开关；桌面版点按会提示“不支持该版本”，实际仍按不发生碰撞的方式放置。
+- **保留 Btoy v008**：设置页底部仍有「前往原作者主页」（新标签页打开）和 `Toy 迭代号（010）`。
+- **版本统一**：Btoy 与 CF 端当前统一为 `1.2.0.v010`；v009 跳过。
 
 ## 原版功能
 
@@ -90,7 +90,7 @@ npm run build:toy    # 产物在 dist/
 ```
 
 测试说明：`npm test` 是原版 Vitest fork 池写法，在受限环境里会被拦。本分支增加 `test:toy` 使用线程池。
-完整测试目前为 **1055 / 1056** 通过，唯一失败是原版 `desktop/layouts.test.ts` 中依赖 `chmod 0555` 让文件夹不可写的用例；Windows 不会真的拒绝写入，因此与网页 / Toy 功能无关。
+完整测试目前为 **1057 / 1058** 通过，唯一失败是原版 `desktop/layouts.test.ts` 中依赖 `chmod 0555` 让文件夹不可写的用例；Windows 不会真的拒绝写入，因此与网页 / Toy 功能无关。
 
 ## 打包与发布
 
@@ -98,13 +98,13 @@ npm run build:toy    # 产物在 dist/
 npm run typecheck
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v008.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v010.zip
 ```
 
 向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.2.0.v008.zip \
+toy update 71807046542336 train-sandbox-toy-v1.2.0.v010.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -116,7 +116,7 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v008.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v008 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v010 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -132,8 +132,9 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v008.zip \
 - **v006**：触屏默认精细画质、精细档保持屏幕分辨率，合入触屏「退出观景」
 - **v007**：布局改为云端为主，本地缓存可只存一部分；本地满时仍可保存并立即上传云端
 - **v008**：Btoy 设置页新增「前往原作者主页」按钮，跳转到 B站 UID 175974006 的主页
+- **v010**：同步 APK v008 体验优化；自动吸附 / 无碰撞仅触屏版，桌面保持原行为；Btoy 与 CF 版本统一
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log`（v009 跳过），可在已登录的 B站浏览器中打开。
 
 源码分支 `Btoy-version` 的 `toy/` 目录镜像本仓库；分支根目录的 Android 代码跟随 APK 主线同步。首个 Toy 提交为 `9b13ba0`。
 

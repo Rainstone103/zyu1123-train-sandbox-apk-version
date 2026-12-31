@@ -140,16 +140,18 @@ function Track() {
   const groups = contents(shelf, bed);
   const own = shelf.id === OWN_SHELF;
   return (
-    <div className="parts-columns">
-      <div className="parts-menu">
-        <div className="segmented wide systems" role="group" aria-label="哪一家的轨道">
-          {(['t', 'k'] as const).map((of) => (
-            <button key={of} aria-pressed={of === system} title={`尺寸和接头照着 ${SYSTEMS[of].range}`} onClick={() => setSystem(of)}>
-              {SYSTEMS[of].name}
-              <span className="maker">{SYSTEMS[of].maker}</span>
-            </button>
-          ))}
-        </div>
+    <>
+      {/* The two systems hang off the right of the box, one above the other, so they stay at hand while the shelves scroll. */}
+      <div className="panel parts-systems" role="group" aria-label="哪一家的轨道">
+        {(['t', 'k'] as const).map((of) => (
+          <button key={of} aria-pressed={of === system} title={`尺寸和接头照着 ${SYSTEMS[of].range}`} onClick={() => setSystem(of)}>
+            {SYSTEMS[of].name}
+            <span className="maker">{SYSTEMS[of].maker}</span>
+          </button>
+        ))}
+      </div>
+      <div className="parts-columns">
+        <div className="parts-menu">
         <ShelfNames
           about="哪一类轨道"
           names={shelves.map(({ name }) => name)}
@@ -183,7 +185,8 @@ function Track() {
           ))}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
