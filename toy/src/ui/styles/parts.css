@@ -771,11 +771,20 @@
 }
 
 
-/* Three independent track selector strips hang outside the box on the right, each in its own fixed place. They are 80% of the old size. */
-.parts-strip {
+/* Three independent track selector strips hang outside the box on the right. A flex column keeps
+   their own heights and gaps, so text wrapping or different fonts can never overlap the next strip. */
+.parts-strips {
   position: absolute;
   left: calc(100% + 17px);
+  top: 20px;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 56px;
+}
+.parts-strip {
+  position: static;
   display: flex;
   flex-direction: column;
   gap: 1.6px;
@@ -783,15 +792,6 @@
   padding: 1.6px;
   border-width: 7px;
   border-image: var(--frame) 16 / 7px stretch;
-}
-.parts-systems {
-  top: 20px;
-}
-.parts-beds {
-  top: 108px;
-}
-.parts-slopes {
-  top: 222px;
 }
 .parts-strip > button {
   display: flex;

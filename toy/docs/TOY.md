@@ -122,6 +122,12 @@ v003 改为：
 - 轨枕条只在当前分类原版有轨枕选项时显示；坡道条只在当前分类有坡道且选中可走坡道的铁轨时显示；隐藏任一条不改变其他条位置。
 - 版本统一为 `1.2.0.v011`。
 
+### v012 修复外挂选择条在 Windows / 桌面字体下的重叠
+
+- 根因：三个选择条使用固定 `top: 20/108/222px`，Windows 字体度量或文字换行后，前一条高度超过预留距离，就会与下一条边框 / 文字重叠。
+- 改为 `.parts-strips` 绝对定位容器 + `display:flex; flex-direction:column; gap:6px`，三个 `.parts-strip` 改为 `position:static`，高度各自自适应，固定间距不再依赖字体。
+- 版本统一为 `1.2.0.v012`。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；
