@@ -6,10 +6,11 @@ import { whyNot } from '../../core/laying';
 import { DEG, type Pose, normAngle, pose, seenFrom } from '../../core/math';
 import { NO_PORT } from '../../core/path';
 import { type PieceDef, type System, drawnOut, getDef, pathAt, sloped } from '../../core/pieces';
-import { type Fitted, getSceneryDef, loosePose, placeFor, platformBeside, sceneryConflict } from '../../core/scenery';
+import { type Fitted, getSceneryDef, loosePose, placeFor, platformBeside, sameSizePose, sceneryConflict } from '../../core/scenery';
 import { wouldBreakIn } from '../../core/terrain/changes';
 import { groundOf } from '../../core/terrain/ground';
 import { type Ghost, type Lean, type PropGhost, type State, isChinaHere } from './state';
+import { useTaste } from '../taste';
 
 /** Where the mouse is over the table, and what a click there would put down. */
 
@@ -102,10 +103,11 @@ function ghostFor(s: Held): Ghost | null {
   const { freePorts } = s.topo;
   const held = getDef(s.tool.def);
   const { port, slope, rot } = s.tool;
+  const { autoSnap, noCollision } = useTaste.getState();
   const nearest = (free: FreePort[]): FreePort | null => nearestFreePort(free, x, y, reach(grain), lean);
-  const chained = chainTarget(s.topo);
+  const chained = autoSnap ? chainTarget(s.topo) : null;
   // to one that it does not fit it goes as well if there is no other, and is refused there: that says more than if it kept away
-  const end = chained ?? nearest(freePorts.filter(({ joint }) => endFor(held, port, joint) !== null)) ?? nearest(freePorts);
+  const end = autoSnap ? (chained ?? nearest(freePorts.filter(({ joint }) => endFor(held, port, joint) !== null)) ?? nearest(freePorts)) : null;
   const via = (end && endFor(held, port, end.joint)) ?? port;
   // joined to nothing, it lies on the table, or as high as its piers are, under where the mouse points at that height
   const level = held.level ?? 0;
@@ -114,7 +116,9 @@ function ghostFor(s: Held): Ghost | null {
   const target = end?.pose ?? pose(x + lean.x * level - before * Math.cos(rot), y + lean.y * level - before * Math.sin(rot), rot, level);
   const def = sloped(end ? reaching(held, via, target, freePorts) : held, via, slope, target.z);
   const piece: PlacedPiece = { id: 'ghost', def: def.id, pose: snapPose(def, via, target) };
-  const why = whyNot(piece, s.layout);
+  const whyNow = whyNot(piece, s.layout);
+  // no collision leaves everything on the table alone except that it has to be on it
+  const why = noCollision && whyNow !== 'outside' ? null : whyNow;
   // one that is a little too long lies on what it should meet, and there is room for it if that gives way
   const closes = end && (!why || why === 'overlap') ? closingOf(piece, via, end, s) : null;
   return { piece, via, snapped: !!end, chained: !!chained, blocked: closes?.pieces ? null : why, closing: closes };
@@ -127,21 +131,27 @@ function propFor(s: Held): PropGhost | null {
   const { pieces, scenery, board } = s.layout;
   const ground = groundOf(s.layout);
   const { z: floor } = ground.seenAt(x, y, lean);
+  const { autoSnap, noCollision } = useTaste.getState();
   const car = !!getSceneryDef(s.tool.kind).drives;
   const inChina = isChinaHere(s, x, y, car);
   const { kind, variant } = (inChina && china) || s.tool;
   const def = getSceneryDef(kind);
   /** Where it belongs, if there is such a place near, and what becomes of it there. */
   const place = (): Fitted | null => {
+    if (!autoSnap) return null;
     if (def.sort === 'platform') return platformBeside(kind, s.layout, x, y, { lean, floor, turned: turn % 2 === 1 });
     // a car keeps to the right in China even if it is the same kind there as in Japan
     const at = placeFor(inChina && car ? { ...def, drives: 'right' } : def, s.layout, x, y, lean, turn, floor);
-    return at && { kind, pose: at };
+    if (at) return { kind, pose: at };
+    // Nothing to join: line up with another of the same length or width, if one is close by.
+    const beside = sameSizePose(scenery, x, y, def, 26, rot);
+    return beside && { kind, pose: beside };
   };
   const fitted = place();
   const item: SceneryItem = { id: 'ghost', variant, ...(fitted ?? { kind, pose: loosePose(def, s.layout, x, y, rot, lean, floor, (other) => ground.standing(other)) }) };
   const standing = (one: SceneryItem): number => (one === item ? ground.wouldStand(one) : ground.standing(one));
-  const blocked = sceneryConflict(item, pieces, scenery, board, standing) ?? (wouldBreakIn(item, s.layout) ? 'track' : null);
+  const conflict = sceneryConflict(item, pieces, scenery, board, standing);
+  const blocked = noCollision ? (conflict === 'outside' ? conflict : null) : conflict ?? (wouldBreakIn(item, s.layout) ? 'track' : null);
   return { item, snapped: !!fitted, blocked };
 }
 

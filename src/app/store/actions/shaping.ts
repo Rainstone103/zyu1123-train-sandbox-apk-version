@@ -19,7 +19,7 @@ const DAMMED = '河遇到了普通轨道，先留着一段路堤：把那一段�
 const putAway = (count: number): string => `有 ${count} 样场景没地方站了，先收起来了：撤销就回来`;
 
 /** What a hand does to the ground of the table. */
-export const shaping: Slice<'pickBrush' | 'setBrushSize' | 'stroke' | 'endStroke' | 'levelAll'> = (set, get) => {
+export const shaping: Slice<'pickBrush' | 'setBrushSize' | 'stroke' | 'endStroke' | 'abortStroke' | 'levelAll'> = (set, get) => {
   let stroke: Stroke | null = null;
 
   /** Everything that has to follow once the ground is another one than `before`. */
@@ -65,6 +65,14 @@ export const shaping: Slice<'pickBrush' | 'setBrushSize' | 'stroke' | 'endStroke
       stroke = null;
       if (!done || done.now !== s.layout || done.now === done.before) return;
       set({ ...withPast(s, { layout: done.before }), ...settle(s, done.before, done.was) });
+    },
+
+    abortStroke: () => {
+      const s = get();
+      const done = stroke;
+      stroke = null;
+      if (!done || done.now !== s.layout || done.now === done.before) return;
+      set(withLayout(done.before, s));
     },
 
     levelAll: () => {

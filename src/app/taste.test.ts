@@ -29,3 +29,16 @@ describe('the marks on the points', () => {
     expect(useTaste.getState().boldPoints).toBe(false);
   });
 });
+
+describe('the high settings', () => {
+  it('snap by default, do not allow collisions, and remember both', async () => {
+    let taste = await opened();
+    expect(taste.autoSnap).toBe(true);
+    expect(taste.noCollision).toBe(false);
+    taste.setAutoSnap(false);
+    taste.setNoCollision(true);
+    taste = await opened();
+    expect(taste.autoSnap).toBe(false);
+    expect(taste.noCollision).toBe(true);
+  });
+});
