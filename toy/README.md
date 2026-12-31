@@ -7,7 +7,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.2.0.v012`（上游 Windows 版 `1.2.0`，Toy 移植第 12 次迭代）
+- **当前版本**：`1.2.0.v013`（上游 Windows 版 `1.2.0`，Toy 移植第 13 次迭代）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -16,11 +16,11 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v012
+## 最近更新：v013
 
-- **修复外挂选择条在 Windows / 桌面字体下的重叠**：三个选择条改为外层自适应纵向排列，不再使用固定 top 坐标，因此轨枕或坡道文字换行、字体度量不同也不会压到下一组。
-- **保留 v011**：同步 APK v010 的三个独立 80% 外挂选择条，并按原分类条件隐藏轨枕 / 坡道。
-- **版本统一**：Btoy 与 CF 当前统一为 `1.2.0.v012`（v009 跳过）。
+- **设置页新增「转横屏」按钮**：重新触发全屏 + 横屏锁定，适合手机浏览器下需要手动再试一次的场景。
+- **设置面板可滚动**：增加按钮后内容变长，设置面板限制高度并允许纵向滚动，避免底部按钮被屏幕裁掉。
+- **保留 v012**：修复 Windows / 桌面字体下外挂选择条重叠，改为自适应纵向排列。
 
 ## 原版功能
 
@@ -96,13 +96,13 @@ npm run build:toy    # 产物在 dist/
 npm run typecheck
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v012.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v013.zip
 ```
 
 向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.2.0.v012.zip \
+toy update 71807046542336 train-sandbox-toy-v1.2.0.v013.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -114,7 +114,7 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v012.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v012 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v013 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -133,8 +133,9 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v012.zip \
 - **v010**：同步 APK v008 / v009；自动吸附所有端可用，无碰撞桌面点按提示“不支持该版本”；Btoy 与 CF 版本统一
 - **v011**：同步 APK v010 的三个独立外挂选择条与按条件显示轨枕 / 坡道
 - **v012**：修复 Windows 桌面字体下外挂选择条重叠，改为自适应纵向排列
+- **v013**：设置页新增「转横屏」按钮；设置面板可滚动
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log`、`publish-v011.log`、`publish-v012.log`（v009 跳过），可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log`、`publish-v011.log`、`publish-v012.log`、`publish-v013.log`（v009 跳过），可在已登录的 B站浏览器中打开。
 
 源码分支 `Btoy-version` 的 `toy/` 目录镜像本仓库；分支根目录的 Android 代码跟随 APK 主线同步。首个 Toy 提交为 `9b13ba0`。
 

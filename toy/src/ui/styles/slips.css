@@ -46,6 +46,16 @@
   text-decoration: none;
 }
 
+.setting .screen-turn {
+  width: 100%;
+}
+
+.settings-slip {
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .slip .toy-iteration {
   margin: 0;
   color: var(--ink-3);

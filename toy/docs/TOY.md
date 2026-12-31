@@ -128,6 +128,12 @@ v003 改为：
 - 改为 `.parts-strips` 绝对定位容器 + `display:flex; flex-direction:column; gap:6px`，三个 `.parts-strip` 改为 `position:static`，高度各自自适应，固定间距不再依赖字体。
 - 版本统一为 `1.2.0.v012`。
 
+### v013 设置页「转横屏」按钮
+
+- 设置面板新增“屏幕”一栏和「转横屏」按钮。
+- Btoy 调用 Toy 容器的 `setContainerMode({ orientation: 'landscape' })`；CF 在触屏点击时重新走“先请求全屏、再调用 `screen.orientation.lock('landscape')`”的路径。
+- 设置面板内容过长时限制高度并允许纵向滚动，防止底部按钮落在屏幕外。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

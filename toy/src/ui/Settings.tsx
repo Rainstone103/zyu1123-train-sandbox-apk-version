@@ -6,6 +6,7 @@ import { Slip } from './Slip';
 import { QUALITIES } from './labels';
 import toyVersion from '../../toy-version.txt?raw';
 import { isTouchDevice } from '../toy/sdk';
+import { turnLandscape } from '../toy/orientation';
 
 const AUTHOR_SPACE = 'https://space.bilibili.com/175974006';
 const TOY_ITERATION = toyVersion.trim().split('.v').pop() ?? '';
@@ -112,12 +113,25 @@ function Author() {
   );
 }
 
+/** One tap to ask the browser for fullscreen landscape again. */
+function Screen() {
+  return (
+    <section className="setting">
+      <h3>屏幕</h3>
+      <button className="btn quiet screen-turn" type="button" onClick={turnLandscape}>
+        转横屏
+      </button>
+    </section>
+  );
+}
+
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name="设置" title="画质、道岔指示、高级设置、原作者">
+    <Slip name="设置" title="画质、道岔指示、高级设置、屏幕、原作者" className="settings-slip">
       <Quality />
       <Points />
+      <Screen />
       <Advanced />
       <Author />
       <p className="toy-iteration">Toy 迭代号（{TOY_ITERATION}）</p>

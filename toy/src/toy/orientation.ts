@@ -117,3 +117,9 @@ export function startToyOrientation(): void {
     if (!document.hidden) tryAgain();
   });
 }
+
+/** A fresh user gesture from the settings button. */
+export function turnLandscape(): void {
+  gestureAt = Date.now();
+  void forceLandscape();
+}

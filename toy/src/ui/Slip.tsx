@@ -1,7 +1,19 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /** A button in the top bar, and the slip of paper that hangs below it once it has been pressed. */
-export function Slip({ name, title, mark, children }: { name: string; title: string; mark?: ReactNode; children: ReactNode }) {
+export function Slip({
+  name,
+  title,
+  mark,
+  className,
+  children,
+}: {
+  name: string;
+  title: string;
+  mark?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
 
@@ -30,7 +42,7 @@ export function Slip({ name, title, mark, children }: { name: string; title: str
         {mark} {name}
       </button>
       {open && (
-        <section className="panel slip" aria-label={name}>
+        <section className={`panel slip${className ? ` ${className}` : ''}`} aria-label={name}>
           {children}
         </section>
       )}
