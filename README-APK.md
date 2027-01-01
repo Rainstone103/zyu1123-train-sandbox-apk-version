@@ -4,8 +4,8 @@
 
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
-- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前 **1.3.0.v033**）
-- 当前版本：**1.3.0.v033**（上游 1.3.0，第 033 号修改版；versionCode 10300033）
+- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前 **1.3.0.v034**）
+- 当前版本：**1.3.0.v034**（上游 1.3.0，第 034 号修改版；versionCode 10300034）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -33,7 +33,7 @@
 - **Android 触屏**：两下放置、单指拖动移动视角（搭建和运转都可）、三指平移（搭建和运转都可）、双指缩放/旋转；框选使用上方“框选”按钮或键盘 `B`；外挂轨道系统/轨枕/坡道选择条；手机版零件盒主从布局；收起调度面板；Android 返回键。
 - **“我的布局 / AI沙盘 / 示例布局”**：新增 AI 沙盘页，内置 5 张 AI 设计布局（澜江云岭、湖光矿影、雾港夕照、潮岬盐田·三角潮环、云岬茶港），点卡片就能铺到桌上。
 - **模组**：无碰撞、额外的同长宽自动吸附；标题页“创意工坊”提供“仅原生”开关（见下）。
-- **字体与界面**：Android 版使用悠哉字体；标题页、按钮、手机安全区和零件盒适配。
+- **字体与界面**：Android 版使用悠哉字体；标题页、按钮、手机安全区、零件盒和 **3:1 / 4:1 超宽屏** 适配。
 - **OPPO / Realme / 一加** 自动读取挖孔安全区；其他屏幕按普通屏幕处理。
 
 ### 没有移植或暂时关闭的
@@ -131,6 +131,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v031`：新增 AI 沙盘标签；不发布 Release。
 - `v032`：移植上游 1.3；改用官方驾驶室转头；单指框选、三指平移；增加仅原生模式；布局、WebView 存储只写 Android/data；大地图 mod 移除；公开发布后由 v033 替代。
 - `v033`：搭建模式单指拖拽恢复为移动视角，框选仍保留按钮/`B`；三指平移保留；替代并撤回 v032 的 Release。三指平移不属于仅原生模式禁用的 mod。
+- `v034`：前方/驾驶室摄像机抬高 0.25 倍（游戏和实时壁纸共用）；3:1 / 4:1 超宽屏自动增加布局宽度、标题页菜单两列；其他不变。
 
 ## 致谢
 
