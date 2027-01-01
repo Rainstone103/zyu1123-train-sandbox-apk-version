@@ -21,7 +21,6 @@ import { Signals } from './signals/Signals';
 import { SymbolMover } from './signals/SymbolMover';
 import { PinMover } from './shown/PinMover';
 import { Shown } from './shown/Shown';
-import { SnapshotTaker } from './Snapshot';
 import { SizeHandles } from './SizeHandles';
 import { Light, Table } from './Table';
 import { BrushLayer } from './terrain/BrushLayer';
@@ -126,7 +125,6 @@ export function Scene() {
           <Redraw />
           <Untouched />
           <InkPass onDrawn={() => setDrawn(true)} />
-          <SnapshotTaker />
         </Clockwork>
       </Canvas>
       {!drawn && <p className="laying">正在摆桌子……</p>}

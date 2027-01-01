@@ -35,7 +35,8 @@ export function Clockwork({ children }: { children: ReactNode }) {
       next = requestAnimationFrame(refresh);
       const { size, clock, setDpr } = scene.getState();
       const { pace, step, settle } = usePace.getState();
-      pace.resting = !document.hasFocus();
+      // The two hidden title scenes live in iframes; they must keep running while the main page has focus.
+      pace.resting = !document.hasFocus() && !new URLSearchParams(location.search).has('title-scene');
       pace.fit(size.width, size.height, window.devicePixelRatio, now);
       if (!pace.due(now, follows) && !isBare) return;
       // a canvas is empty once its size has changed, so that has to be done just before it is drawn on

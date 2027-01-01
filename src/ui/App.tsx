@@ -58,9 +58,15 @@ export function App() {
   return (
     <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
       <InkFilters />
-      <Scene />
-      {title ? <TitleScreen onEnter={() => setTitle(false)} /> : admiring ? <Admiring /> : <Panels />}
-      {!title && <Monitor />}
+      {title ? (
+        <TitleScreen onEnter={() => setTitle(false)} />
+      ) : (
+        <>
+          <Scene />
+          {admiring ? <Admiring /> : <Panels />}
+          <Monitor />
+        </>
+      )}
       <DropFiles />
     </div>
   );

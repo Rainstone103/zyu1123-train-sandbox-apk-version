@@ -5,8 +5,10 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
-import { startTitleDemo } from './app/title';
+import { loadTitleSample, startTitleDemo } from './app/title';
 import { startSound } from './sound';
+import { Scene } from './scene/Scene';
+import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
 import './ui/styles/index.css';
@@ -15,20 +17,37 @@ const show = (what: ReactNode): void => createRoot(document.getElementById('root
 
 // three.js needs a graphics card, or something that does its work
 if (document.createElement('canvas').getContext('webgl2')) {
-  startAutosave();
-  void useStore.getState().lookAgain();
-  startSound();
-  // The title page is the first thing seen, and its sample is ready before the first frame.
-  startTitleDemo();
-  expose({ useStore, sim });
-  // The Android shell hands files that were opened or shared with the app over to the page.
-  (globalThis as { __androidImport?: (files: { name: string; text: string }[]) => void }).__androidImport = (files) =>
-    useStore.getState().bringIn(files);
-  // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
-  if (new URLSearchParams(location.search).has('debug')) {
-    (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+  if (new URLSearchParams(location.search).has('title-scene')) {
+    // This document is one of the two scenes behind the title page. It has its own store and simulation.
+    document.documentElement.classList.add('title-scene');
+    startTitleDemo();
+    window.addEventListener('message', (event: MessageEvent) => {
+      if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id);
+      else if (event.data?.type === 'title-scene-hello') window.parent.postMessage({ type: 'title-scene-ready' }, '*');
+    });
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <div className="app title-scene">
+          <InkFilters />
+          <Scene />
+        </div>
+      </StrictMode>,
+    );
+    requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
+  } else {
+    startAutosave();
+    void useStore.getState().lookAgain();
+    startSound();
+    expose({ useStore, sim });
+    // The Android shell hands files that were opened or shared with the app over to the page.
+    (globalThis as { __androidImport?: (files: { name: string; text: string }[]) => void }).__androidImport = (files) =>
+      useStore.getState().bringIn(files);
+    // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
+    if (new URLSearchParams(location.search).has('debug')) {
+      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+    }
+    show(<App />);
   }
-  show(<App />);
 } else {
   show(<NoPicture />);
 }

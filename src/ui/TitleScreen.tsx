@@ -1,10 +1,9 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
-import { useEffect, useState } from 'react';
-import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
-import { runSim } from '../app/sim';
-import { takeSnapshot } from '../scene/Snapshot';
+import { useEffect, useRef, useState } from 'react';
+import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
+import { SAMPLES } from '../core/samples';
 import { Logo } from './TopBar';
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
@@ -82,92 +81,82 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   );
 }
 
-/** The page before the table: the table that is in the cache is still seen and still moves behind it. */
+/** Pick two different official samples for the two live title scenes. */
+function twoTitleSamples(): [string, string] {
+  const pool = SAMPLES.map((sample) => sample.id);
+  const first = pool[Math.floor(Math.random() * pool.length)] ?? '';
+  const rest = pool.filter((id) => id !== first);
+  const second = rest[Math.floor(Math.random() * rest.length)] ?? first;
+  return [first, second];
+}
+
+/** The page before the table: two live scenes run behind the title; they crossfade every 20 seconds. */
 export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [settings, setSettings] = useState(false);
+  const [front, setFront] = useState(0);
   const [ready, setReady] = useState(false);
-  const [shot, setShot] = useState<string | null>(null);
-  const [shotOut, setShotOut] = useState(false);
-  // The first sandbox is built and running at once; its loading message stays for 15 s.
+  const [loaded, setLoaded] = useState<[boolean, boolean]>([false, false]);
+  const [initialIds] = useState<[string, string]>(() => twoTitleSamples());
+  const ids = useRef<[string, string]>(initialIds);
+  const frontRef = useRef(0);
+  const frames = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
+  const frameUrl = new URL('index.html?title-scene=1', location.href).href;
+
+  // Each iframe has its own store and simulation; tell it which official sample to play.
   useEffect(() => {
-    startTitleDemo();
-    let cancelled = false;
-    let poll = 0;
-    let min = 0;
-    const release = (): void => {
-      if (cancelled) return;
-      if (!document.querySelector('.scene[data-drawn]')) {
-        poll = window.setTimeout(release, 100);
-        return;
-      }
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (!cancelled) setReady(true);
-        }),
-      );
+    const send = (slot: number, id: string): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
-    min = window.setTimeout(release, 20_000);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(min);
-      window.clearTimeout(poll);
+    const onMessage = (event: MessageEvent): void => {
+      if (event.data?.type !== 'title-scene-ready') return;
+      const slot = frames.findIndex((frame) => frame.current?.contentWindow === event.source);
+      if (slot < 0) return;
+      send(slot, ids.current[slot]);
+      setLoaded(([first, second]) => {
+        const next: [boolean, boolean] = slot === 0 ? [true, second] : [first, true];
+        return next[0] === first && next[1] === second ? [first, second] : next;
+      });
     };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  // The loaders stay for 20 seconds after both scenes are ready.
+  useEffect(() => {
+    if (!loaded[0] || !loaded[1]) return;
+    const timer = window.setTimeout(() => setReady(true), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [loaded]);
+
+  // Alternate the two live scenes. The hidden one gets its next sample 20 seconds before it is shown.
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
-    let built = 0;
     let timer = 0;
-    const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
-    const transition = async (): Promise<void> => {
-      const picture = await takeSnapshot();
-      if (cancelled) return;
-      if (!picture) {
-        nextTitleDemo();
-        runSim(20);
-        schedule();
-        return;
-      }
-      // Paint the old picture above the scene before the new sample replaces it.
-      const image = new Image();
-      image.src = picture;
-      try {
-        await image.decode();
-      } catch {
-        // still worth trying to show it
-      }
-      if (cancelled) return;
-      setShot(picture);
-      setShotOut(false);
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      );
-      if (cancelled) return;
-      nextTitleDemo();
-      // Let the next scene run for 20 seconds under the still old picture.
-      runSim(20);
-      await wait(200);
-      if (cancelled) return;
-      setShotOut(true);
-      await wait(650);
-      if (cancelled) return;
-      setShot(null);
-      setShotOut(false);
-      schedule();
+    let after = 0;
+    const send = (slot: number, id: string): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
-    const schedule = (): void => {
-      // The next scene is ready one whole segment before it is needed.
-      built = window.setTimeout(prepareNextTitleDemo, 0);
-      timer = window.setTimeout(() => {
-        void transition();
-      }, 20_000);
+    const nextScene = (): void => {
+      const next = 1 - frontRef.current;
+      frontRef.current = next;
+      setFront(next);
+      after = window.setTimeout(() => {
+        if (cancelled) return;
+        const old = 1 - next;
+        const pool = SAMPLES.filter((sample) => !ids.current.includes(sample.id));
+        const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+        if (!pick) return;
+        ids.current[old] = pick.id;
+        send(old, pick.id);
+        timer = window.setTimeout(nextScene, 20_000);
+      }, 800);
     };
-    schedule();
+    timer = window.setTimeout(nextScene, 20_000);
     return () => {
       cancelled = true;
-      window.clearTimeout(built);
       window.clearTimeout(timer);
+      window.clearTimeout(after);
     };
   }, [ready]);
 
@@ -184,7 +173,19 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
           <p className="laying">正在摆桌子……</p>
         </div>
       )}
-      {shot && <img className="title-shot" data-out={shotOut || undefined} src={shot} alt="" aria-hidden />}
+      <div className="title-backdrop">
+        {[0, 1].map((slot) => (
+          <iframe
+            key={slot}
+            ref={frames[slot]}
+            className="title-frame"
+            data-front={front === slot || undefined}
+            src={frameUrl}
+            title="标题页沙盘"
+            onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
+          />
+        ))}
+      </div>
       <div className="title-scene-note">桌上的一段铁道</div>
       <div className="title-side">
         <section className="title-card">

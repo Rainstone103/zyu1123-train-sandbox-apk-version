@@ -17,8 +17,8 @@ let current = '';
 /** The next sample, built before it is shown. */
 let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
-/** The title scene runs at three quarters speed, while the trains are at full throttle. */
-export const titleTimeScale = (): number => 0.75;
+/** The title scene runs at 0.95 speed, while the trains are at full throttle. */
+export const titleTimeScale = (): number => 0.95;
 
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
 export const titleViewOffset = (): number => (active ? 0.05 : 0);
@@ -104,6 +104,15 @@ export function startTitleDemo(): void {
 export function prepareNextTitleDemo(): void {
   if (!active || pending) return;
   pending = buildSample(chooseSample());
+}
+
+/** Put a named official sample on this title scene (used by the preloaded iframe scenes). */
+export function loadTitleSample(id: string): void {
+  if (!active) return;
+  const sample = SAMPLES.find((one) => one.id === id);
+  if (!sample) return;
+  pending = buildSample(sample);
+  showSample(pending!);
 }
 
 /** Another sample, with the same rules, for the next twenty seconds. */
