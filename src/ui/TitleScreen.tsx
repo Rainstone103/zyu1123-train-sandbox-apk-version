@@ -3,6 +3,7 @@ import { version } from '../../package.json';
 import { useEffect, useState } from 'react';
 import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
 import { runSim } from '../app/sim';
+import { takeSnapshot } from '../scene/Snapshot';
 import { useTaste } from '../app/taste';
 import { Logo } from './TopBar';
 
@@ -85,7 +86,8 @@ function TitleSettings({ onClose }: { onClose(): void }) {
 export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [settings, setSettings] = useState(false);
   const [ready, setReady] = useState(false);
-  const [fade, setFade] = useState(false);
+  const [shot, setShot] = useState<string | null>(null);
+  const [shotOut, setShotOut] = useState(false);
   // The first sandbox is built and running at once; its loading message stays for 15 s.
   useEffect(() => {
     startTitleDemo();
@@ -114,33 +116,58 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
 
   useEffect(() => {
     if (!ready) return;
+    let cancelled = false;
     let built = 0;
-    let swap = 0;
-    let settle = 0;
     let timer = 0;
+    const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
+    const transition = async (): Promise<void> => {
+      const picture = await takeSnapshot();
+      if (cancelled) return;
+      if (!picture) {
+        nextTitleDemo();
+        runSim(20);
+        schedule();
+        return;
+      }
+      // Paint the old picture above the scene before the new sample replaces it.
+      const image = new Image();
+      image.src = picture;
+      try {
+        await image.decode();
+      } catch {
+        // still worth trying to show it
+      }
+      if (cancelled) return;
+      setShot(picture);
+      setShotOut(false);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      if (cancelled) return;
+      nextTitleDemo();
+      // Let the next scene run for 20 seconds under the still old picture.
+      runSim(20);
+      await wait(200);
+      if (cancelled) return;
+      setShotOut(true);
+      await wait(650);
+      if (cancelled) return;
+      setShot(null);
+      setShotOut(false);
+      schedule();
+    };
     const schedule = (): void => {
-      // The next scene is ready a whole title segment (15 s) before it is needed.
+      // The next scene is ready one whole segment before it is needed.
       built = window.setTimeout(prepareNextTitleDemo, 0);
       timer = window.setTimeout(() => {
-        setFade(true);
-        swap = window.setTimeout(() => {
-          nextTitleDemo();
-          // Let the next scene run for 20 seconds behind the curtain before it is seen.
-          runSim(20);
-          // Stay covered until the new seat and simulation have been drawn for a moment.
-          settle = window.setTimeout(() => {
-            setFade(false);
-            schedule();
-          }, 200);
-        }, 600);
-      }, 15_000);
+        void transition();
+      }, 20_000);
     };
     schedule();
     return () => {
+      cancelled = true;
       window.clearTimeout(built);
       window.clearTimeout(timer);
-      window.clearTimeout(swap);
-      window.clearTimeout(settle);
     };
   }, [ready]);
 
@@ -157,7 +184,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
           <p className="laying">正在摆桌子……</p>
         </div>
       )}
-      <div className="title-fade" data-on={fade || undefined} aria-hidden />
+      {shot && <img className="title-shot" data-out={shotOut || undefined} src={shot} alt="" aria-hidden />}
       <div className="title-scene-note">桌上的一段铁道</div>
       <div className="title-side">
         <section className="title-card">

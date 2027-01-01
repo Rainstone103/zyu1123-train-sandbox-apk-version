@@ -1,6 +1,6 @@
 import { type SaveData } from '../core/save';
 import { type Sample, SAMPLES, laidOut } from '../core/samples';
-import { type Moving, sim } from './fleet';
+import { type Moving, sim, topSpeedOf } from './fleet';
 import { quietSounds } from '../sound';
 import { pauseAutosave } from './store/autosave';
 import { saveOf, tableFrom } from './store/saved';
@@ -17,8 +17,8 @@ let current = '';
 /** The next sample, built before it is shown. */
 let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
-/** The title scene runs at its original speed, while the trains are at full throttle. */
-export const titleTimeScale = (): number => 1;
+/** The title scene runs at three quarters speed, while the trains are at full throttle. */
+export const titleTimeScale = (): number => 0.75;
 
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
 export const titleViewOffset = (): number => (active ? 0.05 : 0);
@@ -34,7 +34,12 @@ function buildSample(sample: Sample): typeof pending {
   // The simulation on the title page must go on while the next sample is made.
   sim.clear();
   for (const [id, at] of backup) sim.set(id, at);
-  const trains = table.trains.map((train) => ({ ...train, throttle: 1 }));
+  const trains = table.trains.map((train) => {
+    const wanted = 80 + Math.random() * 40;
+    // target speed = top speed * power / 100; keep the power as a whole percent
+    const power = Math.min(100, Math.round((wanted / Math.max(1, topSpeedOf(train.spec))) * 100));
+    return { ...train, throttle: power / 100 };
+  });
   const chosen = trains.length ? trains[Math.floor(Math.random() * trains.length)].id : table.chosen;
   const seat = Math.random() < 0.5 ? 'cab' : 'beside';
   return { sample, table: { ...table, trains }, moving, chosen, seat };
@@ -101,7 +106,7 @@ export function prepareNextTitleDemo(): void {
   pending = buildSample(chooseSample());
 }
 
-/** Another sample, with the same rules, for the next fifteen seconds. */
+/** Another sample, with the same rules, for the next twenty seconds. */
 export function nextTitleDemo(): void {
   if (!active) return;
   if (!pending) pending = buildSample(chooseSample());
