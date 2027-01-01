@@ -5,7 +5,7 @@
  */
 
 export type Grade = 'smooth' | 'balanced' | 'fine';
-export type Choice = 'auto' | Grade;
+export type Choice = 'auto' | Grade | 'rough';
 
 export const CHOICES: readonly Choice[] = ['auto', 'smooth', 'balanced', 'fine'];
 
@@ -37,7 +37,7 @@ export interface Step {
   /** Pixels to work out for each pixel of the page, along a side. */
   fineness: number;
   /** So many pictures a second are enough. */
-  rate: 30 | 60;
+  rate: 30 | 60 | 120;
 }
 
 /** So much is left of the triangles that there are at the finest step, more or less: the larger what is left out, the fewer. That has been counted on the layouts that come along. */
@@ -81,7 +81,7 @@ function choices(screen: number, finest: number): number[] {
 
 /** All the ways to draw a page that a choice leaves open, the finest first. There is always one at least. */
 export function ladder(choice: Choice, { width, height, screen }: Page): Step[] {
-  const steps = (grade: Grade, rate: 30 | 60, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
+  const steps = (grade: Grade, rate: 30 | 60 | 120, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
     const room = Math.sqrt((most * 1e6) / Math.max(width * height, 1));
     const list = choices(screen, Math.min(finest, room));
     const sharp = list.filter((fineness) => fineness >= least);
@@ -100,5 +100,8 @@ export function ladder(choice: Choice, { width, height, screen }: Page): Step[] 
       return [...steps('balanced', 60, BLURRED), ...steps('balanced', 30, 0, 1)];
     case 'smooth':
       return steps('smooth', 30, 0);
+    // The live wallpaper's rough mode keeps the coarse drawing but can use the display's fastest rate.
+    case 'rough':
+      return steps('smooth', 120, 0);
   }
 }

@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.service.wallpaper.WallpaperService;
 import android.util.DisplayMetrics;
+import android.view.Display;
 import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,6 +40,8 @@ public class TrainWallpaperService extends WallpaperService {
     private static final String START = "https://" + HOST + "/index.html";
     private static final String PREFS = "train-sandbox-wallpaper";
     private static final String VIEW = "view";
+    private static final String FPS = "fps";
+    private static final String QUALITY = "quality";
     private static final int PAPER = 0xFFE2D6B8;
 
     private static final Map<String, String> TYPES = new HashMap<>();
@@ -149,7 +152,7 @@ public class TrainWallpaperService extends WallpaperService {
             web.setWebViewClient(new AssetClient());
             preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
             preferenceListener = (shared, key) -> {
-                if (!VIEW.equals(key)) return;
+                if (!VIEW.equals(key) && !FPS.equals(key) && !QUALITY.equals(key)) return;
                 viewDirty = true;
                 if (web != null && web.getParent() != null) loadScene();
             };
@@ -162,11 +165,39 @@ public class TrainWallpaperService extends WallpaperService {
             return view;
         }
 
+        private String chosenFps() {
+            String fps = preferences.getString(FPS, "max");
+            if (!"5".equals(fps) && !"15".equals(fps) && !"20".equals(fps) && !"30".equals(fps) && !"60".equals(fps) && !"max".equals(fps)) fps = "max";
+            return fps;
+        }
+
+        private String chosenQuality() {
+            String quality = preferences.getString(QUALITY, "fine");
+            if (!"rough".equals(quality) && !"fine".equals(quality)) quality = "fine";
+            return quality;
+        }
+
+        private int maxRefreshRate() {
+            try {
+                WindowManager windows = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+                Display display = windows.getDefaultDisplay();
+                float best = display.getMode().getRefreshRate();
+                Display.Mode[] modes = display.getSupportedModes();
+                if (modes != null) for (Display.Mode mode : modes) best = Math.max(best, mode.getRefreshRate());
+                return Math.max(1, Math.round(best));
+            } catch (Throwable error) {
+                return 60;
+            }
+        }
+
         private void loadScene() {
             if (web == null) return;
             loaded = true;
             viewDirty = false;
-            web.loadUrl(START + "?wallpaper=1&view=" + Uri.encode(chosenView()));
+            web.loadUrl(START + "?wallpaper=1&view=" + Uri.encode(chosenView())
+                + "&fps=" + Uri.encode(chosenFps())
+                + "&quality=" + Uri.encode(chosenQuality())
+                + "&maxfps=" + maxRefreshRate());
         }
 
         private void ensureDisplay() {

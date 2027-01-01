@@ -83,7 +83,7 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           <div className="title-setting-head">
             <h3>实时壁纸</h3>
           </div>
-          <LiveWallpaperButtons />
+          <LiveWallpaperButtons configure />
         </section>
       </section>
     </div>

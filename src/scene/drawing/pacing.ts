@@ -29,7 +29,7 @@ interface Pacing {
   /** How the scene is drawn at the moment. */
   step: Step;
   choice: Choice;
-  choose(choice: Choice): void;
+  choose(choice: Choice, remember?: boolean): void;
   /** Begin with what the name of the graphics card says, unless this computer is known already. */
   meet(gl: WebGLRenderingContext | WebGL2RenderingContext): void;
   /** Take over what the pace has come to. */
@@ -50,8 +50,8 @@ export const usePace = create<Pacing>()((set, get) => {
     pace,
     step: pace.step,
     choice,
-    choose: (wanted) => {
-      jot(QUALITY, wanted);
+    choose: (wanted, remember = true) => {
+      if (remember) jot(QUALITY, wanted);
       pace.choose(wanted);
       set({ choice: wanted, step: pace.step });
     },

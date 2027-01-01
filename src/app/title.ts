@@ -1,6 +1,7 @@
 import { type SaveData } from '../core/save';
 import { type Sample, SAMPLES, laidOut } from '../core/samples';
 import { type Moving, sim, topSpeedOf } from './fleet';
+import { runSim } from './sim';
 import { quietSounds } from '../sound';
 import { pauseAutosave } from './store/autosave';
 import { saveOf, tableFrom } from './store/saved';
@@ -97,6 +98,8 @@ function showSample(next: NonNullable<typeof pending>): void {
     future: [],
     toast: null,
   });
+  // Start each title cut a random half-second to eight seconds into its run.
+  runSim(Math.random() * 8);
 }
 
 /** Start the title page. The real table is read now and is not written over while the samples play. */

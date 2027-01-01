@@ -43,7 +43,7 @@ export function Clockwork({ children }: { children: ReactNode }) {
       pace.resting = !document.hasFocus() && !titleScene && !wallpaperScene;
       pace.fit(size.width, size.height, window.devicePixelRatio, now);
       if (titleScene && !titleRender.on) {
-        if (now - hiddenAt < 1000 / 20) return;
+        if (now - hiddenAt < 1000 / 12) return;
         hiddenAt = now;
       }
       if (!pace.due(now, follows) && !isBare) return;

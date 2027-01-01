@@ -9,7 +9,9 @@ import { titleRender } from './app/titleRender';
 import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { wallpaperRun } from './app/wallpaperRun';
+import { FPS_OPTIONS, installFrameCap, setWallpaperQuality, type WallpaperFps } from './app/wallpaperOptions';
 import { Scene } from './scene/Scene';
+import { usePace } from './scene/drawing/pacing';
 import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
@@ -44,6 +46,14 @@ if (document.createElement('canvas').getContext('webgl2')) {
   } else if (params.has('wallpaper')) {
     // The live wallpaper runs the saved current scene. It keeps the chosen train and runs one fixed view.
     const view = requestedView === 'cab' || requestedView === 'table' ? requestedView : 'beside';
+    const fpsParam = params.get('fps');
+    const fps: WallpaperFps = (FPS_OPTIONS as readonly string[]).includes(fpsParam ?? '')
+      ? (fpsParam as WallpaperFps)
+      : 'max';
+    const quality = params.get('quality') === 'rough' ? 'rough' : 'fine';
+    const maxRefresh = Number(params.get('maxfps')) || 0;
+    setWallpaperQuality(quality);
+    installFrameCap(fps, maxRefresh);
     const state = useStore.getState();
     let throttles: Record<string, number> = {};
     try {
@@ -78,7 +88,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
     });
     document.documentElement.classList.add('wallpaper');
     if (params.has('debug')) {
-      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim; usePace: typeof usePace } }).__trainSandbox = { useStore, sim, usePace };
     }
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
@@ -98,7 +108,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
       useStore.getState().bringIn(files);
     // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
     if (new URLSearchParams(location.search).has('debug')) {
-      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim; usePace: typeof usePace } }).__trainSandbox = { useStore, sim, usePace };
     }
     show(<App />);
   }

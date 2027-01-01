@@ -367,9 +367,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean createLiveWallpaper(final String view) {
+        public boolean saveWallpaperOptions(final String view, final String fps, final String quality) {
             if (!"cab".equals(view) && !"beside".equals(view) && !"table".equals(view)) return false;
-            getSharedPreferences("train-sandbox-wallpaper", MODE_PRIVATE).edit().putString("view", view).apply();
+            if (!"5".equals(fps) && !"15".equals(fps) && !"20".equals(fps) && !"30".equals(fps) && !"60".equals(fps) && !"max".equals(fps)) return false;
+            if (!"rough".equals(quality) && !"fine".equals(quality)) return false;
+            getSharedPreferences("train-sandbox-wallpaper", MODE_PRIVATE).edit()
+                .putString("view", view)
+                .putString("fps", fps)
+                .putString("quality", quality)
+                .apply();
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean createLiveWallpaper(final String view, final String fps, final String quality) {
+            if (!saveWallpaperOptions(view, fps, quality)) return false;
             main.post(() -> openLiveWallpaperInstaller());
             return true;
         }
