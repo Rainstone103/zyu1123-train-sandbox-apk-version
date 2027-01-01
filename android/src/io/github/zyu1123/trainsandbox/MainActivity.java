@@ -183,9 +183,6 @@ public class MainActivity extends Activity {
         TYPES.put("webp", "image/webp");
         TYPES.put("svg", "image/svg+xml");
         TYPES.put("ico", "image/x-icon");
-        TYPES.put("mp4", "video/mp4");
-        TYPES.put("webm", "video/webm");
-        TYPES.put("bin", "video/mp4");
     }
 
     private static WebResourceResponse notFound() {

@@ -1,29 +1,9 @@
 /* Before the title: the first sandbox is built, the scene is made ready, then the title is shown. */
-.title-intro {
+.title-prelude {
   position: absolute;
-  z-index: 20;
+  z-index: 0;
   inset: 0;
-  overflow: hidden;
   background: var(--paper);
-  transition: opacity 0.85s ease;
-}
-
-.title-intro[data-out] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.title-intro video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-}
-
-.title-intro[data-in] video {
-  opacity: 1;
 }
 
 /* The page before the table: title and choices on the right, the table itself still seen and moving behind them. */

@@ -1,6 +1,6 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
 import { useTaste } from '../app/taste';
 import { Logo } from './TopBar';
@@ -85,17 +85,11 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [settings, setSettings] = useState(false);
   const [ready, setReady] = useState(false);
   const [fade, setFade] = useState(false);
-  const [intro, setIntro] = useState<'loading' | 'out' | 'done'>('loading');
-  const [videoSrc, setVideoSrc] = useState<string | null>(null);
-  const [videoOn, setVideoOn] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  // The first sandbox is built and running at once; the title waits for the scene and for the 15 s preload.
+  // The first sandbox is built and running at once; its loading message stays for 15 s.
   useEffect(() => {
     startTitleDemo();
     let cancelled = false;
     let poll = 0;
-    let fade = 0;
     let min = 0;
     const release = (): void => {
       if (cancelled) return;
@@ -103,17 +97,9 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
         poll = window.setTimeout(release, 100);
         return;
       }
-      // Let the camera and the running trains take their first frames behind the film.
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
-          if (cancelled) return;
-          setIntro('out');
-          fade = window.setTimeout(() => {
-            if (cancelled) return;
-            setIntro('done');
-            setVideoSrc(null);
-            setReady(true);
-          }, 900);
+          if (!cancelled) setReady(true);
         }),
       );
     };
@@ -122,28 +108,6 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
       cancelled = true;
       window.clearTimeout(min);
       window.clearTimeout(poll);
-      window.clearTimeout(fade);
-    };
-  }, []);
-
-  // Fetch the film once into a blob, so the WebView does not have to seek in an asset stream.
-  useEffect(() => {
-    let live = true;
-    let url = '';
-    fetch('/intro.bin')
-      .then((response) => {
-        if (!response.ok) throw new Error('intro');
-        return response.arrayBuffer();
-      })
-      .then((buffer) => {
-        if (!live) return;
-        url = URL.createObjectURL(new Blob([buffer], { type: 'video/mp4' }));
-        setVideoSrc(url);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-      if (url) URL.revokeObjectURL(url);
     };
   }, []);
 
@@ -185,6 +149,11 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
 
   return (
     <div className="title-screen" role="dialog" aria-label="标题页">
+      {!ready && (
+        <div className="title-prelude">
+          <p className="laying">正在摆桌子……</p>
+        </div>
+      )}
       <div className="title-fade" data-on={fade || undefined} aria-hidden />
       <div className="title-scene-note">桌上的一段铁道</div>
       <div className="title-side">
@@ -219,23 +188,6 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
         <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
         </nav>
       </div>
-      {intro !== 'done' && (
-        <div className="title-intro" data-in={videoOn || undefined} data-out={intro === 'out' || undefined} aria-hidden>
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            autoPlay
-            preload="auto"
-            src={videoSrc ?? undefined}
-            onLoadedData={() => {
-              setVideoOn(true);
-              void videoRef.current?.play().catch(() => {});
-            }}
-            onPlaying={() => setVideoOn(true)}
-          />
-        </div>
-      )}
       {settings && <TitleSettings onClose={() => setSettings(false)} />}
     </div>
   );

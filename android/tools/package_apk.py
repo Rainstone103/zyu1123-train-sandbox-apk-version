@@ -23,9 +23,6 @@ def main() -> int:
             # Android 11+ requires resources.arsc to be uncompressed and 4-byte aligned.
             if info.filename == "resources.arsc":
                 stored = True
-            # The intro film is already H.265; deflating it in the APK is a small extra lossless saving.
-            if info.filename == "assets/www/intro.bin":
-                stored = False
             zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
             zi.compress_type = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
             zi.external_attr = info.external_attr
