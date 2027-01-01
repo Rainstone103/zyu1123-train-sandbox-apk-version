@@ -8,3 +8,4 @@ android/assets
 .DS_Store
 
 _build*.log
+.heybox/
