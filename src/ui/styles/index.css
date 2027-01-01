@@ -17,3 +17,4 @@
 @import './monitor.css';    /* what the computer has to do at the moment, for whoever knows the key */
 @import './hints.css';      /* what the mouse and keys do, short messages, and the one instead of a picture */
 @import './android.css';    /* the small touch screen: fewer hints, and buttons for what the keys would do */
+@import './title.css';      /* the title page, and the switches before a table is opened */

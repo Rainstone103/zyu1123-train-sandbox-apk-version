@@ -1,6 +1,7 @@
 import { type CSSProperties, useMemo } from 'react';
 import { useStore } from '../app/store';
-import { type Board, LEAST, MOST, depthOf, widthOf } from '../core/board';
+import { type Board, DEFAULT_MOST, LEAST, MOST, depthOf, widthOf } from '../core/board';
+import { useTaste } from '../app/taste';
 import { type Edge, contentsOf, resized } from '../core/resize';
 import { measures } from '../scene/SizeHandles';
 import { CloseButton } from './Drawer';
@@ -32,8 +33,10 @@ const sizeOf = (board: Board): Record<'width' | 'depth', number> => ({ width: Ma
 /** The slip for the size of the table: some tables to choose from, and a slider for either way across it. */
 export function TableSize() {
   const layout = useStore((s) => s.layout);
+  const largeMap = useTaste((s) => s.largeMap);
   const { setBoard, setView } = useStore.getState();
   const now = sizeOf(layout.board);
+  const cap = largeMap ? MOST : DEFAULT_MOST;
   const least = useMemo(() => {
     const held = contentsOf({ pieces: layout.pieces, scenery: layout.scenery });
     return held && sizeOf(held);
@@ -66,16 +69,19 @@ export function TableSize() {
           </button>
         ))}
       </div>
-      {SIDES.map(({ side, name }) => (
+      {SIDES.map(({ side, name }) => {
+        // An older or imported table may already be larger than the mod allows; it may stay so, but not grow further.
+        const most = Math.max(cap, now[side]);
+        return (
         <label key={side} className="volume length">
           <span>{name}</span>
           <input
             type="range"
             min={LEAST}
-            max={MOST}
+            max={most}
             step={10}
             value={now[side]}
-            style={{ '--filled': `${((now[side] - LEAST) / (MOST - LEAST)) * 100}%` } as CSSProperties}
+            style={{ '--filled': `${((now[side] - LEAST) / (most - LEAST)) * 100}%` } as CSSProperties}
             onChange={(e) => make({ ...now, [side]: Number(e.target.value) }, false)}
             onPointerUp={(e) => {
               settle();
@@ -85,11 +91,14 @@ export function TableSize() {
           />
           <output>{now[side]} mm</output>
         </label>
-      ))}
+        );
+      })}
       <p className="sub">
         相当于实地 {metres(now.width)} × {metres(now.depth)} 米。
         {least ? `桌上的东西占了 ${least.width} × ${least.depth}，再小就放不下了。` : '桌上还没放东西，多大都行。'}
         {layout.terrain && '山和河到桌边为止，桌子放大了就接着露出来。'}
+        <br />
+        当前上限 {cap} × {cap} mm（{largeMap ? '大地图 mod 已开启' : '大地图 mod 未开启，可在标题页的沙盘设置里打开'}）。
       </p>
     </section>
   );

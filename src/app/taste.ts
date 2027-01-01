@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { LARGE_MAP, setLargeMap } from '../core/board';
 import { jot, recall } from './memo';
 
 /** How whoever plays likes to have things shown, which is kept for the next time. How finely they are drawn is in scene/drawing/pacing.ts. */
@@ -14,15 +15,19 @@ interface Taste {
   autoSnap: boolean;
   /** Components may be put down over one another. */
   noCollision: boolean;
+  /** The table may be made as large as 9600 mm each way instead of 4800. */
+  largeMap: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
+  setLargeMap(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
   boldPoints: recall(POINTS) !== 'faint',
   autoSnap: recall(AUTO_SNAP) !== 'off',
   noCollision: recall(NO_COLLISION) === 'on',
+  largeMap: recall(LARGE_MAP) === 'on',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -34,5 +39,10 @@ export const useTaste = create<Taste>()((set) => ({
   setNoCollision: (on) => {
     jot(NO_COLLISION, on ? 'on' : 'off');
     set({ noCollision: on });
+  },
+  setLargeMap: (on) => {
+    jot(LARGE_MAP, on ? 'on' : 'off');
+    setLargeMap(on);
+    set({ largeMap: on });
   },
 }));

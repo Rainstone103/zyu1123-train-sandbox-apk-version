@@ -134,6 +134,16 @@ v003 改为：
 - Btoy 调用 Toy 容器的 `setContainerMode({ orientation: 'landscape' })`；CF 在触屏点击时重新走“先请求全屏、再调用 `screen.orientation.lock('landscape')`”的路径。
 - 设置面板内容过长时限制高度并允许纵向滚动，防止底部按钮落在屏幕外。
 
+### v014 同步 APK v019 / v020 的开始页面（Btoy 不使用 iframe）
+
+- APK v020 的开始页用两个 iframe 各自运行一个实时场景做交叉淡入淡出；B站 Toy 环境不能使用 iframe，所以 Btoy / CF 采用 v019 的单场景方案：同一个页面内切换官方示例，用纸张遮罩（`.title-fade`）淡出、切换并预热下一段后再淡入，不引入 iframe、不截图。
+- 新增 `src/ui/TitleScreen.tsx`、`src/ui/styles/title.css`、`src/app/title.ts`；标题页显示版本号（读取 `toy-version.txt`）、新开沙盘、继续旅程、创意工坊（无碰撞 / 自动吸附 / 大地图 mod）。Btoy 没有“结束模拟”（网页无法自行退出应用）。
+- 演示期间 `quietSounds(true)` 静音、`pauseAutosave(true)` 暂停写盘；离开标题页后恢复。`startTitleDemo()` 会先备份真实桌面，点“继续旅程”原样恢复。
+- 同步 v020 的 0.95 倍演示速度、80–120 km/h 随机目标速度、相机向左偏移 5% 给右侧菜单留位置、`titleSnap()` 让镜头直接到位。
+- 同步“大地图 mod”：`largeMap` 关闭时桌面最大 4800 × 4800 mm，打开可到 9600 × 9600 mm；已存在的更大桌面不会被缩小，只是不能继续增大。
+- 开始页里的无碰撞开关在桌面端同样提示“不支持该版本”；自动吸附所有端可用。
+- 标题页位于 `.app-body` 内，安全区由 Toy 容器变量处理，`title.css` 不再使用 APK 的 `--safe-*` 变量。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

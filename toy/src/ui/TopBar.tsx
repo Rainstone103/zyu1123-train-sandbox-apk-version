@@ -1,11 +1,11 @@
-import { version } from '../../package.json';
+﻿import { version } from '../../package.json';
 import { type Seat, useStore } from '../app/store';
 import { isBare } from '../core/layout';
 import { Settings } from './Settings';
 import { Sound } from './Sound';
 
 /** The icon of the application, small: a piece of track on a sheet of old paper with stains of colour. */
-function Logo() {
+export function Logo() {
   return (
     <svg className="logo" viewBox="0 0 26 26" aria-hidden>
       <rect className="sheet" x="1" y="1" width="24" height="24" rx="6" />

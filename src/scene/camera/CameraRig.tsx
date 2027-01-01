@@ -12,6 +12,7 @@ import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
 import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
 import { overHills } from './hills';
+import { titleSnap, titleViewOffset } from '../../app/title';
 import { forcedPan } from './forcedPan';
 import { Helm, steerOver, steerRound } from './steering';
 
@@ -470,6 +471,9 @@ export function CameraRig() {
   // after the train has moved, and before anything is drawn
   useFrame(({ size, events }, time) => {
     const dt = Math.min(time, LONGEST_STEP);
+    const titleShift = titleViewOffset();
+    if (titleShift) camera.setViewOffset(size.width, size.height, size.width * titleShift, 0, size.width, size.height);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     const lifted = comeDown();
     if (seat === 'cab') {
       const window = frontWindow();
@@ -500,7 +504,7 @@ export function CameraRig() {
       const going = flight.current;
       if (going) {
         if (!going.done) going.offset.sub(train);
-        going.done = Math.min(going.done + dt / FLIGHT, 1);
+        going.done = titleSnap() ? 1 : Math.min(going.done + dt / FLIGHT, 1);
         const part = ease(going.done);
         const { radius, phi, theta } = going.from;
         const away = new THREE.Vector3().setFromSphericalCoords(

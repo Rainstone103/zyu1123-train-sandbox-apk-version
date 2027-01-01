@@ -46,8 +46,17 @@ const AWAY = 180_000;
 /** How loud a wheel is that knocks at full speed beside the listener: well above the noise of the rolling, as it is beside a real train. */
 const KNOCK = 2.1;
 
-/** Is any of this to be heard, or of anything? */
+/** The title page plays its own film in silence. */
+let quiet = false;
+/** Silence or wake the sounds for the title demonstration. */
+export function quietSounds(on: boolean): void {
+  quiet = on;
+  if (sounding) sounding.setVolume();
+}
+
+/** Is any of this to be heard, or of anything? The title page keeps its button clicks. */
 const isLoud = (which: Volume = 'all'): boolean => {
+  if (quiet && which !== 'desk') return false;
   const settings = useSettings.getState();
   return settings.on && settings.all > 0 && settings[which] > 0;
 };
@@ -73,7 +82,7 @@ class Sounding {
   setVolume(): void {
     const { on, all, trains, world, desk } = useSettings.getState();
     // as it is with a dial that is turned: half way up is much less than half as loud
-    this.mixer.setVolume(on ? all ** 1.6 : 0, { trains: trains ** 1.6, world: world ** 1.6, desk: desk ** 1.6 });
+    this.mixer.setVolume(on ? all ** 1.6 : 0, { trains: quiet ? 0 : trains ** 1.6, world: quiet ? 0 : world ** 1.6, desk: desk ** 1.6 });
   }
 
   step(moment: Moment, patience = 0): void {
@@ -166,6 +175,7 @@ function foresee(): void {
 
 /** What has been done to the table. */
 function changed(s: State, before: State): void {
+  if (quiet) return;
   if (s.trains !== before.trains || s.layout !== before.layout || s.seat !== before.seat || s.mode !== before.mode) foresee();
   if (!sounding?.audible || !isLoud('desk')) return;
   for (const { name, spot, gain = 1 } of eventsOf(s, before)) {

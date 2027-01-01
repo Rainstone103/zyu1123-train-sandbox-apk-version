@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useStore } from '../app/store';
 import { Scene } from '../scene/Scene';
 import { Admiring } from './Admiring';
@@ -14,6 +15,7 @@ import { TrainShed } from './shed/TrainShed';
 import { SignalSymbols } from './SignalSymbols';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
+import { TitleScreen } from './TitleScreen';
 import { TopBar } from './TopBar';
 import { TouchKeys } from './TouchKeys';
 import { ToyNotice } from './ToyNotice';
@@ -52,14 +54,15 @@ export function App() {
   const admiring = useStore((s) => s.admiring);
   // the mouse is over something in the scene that a click would act on
   const pointing = useStore((s) => s.hovered !== null);
+  const [title, setTitle] = useState(true);
   useKeyboard();
   return (
     <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
       <div className="app-body">
         <InkFilters />
         <Scene />
-        {admiring ? <Admiring /> : <Panels />}
-        <Monitor />
+        {title ? <TitleScreen onEnter={() => setTitle(false)} /> : admiring ? <Admiring /> : <Panels />}
+        {!title && <Monitor />}
         <DropFiles />
         <ToyNotice />
       </div>

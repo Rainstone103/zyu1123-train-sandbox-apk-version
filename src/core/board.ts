@@ -30,4 +30,19 @@ export const besideTrack = ({ system, half = 0, cover = 0 }: PieceDef): number =
 
 /** No side of the table is shorter or longer than this. */
 export const LEAST = 300;
+/** How large the table may be with the large-map mod on. */
 export const MOST = 9600;
+/** How large it may be when the large-map mod is off. */
+export const DEFAULT_MOST = 4800;
+/** Where the large-map mod is kept. */
+export const LARGE_MAP = 'train-sandbox:large-map';
+let largeMap = false;
+try {
+  largeMap = globalThis.localStorage?.getItem(LARGE_MAP) === 'on';
+} catch {
+  /* no storage, as in tests */
+}
+/** The longest side the table may currently be made. */
+export const boardMost = (): number => (largeMap ? MOST : DEFAULT_MOST);
+/** Remembered by the large-map mod when the settings are changed. */
+export const setLargeMap = (on: boolean): void => void (largeMap = on);

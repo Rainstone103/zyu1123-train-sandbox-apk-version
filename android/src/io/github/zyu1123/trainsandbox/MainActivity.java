@@ -8,9 +8,11 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -20,9 +22,13 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -86,6 +92,21 @@ public class MainActivity extends Activity {
     private long lastBack;
     /** The page has been told to put the table away, and waits for that before its timers stop. */
     private boolean paused;
+    private DisplayManager displays;
+    private DisplayManager.DisplayListener displayListener;
+    private final Runnable safeAreaWatch = new Runnable() {
+        private int lastRotation = -1;
+
+        @Override
+        public void run() {
+            int rotation = getWindowManager().getDefaultDisplay().getRotation();
+            if (rotation != lastRotation) {
+                lastRotation = rotation;
+                sendSafeArea();
+            }
+            main.postDelayed(this, 400);
+        }
+    };
 
     private static final class PendingSave {
         final String name;
@@ -106,17 +127,40 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setBackgroundDrawable(new ColorDrawable(PAPER));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams cutout = getWindow().getAttributes();
+            cutout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(cutout);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             getWindow().setNavigationBarColor(PAPER);
         }
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         main = new Handler(Looper.getMainLooper());
+        displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+        displayListener = new DisplayManager.DisplayListener() {
+            @Override
+            public void onDisplayAdded(int displayId) {
+            }
+
+            @Override
+            public void onDisplayRemoved(int displayId) {
+            }
+
+            @Override
+            public void onDisplayChanged(int displayId) {
+                // A 180-degree flip keeps the landscape size, so no resize event reaches the page.
+                main.postDelayed(MainActivity.this::sendSafeArea, 80);
+                main.postDelayed(MainActivity.this::sendSafeArea, 400);
+            }
+        };
+        displays.registerDisplayListener(displayListener, main);
         io = Executors.newSingleThreadExecutor();
         store = new LayoutStore(this);
         web = createWebView();
         setContentView(web);
+        goFullBleed();
         handleIntent(getIntent());
         web.loadUrl(START);
     }
@@ -276,6 +320,11 @@ public class MainActivity extends Activity {
 
     private final class Bridge {
         @JavascriptInterface
+        public void safeArea() {
+            main.post(MainActivity.this::sendSafeArea);
+        }
+
+        @JavascriptInterface
         public String readFolder() {
             return store.readJson();
         }
@@ -313,6 +362,14 @@ public class MainActivity extends Activity {
                 if (saves.size() == 1) startSave();
             });
             return true;
+        }
+
+        @JavascriptInterface
+        public void exitApp() {
+            main.post(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) finishAndRemoveTask();
+                else finish();
+            });
         }
 
         @JavascriptInterface
@@ -577,11 +634,71 @@ public class MainActivity extends Activity {
 
     // ---- the life of the activity ----------------------------------------------------------
 
+    /** Send the current display-cutout insets to the page, in CSS pixels by way of its own width. */
+    private static boolean isOppoFamily() {
+        String maker = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        return maker.contains("oppo") || maker.contains("realme") || maker.contains("oneplus");
+    }
+
+    private void sendSafeArea() {
+        int left = 0, top = 0, right = 0, bottom = 0;
+        if (isOppoFamily() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+            DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
+            if (cutout != null) {
+                left = cutout.getSafeInsetLeft();
+                top = cutout.getSafeInsetTop();
+                right = cutout.getSafeInsetRight();
+                bottom = cutout.getSafeInsetBottom();
+            }
+        }
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+        String js = "window.__applySafeArea && window.__applySafeArea({left:" + left + ",top:" + top
+            + ",right:" + right + ",bottom:" + bottom + ",width:" + metrics.widthPixels + "})";
+        if (web != null) web.evaluateJavascript(js, null);
+    }
+
+    /** The simulation runs behind the notch and the system bars; the page keeps its own UI clear. */
+    private void goFullBleed() {
+        Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) {
+                bars.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            );
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) goFullBleed();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
         handleIntent(intent);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        main.postDelayed(this::sendSafeArea, 80);
+        main.postDelayed(this::sendSafeArea, 400);
     }
 
     @Override
@@ -592,11 +709,14 @@ public class MainActivity extends Activity {
             web.onResume();
             web.resumeTimers();
         }
+        main.removeCallbacks(safeAreaWatch);
+        safeAreaWatch.run();
     }
 
     @Override
     protected void onPause() {
         paused = true;
+        main.removeCallbacks(safeAreaWatch);
         if (web != null) {
             // The table and where the trains had got to are written down when the page goes away.
             // Let that finish before the timers stop, or it may never be run.
@@ -612,6 +732,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (displays != null && displayListener != null) displays.unregisterDisplayListener(displayListener);
         if (web != null) {
             web.removeJavascriptInterface("AndroidBridge");
             web.destroy();

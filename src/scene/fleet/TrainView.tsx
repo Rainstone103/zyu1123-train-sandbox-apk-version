@@ -2,6 +2,7 @@ import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { type Train, type TrainSpec, powerOf, sim, unitsOf } from '../../app/fleet';
+import { titleTimeScale } from '../../app/title';
 import { runSim } from '../../app/sim';
 import { useStore } from '../../app/store';
 import { turning } from '../../app/turner';
@@ -129,7 +130,8 @@ function TrainView({ train: { id, spec, direction }, smoke }: { train: Train; sm
     if (hovered === name) hover(null);
   }, []);
 
-  useFrame((_, dt) => {
+  useFrame((_, raw) => {
+    const dt = raw * titleTimeScale();
     const moving = sim.get(id);
     const train = onShow.current;
     if (!moving || !train) return;
@@ -187,7 +189,8 @@ export function Trains() {
   const smoke = useMemo(() => new Smoke(), []);
   useEffect(() => () => smoke.dispose(), [smoke]);
 
-  useFrame((_, dt) => {
+  useFrame((_, raw) => {
+    const dt = raw * titleTimeScale();
     const smoking = smoke.step(dt);
     try {
       if (runSim(dt) || smoking) invalidate();

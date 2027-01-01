@@ -4,6 +4,7 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
+import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { flushToyCloud, startToyCloud } from './toy/cloud';
 import { startToyContainer } from './toy/container';
@@ -35,6 +36,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
   void useStore.getState().lookAgain();
   startSound();
   startToyCloud();
+  startTitleDemo();
   expose({ useStore, sim });
   // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
   if (new URLSearchParams(location.search).has('debug') || window.__TOY_TEST__ === true) {

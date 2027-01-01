@@ -8,6 +8,8 @@ import { MODE_KEY, ORIGIN_KEY, SAVED_AT_KEY, STORAGE_KEY, saveOf, writeOrigin } 
 let full = false;
 /** Set while the page is about to be replaced by a cloud copy, so the old table is not written over it. */
 let held = false;
+/** The title page is showing a sample of its own; the real table in the cache must not be written over. */
+let paused = false;
 
 export function holdAutosave(ms = 5000): void {
   held = true;
@@ -17,7 +19,7 @@ export function holdAutosave(ms = 5000): void {
 }
 
 function save(): void {
-  if (held) return;
+  if (held || paused) return;
   const s = useStore.getState();
   try {
     localStorage.setItem(STORAGE_KEY, serializeSave(saveOf(s)));
@@ -30,6 +32,12 @@ function save(): void {
     if (!full) s.notify('桌面没能自动存下来，存满了：先到“我的布局”里删掉几张，或者导出成文件以后再删');
     full = true;
   }
+}
+
+/** Stop saving while the title page shows its own table, and save what is on the table again once it is over. */
+export function pauseAutosave(on: boolean): void {
+  paused = on;
+  if (!on) save();
 }
 
 /** Keep the copy up to date from now on. Call once at start-up. */
@@ -45,7 +53,7 @@ export function startAutosave(): void {
       s.boxed !== prev.boxed ||
       s.origin !== prev.origin ||
       s.mode !== prev.mode;
-    if (!changed) return;
+    if (!changed || paused) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(save, 400);
   });

@@ -5,6 +5,12 @@
  * brick red for the main button, for stop and for refusals.
  */
 :root {
+  /* Only OPPO-family phones get insets, from the native bridge; every other screen is treated as ordinary. */
+  --safe-left: 0px;
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+
   color-scheme: light;
   --page: #e2d6b8;
   --paper: #efe5cb; /* panels */
