@@ -49,6 +49,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -79,6 +81,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE = 9001;
     private static final int REQ_FILES = 9002;
     private static final int REQ_MOVE = 9003;
+    private static final int REQ_WALLPAPER = 9004;
     private static final long TOO_LARGE = 20_000_000L;
 
     private WebView web;
@@ -374,23 +377,52 @@ public class MainActivity extends Activity {
             if (io == null) return false;
             final boolean lock = "lock".equals(which);
             io.execute(() -> {
-                Bitmap bitmap = null;
+                final byte[] bytes;
                 try {
                     String encoded = image;
                     int comma = encoded.indexOf(',');
                     if (comma >= 0) encoded = encoded.substring(comma + 1);
-                    byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                    bytes = Base64.decode(encoded, Base64.DEFAULT);
+                } catch (Throwable error) {
+                    Log.w(TAG, "setWallpaper decode", error);
+                    main.post(() -> toast("壁纸图片生成失败"));
+                    return;
+                }
+                // ColorOS silently ignores a lock-only write; its own picker is the reliable way there.
+                if (lock && isOppoFamily()) {
+                    main.post(() -> openWallpaperPicker(bytes, true));
+                    return;
+                }
+                Bitmap bitmap = null;
+                try {
                     bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                     if (bitmap == null) {
                         main.post(() -> toast("壁纸图片生成失败"));
                         return;
                     }
                     WallpaperManager manager = WallpaperManager.getInstance(getApplicationContext());
-                    manager.setBitmap(bitmap, null, true, lock ? WallpaperManager.FLAG_LOCK : WallpaperManager.FLAG_SYSTEM);
-                    main.post(() -> toast(lock ? "锁屏壁纸已设置" : "桌面壁纸已设置"));
+                    int flag = lock ? WallpaperManager.FLAG_LOCK : WallpaperManager.FLAG_SYSTEM;
+                    int before = -1;
+                    try {
+                        before = manager.getWallpaperId(flag);
+                    } catch (Throwable ignored) {
+                        // the write itself is what matters
+                    }
+                    manager.setBitmap(bitmap, null, true, flag);
+                    int after = -1;
+                    try {
+                        after = manager.getWallpaperId(flag);
+                    } catch (Throwable ignored) {
+                        // fall through and trust the call
+                    }
+                    if (after > 0 && after != before) {
+                        main.post(() -> toast(lock ? "锁屏壁纸已设置" : "桌面壁纸已设置"));
+                    } else {
+                        main.post(() -> openWallpaperPicker(bytes, lock));
+                    }
                 } catch (Throwable error) {
                     Log.w(TAG, "setWallpaper", error);
-                    main.post(() -> toast("设置壁纸失败"));
+                    main.post(() -> openWallpaperPicker(bytes, lock));
                 } finally {
                     if (bitmap != null) bitmap.recycle();
                 }
@@ -798,4 +830,28 @@ public class MainActivity extends Activity {
     private void toast(String text) {
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
+    /** Let the system's own wallpaper cropper apply the generated picture. */
+    private void openWallpaperPicker(byte[] image, boolean lock) {
+        try {
+            File file = new File(getCacheDir(), "train-wallpaper.jpg");
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(image);
+            }
+            WallpaperProvider.install(file);
+            Uri uri = new Uri.Builder()
+                .scheme("content")
+                .authority(WallpaperProvider.AUTHORITY)
+                .appendPath("current")
+                .build();
+            Intent intent = WallpaperManager.getInstance(this).getCropAndSetWallpaperIntent(uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.setClipData(ClipData.newUri(getContentResolver(), "火车沙盘壁纸", uri));
+            startActivityForResult(intent, REQ_WALLPAPER);
+            toast(lock ? "请在系统壁纸界面选择“锁屏”" : "请在系统壁纸界面确认设置");
+        } catch (Throwable error) {
+            Log.w(TAG, "open wallpaper picker", error);
+            toast("无法打开系统壁纸界面");
+        }
+    }
+
 }

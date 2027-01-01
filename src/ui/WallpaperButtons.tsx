@@ -43,7 +43,7 @@ export function WallpaperButtons({ capture }: { capture?: () => Promise<string> 
           锁屏壁纸
         </button>
       </div>
-      <p>{busy ? '正在生成壁纸……' : status || (capture ? '把当前画面设为壁纸；不包含操作界面。' : '当前场景准备好后才能设壁纸。')}</p>
+      <p>{busy ? '正在生成壁纸……' : status || (capture ? '把当前画面设为壁纸，不含操作界面；锁屏若被系统限制，会打开系统确认页。' : '当前场景准备好后才能设壁纸。')}</p>
     </>
   );
 }
