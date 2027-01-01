@@ -151,6 +151,10 @@ v003 改为：
 - 标题页“创意工坊”和设置页都加入壁纸一栏；标题页只在场景准备完成后启用按钮。
 - APK v024 的隐藏 iframe 场景 20Hz 降频 / 可见场景 1.75× 分辨率上限只针对 v020 的双 iframe 标题页；Btoy / CF 使用单场景，天然没有隐藏场景，因此不需要这套 iframe 性能逻辑。
 
+### v016 撤掉壁纸功能
+
+- 按维护者要求，Btoy 与 CF 都移除设置页和标题页创意工坊里的“壁纸”入口，并删除 `Snapshot.tsx` / `WallpaperButtons.tsx` 及其引用；网页版不保留壁纸下载。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

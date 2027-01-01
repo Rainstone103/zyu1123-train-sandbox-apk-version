@@ -5,8 +5,6 @@ import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, start
 import { runSim } from '../app/sim';
 import { useTaste } from '../app/taste';
 import { isTouchDevice } from '../toy/sdk';
-import { takeSnapshot } from '../scene/Snapshot';
-import { WallpaperButtons } from './WallpaperButtons';
 import { Logo } from './TopBar';
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
@@ -20,7 +18,7 @@ function Choice({ name, about, primary, quit, onClick }: { name: string; about: 
 }
 
 /** The switches for a table: what may lie over what, what snaps, and how large it may be. */
-function TitleSettings({ onClose, capture }: { onClose(): void; capture?: () => Promise<string> }) {
+function TitleSettings({ onClose }: { onClose(): void }) {
   const touch = isTouchDevice();
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
@@ -84,12 +82,6 @@ function TitleSettings({ onClose, capture }: { onClose(): void; capture?: () => 
           largeMap,
           setLargeMap,
         )}
-        <section className="title-setting">
-          <div className="title-setting-head">
-            <h3>壁纸</h3>
-          </div>
-          <WallpaperButtons capture={capture} />
-        </section>
       </section>
     </div>
   );
@@ -195,10 +187,10 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
             onEnter();
           }}
         />
-        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod / 壁纸" onClick={() => setSettings(true)} />
+        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod" onClick={() => setSettings(true)} />
         </nav>
       </div>
-      {settings && <TitleSettings onClose={() => setSettings(false)} capture={ready ? takeSnapshot : undefined} />}
+      {settings && <TitleSettings onClose={() => setSettings(false)} />}
     </div>
   );
 }

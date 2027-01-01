@@ -7,8 +7,6 @@ import { QUALITIES } from './labels';
 import toyVersion from '../../toy-version.txt?raw';
 import { isTouchDevice } from '../toy/sdk';
 import { turnLandscape } from '../toy/orientation';
-import { takeSnapshot } from '../scene/Snapshot';
-import { WallpaperButtons } from './WallpaperButtons';
 
 const AUTHOR_SPACE = 'https://space.bilibili.com/175974006';
 const TOY_ITERATION = toyVersion.trim().split('.v').pop() ?? '';
@@ -127,25 +125,14 @@ function Screen() {
   );
 }
 
-/** Save or set the current clean scene as a phone wallpaper. */
-function Wallpaper() {
-  return (
-    <section className="setting">
-      <h3>壁纸</h3>
-      <WallpaperButtons capture={takeSnapshot} />
-    </section>
-  );
-}
-
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name="设置" title="画质、道岔指示、高级设置、屏幕、壁纸、原作者" className="settings-slip">
+    <Slip name="设置" title="画质、道岔指示、高级设置、屏幕、原作者" className="settings-slip">
       <Quality />
       <Points />
       <Screen />
       <Advanced />
-      <Wallpaper />
       <Author />
       <p className="toy-iteration">Toy 迭代号（{TOY_ITERATION}）</p>
     </Slip>

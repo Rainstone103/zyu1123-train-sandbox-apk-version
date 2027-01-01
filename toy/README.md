@@ -7,7 +7,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.2.0.v015`（上游 Windows 版 `1.2.0`，Toy 移植第 15 次迭代）
+- **当前版本**：`1.2.0.v016`（上游 Windows 版 `1.2.0`，Toy 移植第 16 次迭代）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -16,12 +16,11 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v015
+## 最近更新：v016
 
-- **同步 APK v024 的壁纸功能**：设置页、标题页“创意工坊”都增加“壁纸”一栏，可生成当前沙盘场景的图片。
-- **Btoy / CF 是网页**：浏览器不能直接设置 Android 系统壁纸，因此按钮会把图片下载下来，用户可到相册手动设为桌面或锁屏；APK 版仍直接调用系统壁纸。图片只包含沙盘场景，不含按钮与面板。
+- **撤掉壁纸功能**：按维护者要求，Btoy 与 CF 都不包含壁纸按钮、壁纸截图或相关代码；APK 的系统壁纸功能不影响网页版。
 - **保留 v014 的单场景开始页**：Btoy 不使用 iframe，纸张遮罩淡出后切换下一段演示。
-- **版本统一**：Btoy 与 CF 统一为 `1.2.0.v015`。
+- **版本统一**：Btoy 与 CF 统一为 `1.2.0.v016`。
 
 ## 原版功能
 
@@ -97,13 +96,13 @@ npm run build:toy    # 产物在 dist/
 npm run typecheck
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v015.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.2.0.v016.zip
 ```
 
 向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.2.0.v015.zip \
+toy update 71807046542336 train-sandbox-toy-v1.2.0.v016.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -115,7 +114,7 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v015.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v015 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v016 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -137,8 +136,9 @@ toy update 71807046542336 train-sandbox-toy-v1.2.0.v015.zip \
 - **v013**：设置页新增「转横屏」按钮；设置面板可滚动
 - **v014**：同步 APK v019 / v020 的开始页面（Btoy 不使用 iframe，采用 v019 单场景淡出切换）
 - **v015**：同步 APK v024 壁纸功能；网页版改为下载壁纸图片
+- **v016**：按维护者要求撤掉壁纸功能，Btoy 与 CF 均不包含
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v015.log`（v009 跳过），可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v016.log`（v009 跳过），可在已登录的 B站浏览器中打开。
 
 源码分支 `Btoy-version` 的 `toy/` 目录镜像本仓库；分支根目录的 Android 代码跟随 APK 主线同步。首个 Toy 提交为 `9b13ba0`。
 
