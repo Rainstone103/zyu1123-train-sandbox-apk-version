@@ -8,7 +8,8 @@
 layouts/{模型厂商}/{模型名}/{沙盘源文件名}.json
 ```
 
-如果直接手写 JSON，请参考本文和 `resources/layout-template.json`。
+如果直接手写 JSON，请参考本文和 `resources/layout-template.json`。  
+风格参考见 `resources/reference/`（官方示例「两山一河」「都市双线环线」「新干线大车站」）；参考沙盘只能用来理解风格和做法，不能照抄布局，与任一现有沙盘的布局雷同不得超过 10%（见 `RULES.md` 第 5 节）。
 
 ## 顶层结构
 
