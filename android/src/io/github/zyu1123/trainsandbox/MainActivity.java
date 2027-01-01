@@ -3,6 +3,7 @@ package io.github.zyu1123.trainsandbox;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -10,6 +11,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.hardware.display.DisplayManager;
@@ -22,6 +25,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.DisplayCutout;
@@ -64,8 +68,8 @@ import java.util.concurrent.Executors;
  * The desktop application is a page (React and three.js) in an Electron window. Here the same page
  * runs in the system WebView, served from the APK's own assets under a private https origin. The
  * Electron shell's job is taken over by the small bridge below: the folder of layouts, the system's
- * "save as" and file pickers, and the clipboard. Nothing is loaded from the net, and the application
- * asks for no permission at all.
+ * "save as" and file pickers, the clipboard, and setting the current picture as the phone's wallpaper.
+ * Nothing is loaded from the net; the only permission is the normal SET_WALLPAPER one.
  */
 public class MainActivity extends Activity {
     private static final String TAG = "TrainSandbox";
@@ -360,6 +364,36 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 saves.addLast(new PendingSave(name, mime, text));
                 if (saves.size() == 1) startSave();
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean setWallpaper(final String which, final String image) {
+            if (image == null || image.isEmpty()) return false;
+            if (io == null) return false;
+            final boolean lock = "lock".equals(which);
+            io.execute(() -> {
+                Bitmap bitmap = null;
+                try {
+                    String encoded = image;
+                    int comma = encoded.indexOf(',');
+                    if (comma >= 0) encoded = encoded.substring(comma + 1);
+                    byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                    bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bitmap == null) {
+                        main.post(() -> toast("壁纸图片生成失败"));
+                        return;
+                    }
+                    WallpaperManager manager = WallpaperManager.getInstance(getApplicationContext());
+                    manager.setBitmap(bitmap, null, true, lock ? WallpaperManager.FLAG_LOCK : WallpaperManager.FLAG_SYSTEM);
+                    main.post(() -> toast(lock ? "锁屏壁纸已设置" : "桌面壁纸已设置"));
+                } catch (Throwable error) {
+                    Log.w(TAG, "setWallpaper", error);
+                    main.post(() -> toast("设置壁纸失败"));
+                } finally {
+                    if (bitmap != null) bitmap.recycle();
+                }
             });
             return true;
         }

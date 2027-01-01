@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.zyu1123.trainsandbox"
-    android:versionCode="10200040"
-    android:versionName="1.2.0.v020">
+    android:versionCode="10200041"
+    android:versionName="1.2.0.v024">
 
-    <!-- The sandbox is a page drawn by the system WebView. It is wholly offline, so it asks for no permission. -->
+    <!-- The sandbox is a page drawn by the system WebView. It is wholly offline; SET_WALLPAPER is only for the wallpaper controls. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <application
         android:allowBackup="false"
