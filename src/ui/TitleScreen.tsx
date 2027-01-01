@@ -241,7 +241,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
                 onEnter();
               }}
             />
-            <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod / 实时壁纸" onClick={() => setSettings(true)} />
+            <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 实时壁纸" onClick={() => setSettings(true)} />
             <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
             </nav>
           </div>
