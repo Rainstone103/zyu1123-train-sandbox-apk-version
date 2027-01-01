@@ -4,7 +4,7 @@
 当前上游版本为 **1.2.0**；原项目用 Electron 在 Windows / macOS 上运行，这里把同一套页面装进 Android 系统 WebView。
 APK 不内置浏览器内核，也没有额外权限。
 
-- 最新公开 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前为 **1.2.0.v010**）
+- 最新公开 Release：见 [Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前为 **1.2.0.v015**）
 - 当前版本：**1.2.0.v015**（上游 1.2.0，第 015 号修改版）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商业使用。
@@ -83,7 +83,7 @@ APK 不内置浏览器内核，也没有额外权限。
 
 - 版本号规则：`{上游 package.json 版本}.v{第几次修改，三位}`，例如 `1.2.0.v005`。每次打包递增一版，都会把 APK 给维护者并推送源码；通常每累计到 5 的倍数（v005、v010、v015…）才把包体上传到 GitHub Release。`v007` 按维护者的特别安排发布；`v010` 为下一次计划发布。
 - 修改次数记录在 `android/iteration.txt`。Android 的内部 `versionCode` 不随版本名重编而下降：`android/version-code.txt` 记住上次使用的编号，每次打包只增不减（当前基线为 `10200030`，即 v015 的编号；之后每次打包继续递增）。
-- `v005` 是第 5 次修改；`v006` 修复画质（只推源码）；`v007` 修复桥的颜色选择器遮挡零件编号；`v008` 加入外挂轨道选择器、三指平移、双击首位放置、自动吸附与无碰撞开关；`v009` 明确自动吸附开关只控制额外同长宽对齐，轨道端口、道路端头与贴边等原生吸附始终保留；`v010` 把轨枕与坡道选择器也外挂，拆成三个独立条并缩到约 80%，按原分类条件自动隐藏；`v011` 加入标题页、实时沙盘演示、模组面板与大地图 mod（只推源码）。当前最新 Release 为 `v010`，下一次按 5 的倍数计划为 `v015`。
+- `v005` 是第 5 次修改；`v006` 修复画质（只推源码）；`v007` 修复桥的颜色选择器遮挡零件编号；`v008` 加入外挂轨道选择器、三指平移、双击首位放置、自动吸附与无碰撞开关；`v009` 明确自动吸附开关只控制额外同长宽对齐，轨道端口、道路端头与贴边等原生吸附始终保留；`v010` 把轨枕与坡道选择器也外挂，拆成三个独立条并缩到约 80%，按原分类条件自动隐藏；`v011` 加入标题页、实时沙盘演示、模组面板与大地图 mod（只推源码）；`v012`–`v014` 继续调整标题页的安全区、15 秒分段、预建下一段、静音与毛玻璃；`v015` 加入标题页开场视频（裁掉黑边、铺满、无声、渐显渐隐）、启动时 15 秒预缓存与标题 UI 点击声，顶部横条改用原生安全区。当前最新 Release 为 `v015`，下一次按 5 的倍数计划为 `v020`。
 - 每次发布附带 APK 和对应源码。
 
 ## 构建
@@ -109,7 +109,7 @@ export KEY_ALIAS=dsh
 COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 ```
 
-产物在 `dist-android/火车沙盘-<版本>.apk`。构建脚本不使用 Gradle，也不依赖 AndroidX：它用 aapt2、javac 和 d8 手工打包，因此 APK 很小。签名使用 `apksigner`，包含 v1 / v2 / v3。
+产物在 `dist-android/火车沙盘-<版本>.apk`。构建脚本不使用 Gradle，也不依赖 AndroidX：它用 aapt2、javac 和 d8 手工打包，因此 APK 较小（v015 起含 10 MB 开场视频，约 15 MB）。签名使用 `apksigner`，包含 v1 / v2 / v3。
 
 `android/build.sh` 不包含任何密钥、密码或个人路径；CI 或本地构建请通过环境变量提供。`ANDROID_SDK`、`ANDROID_BUILD_TOOLS`、`ANDROID_JAR`、`AAPT2`、`APKSIGNER`、`D8_JAR` 可按需覆盖。
 
