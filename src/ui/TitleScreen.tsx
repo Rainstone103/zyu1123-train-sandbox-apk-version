@@ -130,7 +130,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   useEffect(() => {
     let live = true;
     let url = '';
-    fetch('/intro.mp4')
+    fetch('/intro.bin')
       .then((response) => {
         if (!response.ok) throw new Error('intro');
         return response.arrayBuffer();
@@ -226,7 +226,6 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
             muted
             playsInline
             autoPlay
-            loop
             preload="auto"
             src={videoSrc ?? undefined}
             onLoadedData={() => {
