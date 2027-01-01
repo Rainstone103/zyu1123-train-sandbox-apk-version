@@ -1,6 +1,7 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
 import { useEffect, useRef, useState } from 'react';
+import { hasPlayed } from '../app/firstRun';
 import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
 import { SAMPLES } from '../core/samples';
@@ -226,7 +227,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
             <nav className="title-menu" aria-label="开始">
             <Choice
               name="新开沙盘"
-              about="从空沙盘开始"
+              about={hasPlayed() ? '从空沙盘开始' : '首次打开：导入默认示例'}
               primary
               onClick={() => {
                 newSandbox();

@@ -274,7 +274,7 @@ export function HintBar() {
         {byHand}
         {seat === 'table' && `${tool.type === 'terrain' || tool.type === 'all' ? '' : '拖动或 '}WASD 平移 · 右键、Shift+拖动或 QE 旋转 · 滚轮缩放`}
         {seat === 'beside' && '跟车中：拖动或 AD 绕着看 · 滚轮或 WS 远近 · '}
-        {seat === 'cab' && '前方视野 · 左右拖动微调视角（±20°） · '}
+        {seat === 'cab' && '前方视野 · 左右拖动微调 ±20° · 左/右转按钮转 90° · '}
         {seat !== 'table' && (
           <>
             <Press keys="V">换视角</Press> · <Press keys="Esc">回沙盘</Press>

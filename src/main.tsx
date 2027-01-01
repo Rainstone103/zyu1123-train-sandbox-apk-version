@@ -8,6 +8,7 @@ import { startAutosave } from './app/store/autosave';
 import { titleRender } from './app/titleRender';
 import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
+import { wallpaperRun } from './app/wallpaperRun';
 import { Scene } from './scene/Scene';
 import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
@@ -41,11 +42,44 @@ if (document.createElement('canvas').getContext('webgl2')) {
     );
     requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
   } else if (params.has('wallpaper')) {
-    // The live wallpaper has one fixed running scene; it does not switch samples by itself.
+    // The live wallpaper runs the saved current scene. It keeps the chosen train and runs one fixed view.
     const view = requestedView === 'cab' || requestedView === 'table' ? requestedView : 'beside';
-    setTitleSeat(view);
+    const state = useStore.getState();
+    let throttles: Record<string, number> = {};
+    try {
+      throttles = JSON.parse(localStorage.getItem('train-sandbox:wallpaper-throttles') || '{}');
+    } catch {
+      // start from the scene's own throttles
+    }
+    wallpaperRun.autoTurn = true;
+    const hasTrain = state.trains.length > 0;
+    const seat = view === 'table' || !hasTrain ? 'table' : view;
+    const chosen = hasTrain ? (state.chosen ?? state.trains[0].id) : null;
+    useStore.setState({
+      mode: 'run',
+      seat,
+      chosen,
+      trains: state.trains.map((train) => {
+        const remembered = throttles[train.id];
+        return { ...train, throttle: remembered > 0 ? remembered : train.throttle > 0 ? train.throttle : 0.8 };
+      }),
+      admiring: false,
+      drawer: null,
+      shown: null,
+      selected: null,
+      hovered: null,
+      carrying: null,
+      ghost: null,
+      prop: null,
+      adding: false,
+      placingTrain: false,
+      waiting: {},
+      toast: null,
+    });
     document.documentElement.classList.add('wallpaper');
-    startTitleDemo();
+    if (params.has('debug')) {
+      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
+    }
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <div className="app wallpaper">

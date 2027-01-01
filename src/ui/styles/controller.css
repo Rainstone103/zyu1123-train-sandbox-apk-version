@@ -1,5 +1,12 @@
 /* ---- the desk along the bottom: the controller, and beside it what the mouse and keys do ---- */
 
+.desk-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
 .desk {
   position: absolute;
   right: 14px;

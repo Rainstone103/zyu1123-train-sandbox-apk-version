@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { serializeSave } from '../core/save';
+import { useStore } from '../app/store';
+import { STORAGE_KEY, saveOf } from '../app/store/saved';
 
 type Viewpoint = 'cab' | 'beside' | 'table';
 
@@ -35,6 +38,16 @@ export function LiveWallpaperButtons() {
     if (!bridge?.createLiveWallpaper) {
       setStatus('只有 Android 版可以安装系统实时壁纸');
       return;
+    }
+    try {
+      const state = useStore.getState();
+      localStorage.setItem(STORAGE_KEY, serializeSave(saveOf(state)));
+      localStorage.setItem(
+        'train-sandbox:wallpaper-throttles',
+        JSON.stringify(Object.fromEntries(state.trains.map((train) => [train.id, train.throttle]))),
+      );
+    } catch {
+      // the cache cannot be written; the service will use what is already there
     }
     const accepted = bridge.createLiveWallpaper(view);
     setStatus(accepted === false ? '系统没有实时壁纸安装器' : '正在打开系统实时壁纸安装器……');
