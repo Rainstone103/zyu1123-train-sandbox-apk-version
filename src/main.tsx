@@ -9,7 +9,6 @@ import { titleRender } from './app/titleRender';
 import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { Scene } from './scene/Scene';
-import { takeSnapshot } from './scene/Snapshot';
 import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
@@ -30,9 +29,6 @@ if (document.createElement('canvas').getContext('webgl2')) {
     window.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id);
       else if (event.data?.type === 'title-render' && typeof event.data.on === 'boolean') titleRender.on = event.data.on;
-      else if (event.data?.type === 'title-picture') {
-        void takeSnapshot().then((picture) => window.parent.postMessage({ type: 'title-picture', data: picture }, '*'));
-      }
       else if (event.data?.type === 'title-scene-hello') window.parent.postMessage({ type: 'title-scene-ready' }, '*');
     });
     createRoot(document.getElementById('root')!).render(

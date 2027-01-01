@@ -56,6 +56,8 @@ const EYES = 17;
 /** How far ahead of the train the driver looks, and how far down over that distance. */
 const AHEAD = 400;
 const DOWN = 34;
+/** A cabin view at half scale: the visible cone is twice as wide. */
+const HALF_CABIN_FOV = 86;
 /** Seconds in which the driver's look follows a turn, more or less. */
 const GLANCE = 0.14;
 
@@ -155,6 +157,8 @@ export function CameraRig() {
   const setEvents = useThree((s) => s.setEvents);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
+  const canvasSize = useThree((s) => s.size);
+  const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
   const flight = useRef<Flight | null>(null);
   const glide = useRef<Glide | null>(null);
   const looking = useRef<number | null>(null);
@@ -438,15 +442,31 @@ export function CameraRig() {
   useEffect(() => {
     // the layout and the window as they are now: neither moves the camera when it changes later
     const table = useStore.getState();
-    const { width, height } = get().size;
-    const areas = openAreas(width, height, table);
+    const { width, height } = canvasSize;
+    const panorama = wallpaperScene && seat === 'table';
+    const areas = panorama ? [{ left: 0, top: 0, right: width, bottom: height }] : openAreas(width, height, table);
     comeDown();
-    const { from, at } = frameUp(landmarks(table.layout, view.whole), VIEWS[view.preset], LENS.fov, width, height, areas);
+    const points = landmarks(table.layout, panorama || view.whole);
+    const direction = panorama ? VIEWS.top : VIEWS[view.preset];
+    let stand = frameUp(points, direction, LENS.fov, width, height, areas);
+    if (panorama) {
+      // The whole map turns a quarter turn when that lets it fill more of the screen.
+      const turned = frameUp(
+        points,
+        direction.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
+        LENS.fov,
+        width,
+        height,
+        areas,
+      );
+      if (turned.from.distanceTo(turned.at) < stand.from.distanceTo(stand.at)) stand = turned;
+    }
+    const { from, at } = stand;
     glide.current = null;
     camera.position.copy(from);
     controls.target.copy(at);
     controls.update();
-  }, [view, camera, controls, get]);
+  }, [view, camera, controls, get, seat, canvasSize.width, canvasSize.height, wallpaperScene]);
 
   // to what is pointed out, looking the same way as now: always if a check has found it, and otherwise only if not all of it is to be seen
   useEffect(() => {
@@ -479,7 +499,8 @@ export function CameraRig() {
       const window = frontWindow();
       // the train may still be in the making, right after another layout has been put up
       if (!window) return;
-      if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
+      const windowFov = wallpaperScene ? HALF_CABIN_FOV : WINDOW.fov;
+      if (camera.fov !== windowFov) Object.assign(camera, WINDOW, { fov: windowFov }).updateProjectionMatrix();
       const { eyes, heading, lean } = window;
       const off = looking.current === null ? 0 : normAngle(looking.current - heading);
       const portrait = size.height > size.width;
@@ -510,8 +531,9 @@ export function CameraRig() {
         going.done = titleSnap() ? 1 : Math.min(going.done + dt / FLIGHT, 1);
         const part = ease(going.done);
         const { radius, phi, theta } = going.from;
+        const besideDistance = wallpaperScene ? BESIDE.distance * 2 : BESIDE.distance;
         const away = new THREE.Vector3().setFromSphericalCoords(
-          between(radius, Math.min(radius, BESIDE.distance), part),
+          between(radius, Math.min(radius, besideDistance), part),
           between(phi, THREE.MathUtils.clamp(phi, BESIDE.steepest, BESIDE.flattest), part),
           theta,
         );

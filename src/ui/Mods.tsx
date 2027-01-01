@@ -1,8 +1,6 @@
 import { useTaste } from '../app/taste';
-import { takeSnapshot } from '../scene/Snapshot';
 import { Slip } from './Slip';
 import { LiveWallpaperButtons } from './LiveWallpaperButtons';
-import { WallpaperButtons } from './WallpaperButtons';
 
 /** A switch that is kept for the next time, and remembers which way it was left. */
 function Toggle({ label, on, set }: { label: string; on: boolean; set(on: boolean): void }) {
@@ -48,10 +46,6 @@ export function Mods() {
       <section className="setting">
         <h3>实时壁纸</h3>
         <LiveWallpaperButtons />
-      </section>
-      <section className="setting">
-        <h3>静态壁纸</h3>
-        <WallpaperButtons capture={takeSnapshot} />
       </section>
     </Slip>
   );

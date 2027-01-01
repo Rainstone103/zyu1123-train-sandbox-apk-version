@@ -116,6 +116,8 @@ public class TrainWallpaperService extends WallpaperService {
         private int shownWidth;
         private int shownHeight;
         private boolean visible;
+        private boolean loaded;
+        private boolean viewDirty;
 
         @Override
         public void onCreate(SurfaceHolder surfaceHolder) {
@@ -148,6 +150,7 @@ public class TrainWallpaperService extends WallpaperService {
             preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
             preferenceListener = (shared, key) -> {
                 if (!VIEW.equals(key)) return;
+                viewDirty = true;
                 if (web != null && web.getParent() != null) loadScene();
             };
             preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
@@ -161,6 +164,8 @@ public class TrainWallpaperService extends WallpaperService {
 
         private void loadScene() {
             if (web == null) return;
+            loaded = true;
+            viewDirty = false;
             web.loadUrl(START + "?wallpaper=1&view=" + Uri.encode(chosenView()));
         }
 
@@ -207,7 +212,13 @@ public class TrainWallpaperService extends WallpaperService {
             };
             try {
                 presentation.show();
-                web.post(this::loadScene);
+                if (!loaded) {
+                    loaded = true;
+                    web.post(this::loadScene);
+                } else if (viewDirty) {
+                    viewDirty = false;
+                    web.post(this::loadScene);
+                }
             } catch (Throwable error) {
                 releaseDisplay();
             }
