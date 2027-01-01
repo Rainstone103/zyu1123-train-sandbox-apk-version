@@ -19,6 +19,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -48,6 +49,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -320,6 +322,16 @@ public class MainActivity extends Activity {
 
     // ---- what the page can ask the shell to do ---------------------------------------------
 
+    /** The directory that this version treats as its data area: Android/data/io.github.zyu1123.trainsandbox/files. */
+    private File dataRoot() {
+        return StorageFile.root(this);
+    }
+
+    /** A 0-byte marker that keeps native-only mode on until somebody removes it. */
+    private File nativeMarker() {
+        return new File(new File(dataRoot(), "test"), "don't load mod.lst");
+    }
+
     private final class Bridge {
         @JavascriptInterface
         public void safeArea() {
@@ -384,6 +396,47 @@ public class MainActivity extends Activity {
             if (!saveWallpaperOptions(view, fps, quality)) return false;
             main.post(() -> openLiveWallpaperInstaller());
             return true;
+        }
+
+        @JavascriptInterface
+        public String storageRead() {
+            return StorageFile.read(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void storageWrite(String text) {
+            StorageFile.write(MainActivity.this, text);
+        }
+
+        @JavascriptInterface
+        public boolean isNativeOnly() {
+            try {
+                return nativeMarker().isFile();
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean enableNativeOnly() {
+            try {
+                File marker = nativeMarker();
+                File parent = marker.getParentFile();
+                if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
+                if (!marker.exists() && !marker.createNewFile()) return false;
+                return marker.length() == 0;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String nativeDataPath() {
+            try {
+                return nativeMarker().getAbsolutePath();
+            } catch (Throwable ignored) {
+                return "";
+            }
         }
 
         @JavascriptInterface

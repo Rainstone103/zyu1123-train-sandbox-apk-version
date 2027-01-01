@@ -7,6 +7,98 @@
   var A = window.AndroidBridge;
   if (!A) return;
 
+  // Browser storage used to live inside WebView. This transition version reads old entries but writes
+  // the whole store into Android/data via the native bridge.
+  if (typeof A.storageRead === 'function' && typeof A.storageWrite === 'function') {
+    try {
+      var data = null;
+      var stored = A.storageRead();
+      if (stored) {
+        try {
+          var parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed;
+        } catch (e) {
+          data = null;
+        }
+      }
+      var legacy = window.localStorage;
+      if (data === null) {
+        data = {};
+        try {
+          if (legacy) {
+            for (var i = 0; i < legacy.length; i++) {
+              var key = legacy.key(i);
+              if (key !== null) data[key] = legacy.getItem(key);
+            }
+          }
+        } catch (e) {
+          /* nothing to bring over */
+        }
+        A.storageWrite(JSON.stringify(data));
+      }
+      var save = function () {
+        try {
+          A.storageWrite(JSON.stringify(data));
+        } catch (e) {
+          /* storage is full or the bridge is gone */
+        }
+      };
+      var getItem = function (key) {
+        key = String(key);
+        return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+      };
+      var setItem = function (key, value) {
+        data[String(key)] = String(value);
+        save();
+      };
+      var removeItem = function (key) {
+        delete data[String(key)];
+        save();
+      };
+      var clear = function () {
+        data = {};
+        save();
+      };
+      var keyAt = function (index) {
+        var keys = Object.keys(data);
+        return index >= 0 && index < keys.length ? keys[index] : null;
+      };
+      var store = {
+        getItem: getItem,
+        setItem: setItem,
+        removeItem: removeItem,
+        clear: clear,
+        key: keyAt,
+        get length() {
+          return Object.keys(data).length;
+        },
+      };
+      var installed = false;
+      try {
+        Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return store; } });
+        installed = true;
+      } catch (e) {
+        /* try the Storage prototype instead */
+      }
+      if (!installed && window.Storage && window.Storage.prototype) {
+        try {
+          var proto = window.Storage.prototype;
+          proto.getItem = getItem;
+          proto.setItem = setItem;
+          proto.removeItem = removeItem;
+          proto.clear = clear;
+          proto.key = keyAt;
+          Object.defineProperty(proto, 'length', { configurable: true, get: function () { return Object.keys(data).length; } });
+          installed = true;
+        } catch (e) {
+          /* fall back to the browser's own storage */
+        }
+      }
+    } catch (e) {
+      /* keep the browser's own storage if anything went wrong */
+    }
+  }
+
   var folder = {
     read: function () {
       return new Promise(function (resolve) {

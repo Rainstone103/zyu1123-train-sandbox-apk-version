@@ -1,4 +1,4 @@
-import { type Board, LEAST, besideTrack, boardMost } from './board';
+import { type Board, LEAST, MOST, besideTrack } from './board';
 import { type Layout, pieceTrace } from './layout';
 import { clamp } from './math';
 import { getDef } from './pieces';
@@ -35,8 +35,7 @@ export function contentsOf({ pieces, scenery }: Pick<Layout, 'pieces' | 'scenery
 
 /** One side of the table made `want` long. Its middle stays where it is, as far as what stands on it allows. */
 function stretched([from, to]: Side, want: number, held: Side | null): Side {
-  const heldSize = held ? held[1] - held[0] : 0;
-  const size = clamp(Math.max(want, heldSize), LEAST, Math.max(boardMost(), heldSize));
+  const size = clamp(Math.max(want, held ? held[1] - held[0] : 0), LEAST, MOST);
   const start = (from + to - size) / 2;
   const at = held ? clamp(start, held[1] - size, held[0]) : start;
   return [at, at + size];
@@ -55,9 +54,8 @@ export function withEdge({ board, ...rest }: Layout, edge: Edge, to: number): Bo
   const held = contentsOf(rest);
   const across = edge === 'west' ? 'east' : edge === 'east' ? 'west' : edge === 'south' ? 'north' : 'south';
   const far = board[across];
-  const most = Math.max(boardMost(), Math.abs(board[edge] - far), held ? Math.abs(held[edge] - far) : 0);
-  if (edge === 'east' || edge === 'north') return { ...board, [edge]: clamp(to, Math.max(far + LEAST, held?.[edge] ?? -Infinity), far + most) };
-  return { ...board, [edge]: clamp(to, far - most, Math.min(far - LEAST, held?.[edge] ?? Infinity)) };
+  if (edge === 'east' || edge === 'north') return { ...board, [edge]: clamp(to, Math.max(far + LEAST, held?.[edge] ?? -Infinity), far + MOST) };
+  return { ...board, [edge]: clamp(to, far - MOST, Math.min(far - LEAST, held?.[edge] ?? Infinity)) };
 }
 
 /** The table of a layout, made larger if anything stands over an edge of it. */

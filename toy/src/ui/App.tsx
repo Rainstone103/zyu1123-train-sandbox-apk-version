@@ -11,6 +11,7 @@ import { Layouts } from './layouts/Layouts';
 import { Ledger } from './ledger/Ledger';
 import { Pins } from './ledger/Pins';
 import { Monitor } from './monitor/Monitor';
+import { OwnModels } from './own/OwnModels';
 import { PartsBox } from './parts/PartsBox';
 import { TrainShed } from './shed/TrainShed';
 import { SignalSymbols } from './SignalSymbols';
@@ -22,7 +23,6 @@ import { TouchKeys } from './TouchKeys';
 import { ToyNotice } from './ToyNotice';
 import { TrainNumbers } from './TrainNumbers';
 import { useKeyboard } from './useKeyboard';
-import { CabTurnButtons } from './CabTurnButtons';
 
 /** Everything that lies over the table and round it. */
 function Panels() {
@@ -38,14 +38,12 @@ function Panels() {
       <TouchKeys />
       {building && !drawer && <PartsBox />}
       <div className="desk">
-        <div className="desk-main">
-          <CabTurnButtons />
-          <Controller />
-        </div>
+        <Controller />
         {(!drawer || drawer === 'size') && <HintBar />}
       </div>
       {drawer === 'shed' && <TrainShed />}
-      {(drawer === 'mine' || drawer === 'samples') && <Layouts />}
+      {drawer === 'own' && <OwnModels />}
+      {(drawer === 'mine' || drawer === 'ai' || drawer === 'samples') && <Layouts />}
       {(drawer === 'list' || drawer === 'check') && <Ledger />}
       {drawer === 'size' && <TableSize />}
       <Toast />

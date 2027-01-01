@@ -4,10 +4,8 @@
  * of that. Whoever plays can choose one of them, or leave it to the computer.
  */
 
-import { isTouchDevice } from '../../toy/sdk';
-
 export type Grade = 'smooth' | 'balanced' | 'fine';
-export type Choice = 'auto' | Grade;
+export type Choice = 'auto' | Grade | 'rough';
 
 export const CHOICES: readonly Choice[] = ['auto', 'smooth', 'balanced', 'fine'];
 
@@ -25,8 +23,10 @@ export interface Means {
   speck: number;
 }
 
-/** A phone or tablet (including the Toy WebView) starts with the sharp setting. */
-const touchDevice = isTouchDevice();
+import { isTouchDevice } from '../../toy/sdk';
+
+/** Toy runs in a phone browser without the Android shell; a touch screen gets the lighter fine quality. */
+const touchScreen = isTouchDevice();
 
 export const GRADES: Readonly<Record<Grade, Means>> = {
   smooth: { finest: 1, most: 4, shadows: 1024, drawings: 2, speck: 1.5 },
@@ -40,7 +40,7 @@ export interface Step {
   /** Pixels to work out for each pixel of the page, along a side. */
   fineness: number;
   /** So many pictures a second are enough. */
-  rate: 30 | 60;
+  rate: 30 | 60 | 120;
 }
 
 /** So much is left of the triangles that there are at the finest step, more or less: the larger what is left out, the fewer. That has been counted on the layouts that come along. */
@@ -84,7 +84,7 @@ function choices(screen: number, finest: number): number[] {
 
 /** All the ways to draw a page that a choice leaves open, the finest first. There is always one at least. */
 export function ladder(choice: Choice, { width, height, screen }: Page): Step[] {
-  const steps = (grade: Grade, rate: 30 | 60, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
+  const steps = (grade: Grade, rate: 30 | 60 | 120, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
     const room = Math.sqrt((most * 1e6) / Math.max(width * height, 1));
     const list = choices(screen, Math.min(finest, room));
     const sharp = list.filter((fineness) => fineness >= least);
@@ -94,15 +94,17 @@ export function ladder(choice: Choice, { width, height, screen }: Page): Step[] 
     case 'auto':
       return [...steps('fine', 60, SHARP), ...steps('balanced', 60, BLURRED), ...steps('smooth', 30, 0)];
     // Whoever wants it as fine as can be has rather fewer pictures than coarser ones.
-    // A phone WebView has a fine glass but not a computer's graphics: on a touch
-    // device the fine setting keeps the screen's resolution and lowers the frame
-    // rate instead.
+    // A phone WebView has a fine glass but not a computer's graphics: on Android the
+    // fine setting keeps the screen's resolution and lowers the frame rate instead.
     case 'fine':
-      if (touchDevice) return steps('fine', 60, SHARP, Math.min(Math.max(GRADES.fine.finest, screen), 3)).slice(0, 1);
+      if (touchScreen) return steps('fine', 60, SHARP, Math.min(Math.max(GRADES.fine.finest, screen), 3)).slice(0, 1);
       return [...steps('fine', 60, SHARP).slice(0, 1), ...steps('fine', 30, 0)];
     case 'balanced':
       return [...steps('balanced', 60, BLURRED), ...steps('balanced', 30, 0, 1)];
     case 'smooth':
       return steps('smooth', 30, 0);
+    // The live wallpaper's rough mode keeps the coarse drawing but can use the display's fastest rate.
+    case 'rough':
+      return steps('smooth', 120, 0);
   }
 }

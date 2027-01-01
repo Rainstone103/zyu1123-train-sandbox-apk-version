@@ -8,6 +8,7 @@ import { SAMPLES } from '../core/samples';
 import type { Seat } from '../app/store/state';
 import { Logo } from './TopBar';
 import { LiveWallpaperButtons } from './LiveWallpaperButtons';
+import { NativeOnlyButton } from './NativeOnlyButton';
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
 function Choice({ name, about, primary, quit, onClick }: { name: string; about: string; primary?: boolean; quit?: boolean; onClick(): void }) {
@@ -23,10 +24,8 @@ function Choice({ name, about, primary, quit, onClick }: { name: string; about: 
 function TitleSettings({ onClose }: { onClose(): void }) {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
-  const largeMap = useTaste((s) => s.largeMap);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
-  const setLargeMap = useTaste((s) => s.setLargeMap);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -73,17 +72,17 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap,
           setAutoSnap,
         )}
-        {row(
-          '大地图 mod',
-          largeMap ? '桌面最大可达 9600 × 9600 mm。' : '桌面最大可达 4800 × 4800 mm；打开可到 9600 × 9600 mm。',
-          largeMap,
-          setLargeMap,
-        )}
         <section className="title-setting">
           <div className="title-setting-head">
             <h3>实时壁纸</h3>
           </div>
           <LiveWallpaperButtons configure />
+        </section>
+        <section className="title-setting">
+          <div className="title-setting-head">
+            <h3>仅原生</h3>
+          </div>
+          <NativeOnlyButton />
         </section>
       </section>
     </div>

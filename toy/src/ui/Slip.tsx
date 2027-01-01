@@ -39,7 +39,7 @@ export function Slip({
   return (
     <div className="slip-holder" ref={holder}>
       <button className="btn" aria-expanded={open} onClick={() => setOpen(!open)} title={title}>
-        {mark} {name}
+        {mark} <span>{name}</span>
       </button>
       {open && (
         <section className={`panel slip${className ? ` ${className}` : ''}`} aria-label={name}>

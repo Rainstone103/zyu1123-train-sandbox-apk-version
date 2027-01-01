@@ -2,25 +2,21 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { sim } from '../../app/fleet';
-import { type State, type ViewPreset, carryingNow, chosenTrain, shownNow, useStore } from '../../app/store';
+import { type State, type ViewPreset, carryingNow, shownNow, tableSeen, useStore } from '../../app/store';
 import { depthOf, widthOf } from '../../core/board';
 import { NOWHERE } from '../../core/carry';
-import { normAngle } from '../../core/math';
 import { groundOf } from '../../core/terrain/ground';
 import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
+import { titleSnap, titleViewOffset } from '../../app/title';
+import { Driver, WINDOW } from './driver';
 import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
 import { overHills } from './hills';
-import { titleSnap, titleViewOffset } from '../../app/title';
-import { useCabTurn } from '../../app/cabTurn';
-import { forcedPan } from './forcedPan';
 import { Helm, steerOver, steerRound } from './steering';
+import { forcedPan } from './forcedPan';
 
 /** A long lens, as for photographing models: a train seen from close by keeps its shape. */
 export const LENS = { fov: 18, near: 40 };
-/** What a driver sees through the front window. */
-const WINDOW = { fov: 50, near: 2 };
 
 /** Which way the camera is from what it looks at. How far depends on how much there is to see. */
 export const VIEWS: Record<ViewPreset, THREE.Vector3> = {
@@ -51,16 +47,10 @@ const AT_TRAIN = {
 const BESIDE = { distance: 780, steepest: 0.95, flattest: 1.35 };
 /** Seconds it takes to get there. */
 const FLIGHT = 0.9;
-/** Height of the middle of a car above the rails, and of a driver's eyes. */
+/** No train gets so many millimetres further in a second, nor its front so far from one picture to the next: something has been coupled to it there, or it has been turned round. */
+const [FASTEST, JUMP] = [700, 30];
+/** Height of the middle of a car above the rails. */
 const MIDDLE = 12;
-const EYES = 17;
-/** How far ahead of the train the driver looks, and how far down over that distance. */
-const AHEAD = 400;
-const DOWN = 34;
-/** A cabin view at half scale: the visible cone is twice as wide. */
-const HALF_CABIN_FOV = 86;
-/** Seconds in which the driver's look follows a turn, more or less. */
-const GLANCE = 0.14;
 
 /** What a check has found is looked at from here, or from further off if it is larger. */
 const CLOSE = 1100;
@@ -72,31 +62,35 @@ const RISING = 0.1;
 const LONGEST_STEP = 0.1;
 /** Whoever lets go of the table has it come to rest softly: this part of the way that is left goes by in every sixtieth of a second. */
 const DAMPING = 0.14;
-
-/** How far the driver may turn the view by hand each way, and how many degrees a finger across the window turns it. */
-const CAB_PEEK = THREE.MathUtils.degToRad(20);
-const CAB_PEEK_PER_PIXEL = THREE.MathUtils.degToRad(0.08);
+/** A cabin view at half scale: the visible cone is twice as wide. */
+const HALF_CABIN_FOV = 86;
 
 /** How wide the controller is with its three parts in a row, and with the line of hints beside it. */
 const IN_ROW = 972;
 const WITH_HINTS = IN_ROW + 12 + 600;
 
+/** Where the bar along the top ends, which has two rows if its words are long. */
+const barEnds = (): number => Math.round(document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 71);
+
+/** Where the controller begins: so far from the bottom of the window, or further up if there are many trains in it. */
+const deskBegins = (height: number, usual: number): number => Math.min(height - usual, (document.querySelector('.controller')?.getBoundingClientRect().top ?? height) - 10);
+
 /** The parts of the window that the panels leave free, as the style sheet lays them out. */
 function openAreas(width: number, height: number, { mode, drawer, admiring }: State): Area[] {
   if (admiring) return [{ left: 14, top: 14, right: width - 14, bottom: height - 14 }];
   // the slip for the size of the table is in the corner on the right, and there is no box of parts then
-  if (drawer === 'size') return [{ left: 60, top: 100, right: Math.max(width - 500, width / 2), bottom: Math.max(height - 250, height / 2) }];
+  if (drawer === 'size') return [{ left: 60, top: barEnds() + 29, right: Math.max(width - 500, width / 2), bottom: Math.max(height - 250, height / 2) }];
   // beside the list, beside the box of parts, or from the edge on
   const from = drawer === 'list' || drawer === 'check' ? 452 : mode === 'build' ? 290 : 14;
   const desk = width - 14 - from;
-  const [left, top, right] = [from + 6, 84, width - 22];
+  const [left, top, right] = [from + 6, barEnds() + 13, width - 22];
   const areas =
     desk >= IN_ROW
       ? // a desk along the bottom, with the two lines of hints above it if there is no room beside it. An open drawer has none
-        [{ left, top, right, bottom: height - (drawer || desk >= WITH_HINTS || height <= 600 ? 190 : 262) }]
+        [{ left, top, right, bottom: deskBegins(height, 170) - (drawer || desk >= WITH_HINTS ? 0 : 92) }]
       : // the controller in the corner: above it, or beside it
         [
-          { left, top, right, bottom: height - 420 },
+          { left, top, right, bottom: deskBegins(height, 420) },
           { left, top, right: right - 350, bottom: height - 90 },
         ];
   const open = areas.filter((area) => area.right - area.left > 200 && area.bottom - area.top > 120);
@@ -120,56 +114,30 @@ interface Glide {
 const ease = (t: number): number => t * t * (3 - 2 * t);
 const between = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** The front window of the chosen train as it is going, or as it is about to: where the driver's eyes are and which way they look. */
-function frontWindow(): { eyes: THREE.Vector3; heading: number; lean: number } | null {
-  const own = chosenTrain(useStore.getState());
-  const train = own && running.get(own.id);
-  if (!train) return null;
-  const { units, poses, leans } = train;
-  const last = units.length - 1;
-  // going backwards, a train with a cab at its other end is driven from there
-  const back = (sim.get(own.id)?.v || own.direction) < 0 && !!units[last].turned;
-  const car = back ? last : 0;
-  const { body, bogies } = poses[car];
-  const about = back ? Math.PI : 0;
-  const facing = body.h + about;
-  // just ahead of the train, which would be in its own picture otherwise
-  const reach = units[car].length / 2 + 2;
-  const eyes = new THREE.Vector3(
-    body.x + Math.cos(facing) * reach,
-    body.z + TRACK.railTop + EYES,
-    -body.y - Math.sin(facing) * reach,
-  );
-  // the first bogie turns into a curve before the body does, and the driver looks where the track goes
-  const turning = normAngle((back ? bogies[1] : bogies[0]).h + about - facing);
-  return { eyes, heading: facing + 1.4 * turning, lean: back ? -leans[car] : leans[car] };
-}
-
 /** Everything that moves the camera: the mouse, the keys, the buttons for a view, what is pointed out on the table, and the chosen train if the viewer goes along with it. */
 export function CameraRig() {
   const view = useStore((s) => s.view);
   const seat = useStore((s) => s.seat);
+  const mode = useStore((s) => s.mode);
   const chosen = useStore((s) => s.chosen);
   const shown = useStore(shownNow);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const page = useThree((s) => (s.events.connected as HTMLElement | undefined) ?? s.gl.domElement);
   const canvas = useThree((s) => s.gl.domElement);
-  const invalidate = useThree((s) => s.invalidate);
   const setEvents = useThree((s) => s.setEvents);
+  const canvasSize = useThree((s) => s.size);
+  const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
+  const invalidate = useThree((s) => s.invalidate);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
-  const canvasSize = useThree((s) => s.size);
-  const cabAim = useCabTurn((s) => s.turn);
-  const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
   const flight = useRef<Flight | null>(null);
   const glide = useRef<Glide | null>(null);
-  const looking = useRef<number | null>(null);
-  /** How far the driver has turned the view of the window by hand, in radians. */
-  const cabTurn = useRef(0);
   /** Where the camera was at the table, for as long as the viewer is aboard a train. */
   const home = useRef<Stand | null>(null);
   /** How much higher the camera is than whoever moves it has put it, because of a hill. */
   const lift = useRef(0);
+  /** Where the front of the train was in the last picture, for whoever goes along with it. */
+  const front = useRef<{ x: number; y: number } | null>(null);
 
   const controls = useMemo(() => {
     const orbit = new OrbitControls(camera);
@@ -199,6 +167,7 @@ export function CameraRig() {
     return lifted;
   };
 
+  const driver = useMemo(() => new Driver(), []);
   const helm = useMemo(() => new Helm(), []);
   useEffect(
     () =>
@@ -222,65 +191,7 @@ export function CameraRig() {
     }
   }, [controls, board, camera]);
 
-  // The cabin buttons give three fixed headings; the small drag offset stays on top of them.
-  useEffect(() => {
-    useCabTurn.getState().setTurn(0);
-  }, [seat, chosen]);
-
-  useEffect(() => {
-    invalidate();
-  }, [cabAim, invalidate]);
-
-  // In the driver's window a swipe left or right turns the view a little, and no more than twenty degrees each way.
-  useEffect(() => {
-    if (seat !== 'cab') {
-      cabTurn.current = 0;
-      return;
-    }
-    let pointer: number | null = null;
-    let last = 0;
-    const down = (e: PointerEvent): void => {
-      if (pointer !== null) return;
-      pointer = e.pointerId;
-      last = e.clientX;
-      try {
-        canvas.setPointerCapture(pointer);
-      } catch {
-        /* the browser may not take a capture for every pointer */
-      }
-    };
-    const move = (e: PointerEvent): void => {
-      if (e.pointerId !== pointer) return;
-      const dx = e.clientX - last;
-      last = e.clientX;
-      const next = THREE.MathUtils.clamp(cabTurn.current - dx * CAB_PEEK_PER_PIXEL, -CAB_PEEK, CAB_PEEK);
-      if (next === cabTurn.current) return;
-      cabTurn.current = next;
-      invalidate();
-    };
-    const up = (e: PointerEvent): void => {
-      if (e.pointerId !== pointer) return;
-      try {
-        canvas.releasePointerCapture(pointer);
-      } catch {
-        /* it is gone already */
-      }
-      pointer = null;
-    };
-    canvas.addEventListener('pointerdown', down);
-    canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
-    return () => {
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
-      canvas.removeEventListener('pointercancel', up);
-      cabTurn.current = 0;
-    };
-  }, [seat, chosen, canvas, invalidate]);
-
-  // Three fingers on the glass slide the table like W, A, S and D, whatever the tool in hand is doing.
+  // Three fingers on the glass slide the table like W, A, S and D, in both building and running.
   // The tool stands aside for as long as these fingers are down.
   useEffect(() => {
     const active = new Map<number, { x: number; y: number }>();
@@ -320,15 +231,17 @@ export function CameraRig() {
     const begin = (): void => {
       if (forcedPan.active) return;
       const table = useStore.getState();
-      if (table.mode !== 'build' || table.seat !== 'table') return;
+      if (table.seat !== 'table') return;
       forcedPan.active = true;
       forcedPan.quietUntil = 0;
       forcedPan.epoch++;
       wasEnabled = controls.enabled;
       controls.enabled = false;
       setEvents({ enabled: false });
-      table.abortStroke();
-      table.pointerLeft();
+      if (table.mode === 'build') {
+        table.abortStroke();
+        table.pointerLeft();
+      }
       glide.current = null;
       last = middle();
       invalidate();
@@ -395,6 +308,16 @@ export function CameraRig() {
     };
   }, [camera, canvas, controls, get, invalidate, setEvents]);
 
+  // One finger on the table in the layout view draws a selection frame; it no longer pans the camera.
+  useEffect(() => {
+    if (seat !== 'table' || mode !== 'build') return;
+    const previous = controls.touches.ONE;
+    controls.touches.ONE = -1 as THREE.TOUCH;
+    return () => {
+      controls.touches.ONE = previous;
+    };
+  }, [controls, seat, mode]);
+
   // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
   const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);
   const went = useRef(NOWHERE);
@@ -410,6 +333,16 @@ export function CameraRig() {
     camera.updateMatrixWorld();
   }, [gone, camera, controls]);
 
+  /** On the way to the front of the train from wherever the camera is. */
+  const takeOff = (): void => {
+    flight.current = {
+      done: 0,
+      offset: controls.target.clone(),
+      from: new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),
+    };
+    controls.enabled = false;
+  };
+
   // from one train to another it is the same way as from the table
   useLayoutEffect(() => {
     comeDown();
@@ -424,12 +357,9 @@ export function CameraRig() {
     glide.current = null;
     home.current ??= here();
     if (seat === 'beside') {
-      flight.current = {
-        done: 0,
-        offset: controls.target.clone(),
-        from: new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),
-      };
-      Object.assign(controls, AT_TRAIN, { enabled: false });
+      front.current = null;
+      takeOff();
+      Object.assign(controls, AT_TRAIN);
       invalidate();
       return () => {
         flight.current = null;
@@ -438,17 +368,18 @@ export function CameraRig() {
     }
     if (seat === 'cab') {
       const before = here();
+      const getUp = driver.sit(page, invalidate);
       controls.enabled = false;
       invalidate();
       return () => {
-        looking.current = null;
+        getUp();
         controls.enabled = true;
         Object.assign(camera, LENS).updateProjectionMatrix();
         camera.position.copy(before.from);
         controls.target.copy(before.at);
       };
     }
-  }, [seat, chosen, camera, controls, invalidate]);
+  }, [seat, chosen, camera, controls, driver, page, invalidate]);
 
   useEffect(() => {
     // the layout and the window as they are now: neither moves the camera when it changes later
@@ -507,35 +438,21 @@ export function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset();
     const lifted = comeDown();
     if (seat === 'cab') {
-      const window = frontWindow();
-      // the train may still be in the making, right after another layout has been put up
-      if (!window) return;
       const windowFov = wallpaperScene ? HALF_CABIN_FOV : WINDOW.fov;
-      if (camera.fov !== windowFov) Object.assign(camera, WINDOW, { fov: windowFov }).updateProjectionMatrix();
-      const { eyes, heading, lean } = window;
-      const off = looking.current === null ? 0 : normAngle(looking.current - heading);
-      const portrait = size.height > size.width;
-      const ahead = portrait ? 250 : AHEAD;
-      const down = portrait ? 140 : DOWN;
-      // a train that turns back is seen from its other end at once
-      const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
-      looking.current = heading + rest;
-      camera.position.copy(eyes);
-      const look = looking.current + cabTurn.current + cabAim * (Math.PI / 2);
-      controls.target.set(
-        eyes.x + Math.cos(look) * ahead,
-        eyes.y - down,
-        eyes.z - Math.sin(look) * ahead,
-      );
-      camera.lookAt(controls.target);
-      camera.rotateZ(-0.5 * lean);
-      if (Math.abs(rest) > 1e-3) invalidate();
+      if (camera.fov !== windowFov) {
+        camera.fov = windowFov;
+        camera.updateProjectionMatrix();
+      }
+      if (driver.look(camera, controls.target, helm.step(dt), dt)) invalidate();
       return;
     }
-    const front = chosen === null ? undefined : running.get(chosen)?.poses[0];
-    if (seat === 'beside' && front) {
-      const { body } = front;
+    const first = chosen === null ? undefined : running.get(chosen)?.poses[0];
+    if (seat === 'beside' && first) {
+      const { body } = first;
       const train = new THREE.Vector3(body.x, body.z + TRACK.railTop + MIDDLE, -body.y);
+      const before = front.current;
+      front.current = body;
+      if (before && !flight.current && Math.hypot(body.x - before.x, body.y - before.y) > JUMP + FASTEST * time) takeOff();
       const going = flight.current;
       if (going) {
         if (!going.done) going.offset.sub(train);
@@ -579,7 +496,7 @@ export function CameraRig() {
     }
     controls.dampingFactor = 1 - (1 - DAMPING) ** (60 * dt);
     controls.update();
-    const wanted = overHills(groundOf(useStore.getState().layout), camera.position);
+    const wanted = overHills(groundOf(tableSeen(useStore.getState()).layout), camera.position);
     if (wanted || lifted) {
       const missing = wanted - lifted;
       lift.current = Math.abs(missing) < 0.2 ? wanted : lifted + missing * (1 - Math.exp(-dt / RISING));

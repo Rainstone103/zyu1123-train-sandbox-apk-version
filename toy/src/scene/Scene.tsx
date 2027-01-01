@@ -1,20 +1,31 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { expose } from '../app/debug';
+import { useAir } from '../app/air';
 import { useStore } from '../app/store';
+import { t } from '../lang';
+import { AirMover } from './Air';
 import { CameraRig, LENS, VIEWS } from './camera/CameraRig';
+import { AreaLayer } from './carry/AreaLayer';
+import { TouchArea } from './carry/TouchArea';
 import { CarryLayer } from './carry/CarryLayer';
+import { LiftLayer } from './carry/LiftLayer';
 import { Clockwork } from './Clockwork';
+import { AIR } from './drawing/air';
 import { InkPass } from './drawing/InkPass';
+import { lamplight } from './drawing/lamplight';
 import { usePace } from './drawing/pacing';
 import { GRADES } from './drawing/quality';
 import { sheets } from './drawing/sheets';
 import { workshop } from './drawing/workshop';
+import { Falling } from './Falling';
 import { running } from './fleet/running';
+import { Joints } from './fleet/Joints';
 import { TagMover } from './fleet/TagMover';
 import { Trains } from './fleet/TrainView';
 import { Hearing } from './Hearing';
 import { PortraitStudio } from './portraits/PortraitStudio';
+import { Roads } from './roads/Roads';
 import { Crossings } from './scenery/Crossings';
 import { Scenery } from './scenery/Scenery';
 import { Signals } from './signals/Signals';
@@ -69,11 +80,14 @@ function Workshop() {
   return null;
 }
 
-const debug = new URLSearchParams(location.search).has('debug') || window.__TOY_TEST__ === true;
+const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
 
 export function Scene() {
   const pointerLeft = useStore((s) => s.pointerLeft);
   const fineness = usePace((s) => s.step.fineness);
+  const titleScene = new URLSearchParams(location.search).has('title-scene');
+  // The title page runs two live simulations; keep its one visible picture a little lighter than the game.
+  const titleFineness = titleScene ? Math.min(fineness, 1.75) : fineness;
   const [drawn, setDrawn] = useState(false);
   return (
     <>
@@ -87,37 +101,38 @@ export function Scene() {
         // all that ever gets on to the canvas is one finished picture
         gl={{ antialias: false, alpha: false, depth: false, stencil: false }}
         // the screen's own pixels, or fewer if the computer cannot keep up
-        dpr={[0.5, fineness]}
+        dpr={[0.5, titleFineness]}
         // The Toy stage is scaled with a CSS transform. Measure the untransformed layout box, or
         // R3F would think the canvas is 0.81 times its real design size and leave an empty border.
         resize={{ scroll: false, offsetSize: true }}
         camera={{ ...LENS, far: 60000, position: VIEWS.angled }}
-        onCreated={({ get }) => {
-          expose({ three: get, running, usePace });
-          if (debug) {
-            const host = globalThis as { __trainSandbox?: Record<string, unknown> };
-            host.__trainSandbox = { ...host.__trainSandbox, three: get };
-          }
-        }}
+        onCreated={({ get }) => expose({ three: get, running, usePace, AIR, lamplight, useAir })}
         // A finger leaves the glass after every tap; that is not the pointer going away from the table.
-        onPointerLeave={(e) => e.pointerType !== 'touch' && pointerLeft()}
+        onPointerLeave={(e) => !androidShell && e.pointerType !== 'touch' && pointerLeft()}
       >
         <Clockwork>
           <Workshop />
           <Light />
+          <AirMover />
+          <Falling />
           <Table />
           <SizeHandles />
           <Tracks />
           <Turntables />
           <Scenery />
+          <Roads />
           <Crossings />
           <Signals />
           <BuildLayer />
           <BrushLayer />
           <CarryLayer />
+          <AreaLayer />
+          <TouchArea />
+          <LiftLayer />
           <Shown />
           <Trains />
           <CameraRig />
+          <Joints />
           <TagMover />
           <SymbolMover />
           <PinMover />
@@ -128,7 +143,7 @@ export function Scene() {
           <InkPass onDrawn={() => setDrawn(true)} />
         </Clockwork>
       </Canvas>
-      {!drawn && <p className="laying">正在摆桌子……</p>}
+      {!drawn && <p className="laying">{t('正在摆桌子……')}</p>}
     </>
   );
 }

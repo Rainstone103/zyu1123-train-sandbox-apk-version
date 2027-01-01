@@ -35,13 +35,10 @@ describe('the high settings', () => {
     let taste = await opened();
     expect(taste.autoSnap).toBe(true);
     expect(taste.noCollision).toBe(false);
-    expect(taste.largeMap).toBe(false);
     taste.setAutoSnap(false);
     taste.setNoCollision(true);
-    taste.setLargeMap(true);
     taste = await opened();
     expect(taste.autoSnap).toBe(false);
     expect(taste.noCollision).toBe(true);
-    expect(taste.largeMap).toBe(true);
   });
 });

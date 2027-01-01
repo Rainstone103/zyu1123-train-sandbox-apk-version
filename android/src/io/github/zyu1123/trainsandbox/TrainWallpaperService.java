@@ -24,6 +24,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -150,6 +151,7 @@ public class TrainWallpaperService extends WallpaperService {
             settings.setSupportMultipleWindows(false);
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(false);
             web.setWebViewClient(new AssetClient());
+            web.addJavascriptInterface(new StorageBridge(TrainWallpaperService.this), "AndroidBridge");
             preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
             preferenceListener = (shared, key) -> {
                 if (!VIEW.equals(key) && !FPS.equals(key) && !QUALITY.equals(key)) return;
@@ -190,10 +192,24 @@ public class TrainWallpaperService extends WallpaperService {
             }
         }
 
+        private boolean nativeOnly() {
+            try {
+                File root = getExternalFilesDir(null);
+                return root != null && new File(new File(root, "test"), "don't load mod.lst").isFile();
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
         private void loadScene() {
             if (web == null) return;
             loaded = true;
             viewDirty = false;
+            if (nativeOnly()) {
+                // Native-only mode disables the live-wallpaper mod as well.
+                web.loadDataWithBaseURL(null, "<html><body style=\"margin:0;background:#e2d6b8\"></body></html>", "text/html", "utf-8", null);
+                return;
+            }
             web.loadUrl(START + "?wallpaper=1&view=" + Uri.encode(chosenView())
                 + "&fps=" + Uri.encode(chosenFps())
                 + "&quality=" + Uri.encode(chosenQuality())

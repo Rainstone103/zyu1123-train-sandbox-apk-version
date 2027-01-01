@@ -1,10 +1,16 @@
-/*
+﻿/*
  * The interface goes with the drawing on the table: slips of old paper with a
  * ruled double frame, lettered by hand in brown ink. Nothing is white and
  * nothing is dark. There are two washes on the paper: ochre for what is chosen,
  * brick red for the main button, for stop and for refusals.
  */
 :root {
+  /* Only OPPO-family phones get insets, from the native bridge; every other screen is treated as ordinary. */
+  --safe-left: 0px;
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+
   color-scheme: light;
   --page: #e2d6b8;
   --paper: #efe5cb; /* panels */
@@ -25,7 +31,6 @@
   --hand: Yozai, 'Kaiti SC', KaiTi, cursive;
   --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2330271e'%3E%3Crect x='2' y='2' width='92' height='92' stroke-width='4'/%3E%3Crect x='10.5' y='10.5' width='75' height='75' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E");
   /* the fibres in the paper, tiled */
-  /* The filter reference is written with %75 instead of u so the Toy package checker does not mistake the nested SVG url() for a missing page resource. */
   --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.22  0 0 0 0.42 -0.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='%75rl(%23f)'/%3E%3C/svg%3E");
   --stains:
     radial-gradient(55% 45% at 88% 8%, rgba(140, 118, 82, 0.2), transparent 72%),
@@ -105,9 +110,27 @@ p {
   cursor: pointer;
 }
 
+/* the frame that is drawn round part of the table */
+.marquee {
+  position: absolute;
+  border: 2px dashed #2c5fb8;
+  border-radius: 4px;
+  background: rgba(111, 157, 240, 0.16);
+  pointer-events: none;
+}
+
 /* until the first picture is there, nothing but paper is to be seen, and after a while a word about it */
 .scene:not([data-drawn]) canvas {
   visibility: hidden;
+}
+
+/* rain and snow, in front of the picture */
+.falling {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .laying {
@@ -141,16 +164,4 @@ p {
   background: var(--stains), var(--paper) var(--flecks);
   background-origin: border-box;
   box-shadow: 2px 4px 0 rgba(48, 39, 30, 0.14);
-}
-
-/* Three fixed headings while looking out of the front window, just above the dispatch panel. */
-.cab-aim {
-  display: flex;
-  gap: 5px;
-  padding: 6px;
-}
-
-.cab-aim .btn {
-  min-width: 74px;
-  justify-content: center;
 }

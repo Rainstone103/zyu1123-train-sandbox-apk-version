@@ -57,7 +57,7 @@
   left: 325px;
 }
 
-.app:is([data-drawer='mine'], [data-drawer='samples']) .toast {
+.app:is([data-drawer='mine'], [data-drawer='ai'], [data-drawer='samples']) .toast {
   left: calc(14px + var(--layouts) / 2);
 }
 

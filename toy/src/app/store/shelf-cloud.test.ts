@@ -32,7 +32,7 @@ const layout = (id: string) => ({
   id,
   name: '缓存溢出的布局',
   time: Date.now(),
-  data: { pieces: [], scenery: [] } as unknown as SaveData,
+  data: { pieces: [], scenery: [], trains: [] } as unknown as SaveData,
 });
 
 const cloudWindow = () => ({

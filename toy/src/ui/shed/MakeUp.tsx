@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '../../app/store';
+import { consistLength } from '../../core/train';
 import { type Goods, SIDINGS, type Siding, type TrainType, type Wagon, exchanged, makeUpOf, wagonOf, withWagon } from '../../data/trains';
+import { t } from '../../lang';
 import { RAKE, useWagonPortrait } from '../../scene/portraits/trains';
+import { MakeUps } from './MakeUps';
 
 /** The id of the part of the page that all this is on. */
 export const MAKE_UP = 'make-up';
@@ -17,15 +20,23 @@ function OnTheShelf({ type, livery, wagon }: { type: string; livery: string; wag
   return <span className="portrait wagon">{picture && <img src={picture} alt="" draggable={false} />}</span>;
 }
 
-/** What a goods train is made up of: whole trains to choose from, its own wagons one by one, and all those that can be coupled on. */
+/** What there is behind an engine: whole trains to choose from, the wagons or coaches of its own one by one, and all those that can be coupled on. */
 export function MakeUp({ type, goods, livery, load, double }: { type: TrainType; goods: Goods; livery: string; load: readonly string[]; double?: boolean }) {
   const { setLoad } = useStore.getState();
-  const [siding, setSiding] = useState<Siding>(SIDINGS[0]);
+  // until another one is chosen, the shelf shows the siding that the train itself is from
+  const [chosen, setSiding] = useState<Siding | null>(null);
+  const siding = chosen ?? wagonOf(goods, load[0])?.siding ?? goods.wagons[0].siding;
   const [picked, setPicked] = useState<number | null>(null);
   // the train may have become shorter in the meantime
   const at = picked !== null && picked < load.length ? picked : null;
-  const way = makeUpOf(goods, load);
-  const engine = goods.engine.reduce((sum, { length }) => sum + length, 0);
+  const engine = consistLength(goods.engine, type.gap);
+  // what has just been coupled on is at the end, which a long train has out of sight
+  const rake = useRef<HTMLDivElement>(null);
+  const before = useRef(load.length);
+  useLayoutEffect(() => {
+    if (load.length > before.current) rake.current?.scrollTo({ top: rake.current.scrollHeight });
+    before.current = load.length;
+  }, [load.length]);
 
   const take = (wagon: Wagon): void => setLoad(at === null ? withWagon(goods, load, wagon) : exchanged(load, at, wagon));
   const takeOff = (): void => {
@@ -42,24 +53,18 @@ export function MakeUp({ type, goods, livery, load, double }: { type: TrainType;
   };
 
   return (
-    <section id={MAKE_UP} className="make-up" aria-label="编组">
-      <div className="chips" role="group" aria-label="整列编组">
-        {goods.makeUps.map((one) => (
-          <button
-            key={one.name}
-            className="chip"
-            aria-pressed={one === way}
-            onClick={() => {
-              setPicked(null);
-              setLoad(one.load(load.length || type.cars.usual - goods.engine.length));
-            }}
-          >
-            {one.name}
-          </button>
-        ))}
-      </div>
+    <section id={MAKE_UP} className="make-up" aria-label={t('编组')}>
+      <MakeUps
+        goods={goods}
+        chosen={makeUpOf(goods, load)}
+        onPick={(one) => {
+          setPicked(null);
+          setSiding(null);
+          setLoad(one.load(load.length || type.cars.usual - goods.engine.length));
+        }}
+      />
 
-      <div className="rake" role="group" aria-label="这列车的车厢">
+      <div ref={rake} className="rake" role="group" aria-label={t('这列车的车厢')}>
         {(double ? [1, 2] : [1]).map((n) => (
           <span key={n} className="rake-engine">
             <InTheRake type={type.id} livery={livery} model="engine" length={engine} />
@@ -69,7 +74,7 @@ export function MakeUp({ type, goods, livery, load, double }: { type: TrainType;
           const wagon = wagonOf(goods, model);
           if (!wagon) return null;
           return (
-            <button key={i} aria-pressed={i === at} title={`第 ${i + 1} 节：${wagon.name}`} onClick={() => setPicked(i === at ? null : i)}>
+            <button key={i} aria-pressed={i === at} title={t('第 {i} 节：{name}', { i: i + 1, name: t(wagon.name) })} onClick={() => setPicked(i === at ? null : i)}>
               <InTheRake type={type.id} livery={livery} model={model} length={wagon.shape.length} />
             </button>
           );
@@ -78,27 +83,25 @@ export function MakeUp({ type, goods, livery, load, double }: { type: TrainType;
 
       <div className="make-up-line">
         {at === null ? (
-          <p>点下面的车厢，挂到车尾；点挂好的一节，可以换掉或拿掉它。</p>
+          <p>{t('点下面的车厢，挂到车尾；点挂好的一节，可以换掉或拿掉它。')}</p>
         ) : (
           <>
-            <p>
-              第 {at + 1} 节：{wagonOf(goods, load[at])?.name}。点下面的车厢，换掉它
-            </p>
+            <p>{t('第 {i} 节：{name}。点下面的车厢，换掉它', { i: at + 1, name: t(wagonOf(goods, load[at])?.name ?? '') })}</p>
             <button className="btn quiet small" disabled={at === 0} onClick={() => shift(-1)}>
-              往前
+              {t('往前')}
             </button>
             <button className="btn quiet small" disabled={at === load.length - 1} onClick={() => shift(1)}>
-              往后
+              {t('往后')}
             </button>
             <button className="btn quiet small" onClick={takeOff}>
-              拿掉
+              {t('拿掉')}
             </button>
           </>
         )}
-        <div className="segmented" role="group" aria-label="哪些车厢">
-          {SIDINGS.map((s) => (
+        <div className="segmented" role="group" aria-label={t('哪些车厢')}>
+          {SIDINGS.filter((s) => goods.wagons.some((wagon) => wagon.siding === s)).map((s) => (
             <button key={s} aria-pressed={s === siding} onClick={() => setSiding(s)}>
-              {s}
+              {t(s)}
             </button>
           ))}
         </div>
@@ -108,10 +111,10 @@ export function MakeUp({ type, goods, livery, load, double }: { type: TrainType;
         {goods.wagons
           .filter((wagon) => wagon.siding === siding)
           .map((wagon) => (
-            <button key={wagon.name} className="card" onClick={() => take(wagon)}>
+            <button key={wagon.models[0]} className="card" onClick={() => take(wagon)}>
               <OnTheShelf type={type.id} livery={livery} wagon={wagon} />
-              <span className="card-name">{wagon.name}</span>
-              <span className="card-line">{wagon.detail}</span>
+              <span className="card-name">{t(wagon.name)}</span>
+              <span className="card-line">{t(wagon.detail)}</span>
             </button>
           ))}
       </div>

@@ -1,9 +1,12 @@
 import { version } from '../../package.json';
 import { type Seat, useStore } from '../app/store';
 import { isBare } from '../core/layout';
+import { nativeOnly } from '../app/nativeMode';
 import { Mods } from './Mods';
+import { t } from '../lang';
 import { Settings } from './Settings';
 import { Sound } from './Sound';
+import { Weather } from './Weather';
 
 /** The icon of the application, small: a piece of track on a sheet of old paper with stains of colour. */
 export function Logo() {
@@ -24,8 +27,8 @@ const [UNDO, REDO, ALL, KEEP] = /mac/i.test(navigator.platform) ? ['⌘Z', '⇧�
 
 /** The places on the train to watch from. */
 const ABOARD: { seat: Seat; name: string; title: string }[] = [
-  { seat: 'beside', name: '跟车', title: '镜头跟着列车走，拖动绕着看（V）' },
-  { seat: 'cab', name: '前方', title: '从车头往前看（V）' },
+  { seat: 'beside', name: t('跟车'), title: t('镜头跟着列车走，拖动绕着看（V）') },
+  { seat: 'cab', name: t('前方'), title: t('从车头往前看，拖动左右看（V）') },
 ];
 
 export function TopBar() {
@@ -34,62 +37,66 @@ export function TopBar() {
   const canRedo = useStore((s) => s.future.length > 0);
   const empty = useStore((s) => isBare(s.layout));
   const all = useStore((s) => s.tool.type === 'all');
+  const area = useStore((s) => s.tool.type === 'area');
   const drawer = useStore((s) => s.drawer);
-  const layouts = drawer === 'mine' || drawer === 'samples';
+  const layouts = drawer === 'mine' || drawer === 'ai' || drawer === 'samples';
   const ledger = drawer === 'list' || drawer === 'check';
   const anyKept = useStore((s) => s.kept.length > 0);
   const seat = useStore((s) => s.seat);
   const onTrack = useStore((s) => s.chosen !== null);
-  const { setMode, undo, redo, takeAll, clearTable, setView, setSeat, admire, toggleDrawer } = useStore.getState();
+  const { setMode, undo, redo, takeArea, takeAll, clearTable, setView, setSeat, admire, toggleDrawer } = useStore.getState();
 
   return (
     <header className="topbar">
       <div className="panel brand">
         <Logo />
-        <span className="brand-name">火车沙盘</span>
+        <span className="brand-name">{t('火车沙盘')}</span>
         <span className="brand-version">{version.replace(/\.0$/, '')}</span>
-        <div className="segmented" role="tablist" aria-label="模式">
+        <div className="segmented" role="tablist" aria-label={t('模式')}>
           <button role="tab" aria-selected={mode === 'build'} onClick={() => setMode('build')}>
-            搭建
+            {t('搭建')}
           </button>
           <button role="tab" aria-selected={mode === 'run'} onClick={() => setMode('run')}>
-            运转
+            {t('运转')}
           </button>
         </div>
       </div>
 
       <div className="panel actions">
-        <button className="btn" onClick={undo} disabled={!canUndo} title={`撤销（${UNDO}）`}>
-          撤销
+        <button className="btn" onClick={undo} disabled={!canUndo} title={t('撤销（{keys}）', { keys: UNDO })}>
+          {t('撤销')}
         </button>
-        <button className="btn" onClick={redo} disabled={!canRedo} title={`重做（${REDO}）`}>
-          重做
+        <button className="btn" onClick={redo} disabled={!canRedo} title={t('重做（{keys}）', { keys: REDO })}>
+          {t('重做')}
         </button>
-        <button className="btn" aria-pressed={all} onClick={takeAll} disabled={empty} title={`把桌上的东西全选，一起搬动（${ALL}）`}>
-          全选
+        <button className="btn" aria-pressed={area} onClick={takeArea} disabled={empty} title={t('拉一个框选中桌上的一片，一起搬动或删除（B）')}>
+          {t('框选')}
+        </button>
+        <button className="btn" aria-pressed={all} onClick={takeAll} disabled={empty} title={t('把桌上的东西全选，一起搬动（{keys}）', { keys: ALL })}>
+          {t('全选')}
         </button>
         <span className="divider" />
         <button className="btn" aria-expanded={drawer === 'shed'} onClick={() => toggleDrawer('shed')}>
-          车库
+          {t('车库')}
         </button>
-        <button className="btn" aria-expanded={layouts} onClick={() => toggleDrawer(layouts ? drawer : anyKept ? 'mine' : 'samples')} title={`存下和打开布局（${KEEP} 存下）`}>
-          布局
+        <button className="btn" aria-expanded={layouts} onClick={() => toggleDrawer(layouts ? drawer : anyKept ? 'mine' : 'samples')} title={t('存下和打开布局（{keys} 存下）', { keys: KEEP })}>
+          {t('布局')}
         </button>
         <button className="btn" aria-expanded={drawer === 'size'} onClick={() => toggleDrawer('size')}>
-          桌面大小
+          {t('桌面大小')}
         </button>
-        <button className="btn" aria-expanded={ledger} onClick={() => toggleDrawer(ledger ? drawer : 'list')} title="照着搭要买哪些零件，布局有没有没接好的地方">
-          清单
+        <button className="btn" aria-expanded={ledger} onClick={() => toggleDrawer(ledger ? drawer : 'list')} title={t('照着搭要买哪些零件，布局有没有没接好的地方')}>
+          {t('清单')}
         </button>
         <button className="btn" onClick={clearTable} disabled={empty}>
-          清空
+          {t('清空')}
         </button>
         <span className="divider" />
         <button className="btn" onClick={() => setView('top')}>
-          俯视
+          {t('俯视')}
         </button>
         <button className="btn" onClick={() => setView('angled')}>
-          斜视
+          {t('斜视')}
         </button>
         {ABOARD.map(({ seat: id, name, title }) => (
           <button
@@ -98,16 +105,17 @@ export function TopBar() {
             aria-pressed={seat === id}
             onClick={() => setSeat(seat === id ? 'table' : id)}
             disabled={!onTrack}
-            title={onTrack ? title : '先把列车放上轨道'}
+            title={onTrack ? title : t('先把列车放上轨道')}
           >
             {name}
           </button>
         ))}
-        <button className="btn" onClick={() => admire(true)} title="观景模式：工具栏都收起来，只看沙盘，欣赏、拍照都合适（G）">
-          观景
+        <button className="btn" onClick={() => admire(true)} title={t('观景模式：工具栏都收起来，只看沙盘，欣赏、拍照都合适（G）')}>
+          {t('观景')}
         </button>
         <span className="divider" />
-        <Mods />
+        <Weather />
+        {!nativeOnly.on && <Mods />}
         <Settings />
         <Sound />
       </div>

@@ -11,6 +11,21 @@ contextBridge.exposeInMainWorld('layoutFolder', {
   show: () => ipcRenderer.send('layouts:show'),
 });
 
+contextBridge.exposeInMainWorld('modelFolder', {
+  // it has to know what may be on the table before it puts anything there
+  all: ipcRenderer.sendSync('models:all'),
+  read: (file) => ipcRenderer.invoke('models:read', file),
+  write: (name, bytes, old) => ipcRenderer.invoke('models:write', name, bytes, old),
+  remove: (file) => ipcRenderer.invoke('models:remove', file),
+  show: () => ipcRenderer.send('models:show'),
+});
+
+contextBridge.exposeInMainWorld('languages', {
+  // it has to know before it says anything
+  system: ipcRenderer.sendSync('languages:system'),
+  speak: (language) => ipcRenderer.send('languages:speak', language),
+});
+
 contextBridge.exposeInMainWorld('memoryUse', {
   scripts: () => process.getHeapStatistics().usedHeapSize * 1024,
   processes: () => ipcRenderer.invoke('memory:processes'),

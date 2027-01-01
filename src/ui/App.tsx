@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
 import { notePlayed, PLAYED_AFTER } from '../app/firstRun';
+import { nativeOnly } from '../app/nativeMode';
 import { Scene } from '../scene/Scene';
 import { Admiring } from './Admiring';
 import { Controller } from './Controller';
@@ -11,6 +12,7 @@ import { Layouts } from './layouts/Layouts';
 import { Ledger } from './ledger/Ledger';
 import { Pins } from './ledger/Pins';
 import { Monitor } from './monitor/Monitor';
+import { OwnModels } from './own/OwnModels';
 import { PartsBox } from './parts/PartsBox';
 import { TrainShed } from './shed/TrainShed';
 import { SignalSymbols } from './SignalSymbols';
@@ -21,7 +23,6 @@ import { TopBar } from './TopBar';
 import { TouchKeys } from './TouchKeys';
 import { TrainNumbers } from './TrainNumbers';
 import { useKeyboard } from './useKeyboard';
-import { CabTurnButtons } from './CabTurnButtons';
 
 /** Everything that lies over the table and round it. */
 function Panels() {
@@ -37,14 +38,12 @@ function Panels() {
       <TouchKeys />
       {building && !drawer && <PartsBox />}
       <div className="desk">
-        <div className="desk-main">
-          <CabTurnButtons />
-          <Controller />
-        </div>
+        <Controller />
         {(!drawer || drawer === 'size') && <HintBar />}
       </div>
       {drawer === 'shed' && <TrainShed />}
-      {(drawer === 'mine' || drawer === 'samples') && <Layouts />}
+      {drawer === 'own' && <OwnModels />}
+      {(drawer === 'mine' || drawer === 'ai' || drawer === 'samples') && <Layouts />}
       {(drawer === 'list' || drawer === 'check') && <Ledger />}
       {drawer === 'size' && <TableSize />}
       <Toast />
@@ -58,10 +57,10 @@ export function App() {
   const admiring = useStore((s) => s.admiring);
   // the mouse is over something in the scene that a click would act on
   const pointing = useStore((s) => s.hovered !== null);
-  const [title, setTitle] = useState(true);
+  const [title, setTitle] = useState(!nativeOnly.on);
   useKeyboard();
   useEffect(() => {
-    if (title) return;
+    if (title || nativeOnly.on) return;
     const timer = window.setTimeout(notePlayed, PLAYED_AFTER);
     return () => window.clearTimeout(timer);
   }, [title]);
