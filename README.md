@@ -5,6 +5,7 @@
 **当前版本：`1.3.0.v001`**（上游 1.3.0，第 001 号发布版本；同步手机版 APK v033）
 
 - 小程序 ID：`01a2d1c8-c251-7025-b381-af3671422eda`
+- 试玩链接：<https://web.xiaoheihe.cn/tools/common_share?user_miniprogram_id=01a2d1c8-c251-7025-b381-af3671422eda>
 - 本分支：`小黑盒toy-version`
 - 上游许可：[PolyForm Noncommercial 1.0.0](LICENSE)（source-available，禁止商用，非 OSI 认证开源许可）
 - 字体：悠哉字体（Yozai），SIL OFL 1.1
