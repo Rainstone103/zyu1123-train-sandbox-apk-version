@@ -4,8 +4,8 @@
 
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
-- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前 **1.3.0.v035**）
-- 当前版本：**1.3.0.v035**（上游 1.3.0，第 035 号修改版；versionCode 10300035）
+- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前 **1.3.0.v036**）
+- 当前版本：**1.3.0.v036**（上游 1.3.0，第 036 号修改版；versionCode 10300036）
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -133,6 +133,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v033`：搭建模式单指拖拽恢复为移动视角，框选仍保留按钮/`B`；三指平移保留；替代并撤回 v032 的 Release。三指平移不属于仅原生模式禁用的 mod。
 - `v034`：前方/驾驶室摄像机抬高 0.25 倍（游戏和实时壁纸共用）；3:1 / 4:1 超宽屏自动增加布局宽度、标题页菜单两列；其他不变。
 - `v035`：标题页左下角 15 秒作者署名浮窗（毛玻璃；`<>` 内名字天蓝色、`免费` 红色、`<>` 符号保留；进入游戏后不显示）；其他不变。
+- `v036`：修复“新干线大车站”等场景含文字招牌漆黑（招牌贴图绘制后强制再刷新一帧）；修复 AI 沙盘布局地图溢出卡片、显示巨大。
 
 ## 致谢
 
