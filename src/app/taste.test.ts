@@ -31,14 +31,17 @@ describe('the marks on the points', () => {
 });
 
 describe('the high settings', () => {
-  it('snap by default, do not allow collisions, and remember both', async () => {
+  it('snap by default, do not allow collisions, keep the map small, and remember each', async () => {
     let taste = await opened();
     expect(taste.autoSnap).toBe(true);
     expect(taste.noCollision).toBe(false);
+    expect(taste.largeMap).toBe(false);
     taste.setAutoSnap(false);
     taste.setNoCollision(true);
+    taste.setLargeMap(true);
     taste = await opened();
     expect(taste.autoSnap).toBe(false);
     expect(taste.noCollision).toBe(true);
+    expect(taste.largeMap).toBe(true);
   });
 });

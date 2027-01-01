@@ -5,6 +5,7 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
+import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
@@ -17,6 +18,8 @@ if (document.createElement('canvas').getContext('webgl2')) {
   startAutosave();
   void useStore.getState().lookAgain();
   startSound();
+  // The title page is the first thing seen, and its sample is ready before the first frame.
+  startTitleDemo();
   expose({ useStore, sim });
   // The Android shell hands files that were opened or shared with the app over to the page.
   (globalThis as { __androidImport?: (files: { name: string; text: string }[]) => void }).__androidImport = (files) =>
