@@ -2,12 +2,12 @@
 
 .parts {
   position: absolute;
-  top: calc(78px + env(safe-area-inset-top));
-  left: calc(14px + env(safe-area-inset-left));
+  top: calc(78px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
   display: flex;
   flex-direction: column;
   width: 262px;
-  max-height: calc(100% - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100% - 92px - var(--safe-top) - var(--safe-bottom));
   padding: 5px 3px 3px;
 }
 

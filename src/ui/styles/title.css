@@ -1,9 +1,29 @@
 /* Before the title: the first sandbox is built, the scene is made ready, then the title is shown. */
-.title-prelude {
+.title-intro {
   position: absolute;
-  z-index: 0;
+  z-index: 20;
   inset: 0;
+  overflow: hidden;
   background: var(--paper);
+  transition: opacity 0.85s ease;
+}
+
+.title-intro[data-out] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.title-intro video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.title-intro[data-in] video {
+  opacity: 1;
 }
 
 /* The page before the table: title and choices on the right, the table itself still seen and moving behind them. */
@@ -37,8 +57,8 @@
 .title-scene-note {
   position: absolute;
   z-index: 2;
-  left: calc(22px + env(safe-area-inset-left));
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc(22px + var(--safe-left));
+  bottom: calc(16px + var(--safe-bottom));
   color: var(--paper-light);
   font-size: 12px;
   letter-spacing: 0.16em;
@@ -50,7 +70,7 @@
   position: absolute;
   z-index: 2;
   top: 50%;
-  right: calc(24px + env(safe-area-inset-right));
+  right: calc(24px + var(--safe-right));
   display: grid;
   gap: 10px;
   width: min(330px, 44vw);
@@ -179,7 +199,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
   background: rgba(30, 22, 14, 0.52);
 }
 

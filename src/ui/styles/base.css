@@ -5,6 +5,12 @@
  * brick red for the main button, for stop and for refusals.
  */
 :root {
+  /* Set from the Android display cutout; env() is the browser fallback. */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   color-scheme: light;
   --page: #e2d6b8;
   --paper: #efe5cb; /* panels */

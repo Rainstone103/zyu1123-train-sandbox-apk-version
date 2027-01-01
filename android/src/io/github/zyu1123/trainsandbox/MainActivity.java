@@ -20,7 +20,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -181,6 +183,8 @@ public class MainActivity extends Activity {
         TYPES.put("webp", "image/webp");
         TYPES.put("svg", "image/svg+xml");
         TYPES.put("ico", "image/x-icon");
+        TYPES.put("mp4", "video/mp4");
+        TYPES.put("webm", "video/webm");
     }
 
     private static WebResourceResponse notFound() {
@@ -282,6 +286,28 @@ public class MainActivity extends Activity {
     // ---- what the page can ask the shell to do ---------------------------------------------
 
     private final class Bridge {
+        @JavascriptInterface
+        public void safeArea() {
+            main.post(() -> {
+                int left = 0, top = 0, right = 0, bottom = 0;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+                    DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
+                    if (cutout != null) {
+                        left = cutout.getSafeInsetLeft();
+                        top = cutout.getSafeInsetTop();
+                        right = cutout.getSafeInsetRight();
+                        bottom = cutout.getSafeInsetBottom();
+                    }
+                }
+                DisplayMetrics metrics = new DisplayMetrics();
+                getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+                String js = "window.__applySafeArea && window.__applySafeArea({left:" + left + ",top:" + top
+                    + ",right:" + right + ",bottom:" + bottom + ",width:" + metrics.widthPixels + "})";
+                if (web != null) web.evaluateJavascript(js, null);
+            });
+        }
+
         @JavascriptInterface
         public String readFolder() {
             return store.readJson();

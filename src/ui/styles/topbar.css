@@ -2,9 +2,9 @@
 
 .topbar {
   position: absolute;
-  top: calc(14px + env(safe-area-inset-top));
-  right: calc(14px + env(safe-area-inset-right));
-  left: calc(14px + env(safe-area-inset-left));
+  top: calc(14px + var(--safe-top));
+  right: calc(14px + var(--safe-right));
+  left: calc(14px + var(--safe-left));
   display: flex;
   align-items: flex-start;
   justify-content: space-between;

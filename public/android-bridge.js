@@ -87,4 +87,29 @@
   } catch (e) {
     /* the browser clipboard is still there */
   }
+
+  // The top bar and other panels keep clear of display cutouts, while the scene runs under them.
+  if (A.safeArea) {
+    window.__applySafeArea = function (data) {
+      if (!data || !data.width) return;
+      var scale = window.innerWidth / data.width;
+      var root = document.documentElement.style;
+      root.setProperty('--safe-left', Math.round(data.left * scale) + 'px');
+      root.setProperty('--safe-top', Math.round(data.top * scale) + 'px');
+      root.setProperty('--safe-right', Math.round(data.right * scale) + 'px');
+      root.setProperty('--safe-bottom', Math.round(data.bottom * scale) + 'px');
+    };
+    var apply = function () {
+      try {
+        A.safeArea();
+      } catch (e) {
+        /* the browser fallback stays */
+      }
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    window.setTimeout(apply, 500);
+    window.setTimeout(apply, 1500);
+  }
 })();
