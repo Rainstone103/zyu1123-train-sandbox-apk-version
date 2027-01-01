@@ -7,7 +7,6 @@ import { t } from '../lang';
 import { AirMover } from './Air';
 import { CameraRig, LENS, VIEWS } from './camera/CameraRig';
 import { AreaLayer } from './carry/AreaLayer';
-import { TouchArea } from './carry/TouchArea';
 import { CarryLayer } from './carry/CarryLayer';
 import { LiftLayer } from './carry/LiftLayer';
 import { Clockwork } from './Clockwork';
@@ -127,7 +126,6 @@ export function Scene() {
           <BrushLayer />
           <CarryLayer />
           <AreaLayer />
-          <TouchArea />
           <LiftLayer />
           <Shown />
           <Trains />

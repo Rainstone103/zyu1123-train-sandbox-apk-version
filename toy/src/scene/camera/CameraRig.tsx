@@ -115,7 +115,6 @@ const between = (a: number, b: number, t: number): number => a + (b - a) * t;
 export function CameraRig() {
   const view = useStore((s) => s.view);
   const seat = useStore((s) => s.seat);
-  const mode = useStore((s) => s.mode);
   const chosen = useStore((s) => s.chosen);
   const shown = useStore(shownNow);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -317,16 +316,6 @@ export function CameraRig() {
       if (forcedPan.active) finish();
     };
   }, [camera, canvas, controls, get, invalidate, setEvents]);
-
-  // One finger on the table in the layout view draws a selection frame; it no longer pans the camera.
-  useEffect(() => {
-    if (seat !== 'table' || mode !== 'build') return;
-    const previous = controls.touches.ONE;
-    controls.touches.ONE = -1 as THREE.TOUCH;
-    return () => {
-      controls.touches.ONE = previous;
-    };
-  }, [controls, seat, mode]);
 
   // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
   const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);
