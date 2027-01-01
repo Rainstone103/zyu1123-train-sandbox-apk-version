@@ -1,0 +1,91 @@
+name: Publish AI layout release
+
+on:
+  push:
+    branches:
+      - AI-created-sandbox
+    paths:
+      - 'layouts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-layout-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Count new or updated layouts since last release
+        id: count
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+          last="$(git tag --list 'ai-layouts-*' --sort=-creatordate | head -n 1 || true)"
+          if [ -z "$last" ]; then
+            changed="$(find layouts -type f -name '*.json' | wc -l | tr -d ' ')"
+            base="none"
+          else
+            changed="$(git diff --diff-filter=AM --name-only "$last"..HEAD -- layouts | grep -E '\.json$' | wc -l | tr -d ' ')"
+            base="$last"
+          fi
+          echo "base=$base"
+          echo "changed=$changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          if [ "$changed" -ge 3 ]; then
+            echo "enough=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enough=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate all layouts
+        if: steps.count.outputs.enough == 'true'
+        run: python3 tools/validate_layout.py layouts
+
+      - name: Build release zip
+        id: build
+        if: steps.count.outputs.enough == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="ai-layouts-$(date -u +%Y%m%d-%H%M%S)"
+          mkdir -p dist
+          python3 tools/package_release.py --output "dist/train-sandbox-ai-layouts-$tag.zip"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/train-sandbox-ai-layouts-$tag.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: steps.count.outputs.enough == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.build.outputs.release_tag }}"
+          zip="${{ steps.build.outputs.zip }}"
+          count="$(find layouts -type f -name '*.json' | wc -l | tr -d ' ')"
+          notes="dist/release-notes-$tag.md"
+          {
+            echo "# 火车沙盘 AI 设计赛 · $tag"
+            echo
+            echo "本次新增/更新沙盘：${{ steps.count.outputs.changed }} 份"
+            echo "累计收录：$count 份"
+            echo
+            echo "ZIP 内路径：{模型厂商}/{模型名}/{沙盘源文件名}.json"
+            echo
+            echo "目标版本：火车沙盘 1.2.0.v016"
+            echo
+            echo "### 本次收录文件"
+            find layouts -type f -name '*.json' | sort | sed 's#^layouts/##; s#^#- #'
+          } > "$notes"
+          gh release create "$tag" "$zip" --title "火车沙盘 AI 设计赛 · $tag" --notes-file "$notes"

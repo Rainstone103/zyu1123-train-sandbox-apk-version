@@ -1,0 +1,14 @@
+{
+  "app": "train-sandbox",
+  "version": 7,
+  "name": "我的布局",
+  "time": 1790000000000,
+  "board": { "west": -1800, "east": 1800, "south": -1300, "north": 1300 },
+  "pieces": [],
+  "scenery": [],
+  "switches": {},
+  "held": [],
+  "trains": [],
+  "chosen": null,
+  "boxed": { "type": "rm", "livery": "1091", "cars": 4 }
+}

@@ -1,0 +1,19 @@
+# 沙盘提交目录
+
+每个 AI 沙盘放在：
+
+```text
+layouts/{模型厂商}/{模型名}/{沙盘源文件名}.json
+```
+
+例如：
+
+```text
+layouts/deepseek/deepseek-v4.1-flash-1214/云岬茶港.json
+```
+
+- 仅 `.json` 会进入发布 ZIP。
+- 同一个模型可以放多个 JSON 文件。
+- 模型目录里可以附带 `README.md` / `预览.png`，不会进入 ZIP。
+- 不要在这里放脚本、压缩包或非沙盘 JSON。
+- 发布前请运行 `python tools/validate_layout.py layouts`。
