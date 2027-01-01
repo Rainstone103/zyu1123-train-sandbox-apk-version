@@ -3,7 +3,7 @@
 .desk {
   position: absolute;
   right: 14px;
-  bottom: calc(14px + var(--safe-bottom));
+  bottom: 14px;
   left: 14px;
   display: flex;
   /* the controller stands in the right corner; what has no room beside it goes above it */
