@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.zyu1123.trainsandbox"
-    android:versionCode="10200042"
-    android:versionName="1.2.0.v025">
+    android:versionCode="10200044"
+    android:versionName="1.2.0.v026">
 
     <!-- The sandbox is a page drawn by the system WebView. It is wholly offline; SET_WALLPAPER is only for the wallpaper controls. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <application
@@ -49,6 +50,19 @@
                 <data android:mimeType="application/json" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".TrainWallpaperService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper" />
+        </service>
 
         <provider
             android:name=".WallpaperProvider"

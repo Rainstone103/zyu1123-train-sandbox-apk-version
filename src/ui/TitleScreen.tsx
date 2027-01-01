@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
 import { SAMPLES } from '../core/samples';
+import type { Seat } from '../app/store/state';
 import { Logo } from './TopBar';
+import { LiveWallpaperButtons } from './LiveWallpaperButtons';
 import { WallpaperButtons } from './WallpaperButtons';
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
@@ -79,7 +81,13 @@ function TitleSettings({ onClose, capture }: { onClose(): void; capture?: () => 
         )}
         <section className="title-setting">
           <div className="title-setting-head">
-            <h3>壁纸</h3>
+            <h3>实时壁纸</h3>
+          </div>
+          <LiveWallpaperButtons />
+        </section>
+        <section className="title-setting">
+          <div className="title-setting-head">
+            <h3>静态壁纸</h3>
           </div>
           <WallpaperButtons capture={capture} />
         </section>
@@ -98,7 +106,7 @@ function twoTitleSamples(): [string, string] {
 }
 
 /** The page before the table: two live scenes run behind the title; they crossfade every 20 seconds. */
-export function TitleScreen({ onEnter }: { onEnter(): void }) {
+export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; bare?: boolean; view?: Seat; hold?: number }) {
   const [settings, setSettings] = useState(false);
   const [front, setFront] = useState(0);
   const [ready, setReady] = useState(false);
@@ -108,7 +116,10 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const frontRef = useRef(0);
   const picture = useRef<((picture: string) => void) | null>(null);
   const frames = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
-  const frameUrl = new URL('index.html?title-scene=1', location.href).href;
+  const frameParams = new URLSearchParams({ 'title-scene': '1' });
+  if (bare) frameParams.set('wallpaper', '1');
+  if (view) frameParams.set('view', view);
+  const frameUrl = new URL(`index.html?${frameParams.toString()}`, location.href).href;
 
   // Each iframe has its own store and simulation; tell it which official sample to play.
   useEffect(() => {
@@ -163,9 +174,9 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   // The loaders stay for 20 seconds after both scenes are ready.
   useEffect(() => {
     if (!loaded[0] || !loaded[1]) return;
-    const timer = window.setTimeout(() => setReady(true), 20_000);
+    const timer = window.setTimeout(() => setReady(true), hold ?? (bare ? 1500 : 20_000));
     return () => window.clearTimeout(timer);
-  }, [loaded]);
+  }, [loaded, hold, bare]);
 
   // Alternate the two live scenes. The hidden one gets its next sample 20 seconds before it is shown.
   useEffect(() => {
@@ -234,40 +245,45 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
           />
         ))}
       </div>
-      <div className="title-scene-note">桌上的一段铁道</div>
-      <div className="title-side">
-        <section className="title-card">
-          <div className="title-brand">
-            <div>
-              <h1>火车沙盘</h1>
-              <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}</p>
-            </div>
-            <Logo />
+      {!bare && (
+        <>
+          <div className="title-scene-note">桌上的一段铁道</div>
+          <div className="title-side">
+            <section className="title-card">
+              <div className="title-brand">
+                <div>
+                  <h1>火车沙盘</h1>
+                  <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}</p>
+                </div>
+                <Logo />
+              </div>
+            </section>
+            <nav className="title-menu" aria-label="开始">
+            <Choice
+              name="新开沙盘"
+              about="从空沙盘开始"
+              primary
+              onClick={() => {
+                newSandbox();
+                onEnter();
+              }}
+            />
+            <Choice
+              name="继续旅程"
+              about="从缓存继续"
+              onClick={() => {
+                continueSandbox();
+                onEnter();
+              }}
+            />
+            <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod / 壁纸" onClick={() => setSettings(true)} />
+            <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
+            </nav>
           </div>
-        </section>
-        <nav className="title-menu" aria-label="开始">
-        <Choice
-          name="新开沙盘"
-          about="从空沙盘开始"
-          primary
-          onClick={() => {
-            newSandbox();
-            onEnter();
-          }}
-        />
-        <Choice
-          name="继续旅程"
-          about="从缓存继续"
-          onClick={() => {
-            continueSandbox();
-            onEnter();
-          }}
-        />
-        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod / 壁纸" onClick={() => setSettings(true)} />
-        <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
-        </nav>
-      </div>
-      {settings && <TitleSettings onClose={() => setSettings(false)} capture={ready ? captureTitle : undefined} />}
+          {settings && <TitleSettings onClose={() => setSettings(false)} capture={ready ? captureTitle : undefined} />}
+        </>
+      )}
+
     </div>
   );
 }

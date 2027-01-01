@@ -7,6 +7,7 @@ import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -368,6 +369,14 @@ public class MainActivity extends Activity {
                 saves.addLast(new PendingSave(name, mime, text));
                 if (saves.size() == 1) startSave();
             });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean createLiveWallpaper(final String view) {
+            if (!"cab".equals(view) && !"beside".equals(view) && !"table".equals(view)) return false;
+            getSharedPreferences("train-sandbox-wallpaper", MODE_PRIVATE).edit().putString("view", view).apply();
+            main.post(() -> openLiveWallpaperInstaller());
             return true;
         }
 
@@ -830,6 +839,22 @@ public class MainActivity extends Activity {
     private void toast(String text) {
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
+    /** Ask the system's live-wallpaper preview/installer to take this service. */
+    private void openLiveWallpaperInstaller() {
+        ComponentName component = new ComponentName(this, TrainWallpaperService.class);
+        Intent intent = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
+        intent.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, component);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException first) {
+            try {
+                startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
+            } catch (ActivityNotFoundException second) {
+                toast("系统没有实时壁纸安装器");
+            }
+        }
+    }
+
     /** Let the system's own wallpaper cropper apply the generated picture. */
     private void openWallpaperPicker(byte[] image, boolean lock) {
         try {

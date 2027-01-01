@@ -6,7 +6,7 @@ import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
 import { titleRender } from './app/titleRender';
-import { loadTitleSample, startTitleDemo } from './app/title';
+import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { Scene } from './scene/Scene';
 import { takeSnapshot } from './scene/Snapshot';
@@ -19,9 +19,12 @@ const show = (what: ReactNode): void => createRoot(document.getElementById('root
 
 // three.js needs a graphics card, or something that does its work
 if (document.createElement('canvas').getContext('webgl2')) {
-  if (new URLSearchParams(location.search).has('title-scene')) {
+  const params = new URLSearchParams(location.search);
+  const requestedView = params.get('view');
+  if (params.has('title-scene')) {
     // This document is one of the two scenes behind the title page. It has its own store and simulation.
     document.documentElement.classList.add('title-scene');
+    if (requestedView === 'cab' || requestedView === 'beside' || requestedView === 'table') setTitleSeat(requestedView);
     titleRender.on = false;
     startTitleDemo();
     window.addEventListener('message', (event: MessageEvent) => {
@@ -41,6 +44,20 @@ if (document.createElement('canvas').getContext('webgl2')) {
       </StrictMode>,
     );
     requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
+  } else if (params.has('wallpaper')) {
+    // The live wallpaper has one fixed running scene; it does not switch samples by itself.
+    const view = requestedView === 'cab' || requestedView === 'table' ? requestedView : 'beside';
+    setTitleSeat(view);
+    document.documentElement.classList.add('wallpaper');
+    startTitleDemo();
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <div className="app wallpaper">
+          <InkFilters />
+          <Scene />
+        </div>
+      </StrictMode>,
+    );
   } else {
     startAutosave();
     void useStore.getState().lookAgain();

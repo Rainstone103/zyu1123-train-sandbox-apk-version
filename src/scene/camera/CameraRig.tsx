@@ -482,15 +482,18 @@ export function CameraRig() {
       if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
       const { eyes, heading, lean } = window;
       const off = looking.current === null ? 0 : normAngle(looking.current - heading);
+      const portrait = size.height > size.width;
+      const ahead = portrait ? 250 : AHEAD;
+      const down = portrait ? 140 : DOWN;
       // a train that turns back is seen from its other end at once
       const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
       looking.current = heading + rest;
       camera.position.copy(eyes);
       const look = looking.current + cabTurn.current;
       controls.target.set(
-        eyes.x + Math.cos(look) * AHEAD,
-        eyes.y - DOWN,
-        eyes.z - Math.sin(look) * AHEAD,
+        eyes.x + Math.cos(look) * ahead,
+        eyes.y - down,
+        eyes.z - Math.sin(look) * ahead,
       );
       camera.lookAt(controls.target);
       camera.rotateZ(-0.5 * lean);
