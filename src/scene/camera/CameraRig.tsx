@@ -12,7 +12,7 @@ import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
 import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } from './framing';
 import { overHills } from './hills';
-import { titleViewOffset } from '../../app/title';
+import { titleSnap, titleViewOffset } from '../../app/title';
 import { forcedPan } from './forcedPan';
 import { Helm, steerOver, steerRound } from './steering';
 
@@ -504,7 +504,7 @@ export function CameraRig() {
       const going = flight.current;
       if (going) {
         if (!going.done) going.offset.sub(train);
-        going.done = Math.min(going.done + dt / FLIGHT, 1);
+        going.done = titleSnap() ? 1 : Math.min(going.done + dt / FLIGHT, 1);
         const part = ease(going.done);
         const { radius, phi, theta } = going.from;
         const away = new THREE.Vector3().setFromSphericalCoords(

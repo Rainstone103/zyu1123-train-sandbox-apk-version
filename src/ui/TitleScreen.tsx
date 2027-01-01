@@ -1,7 +1,7 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
 import { useEffect, useState } from 'react';
-import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
+import { continueSandbox, finishTitleWarmup, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo, titleWarmupLeft } from '../app/title';
 import { useTaste } from '../app/taste';
 import { Logo } from './TopBar';
 
@@ -83,14 +83,30 @@ function TitleSettings({ onClose }: { onClose(): void }) {
 /** The page before the table: the table that is in the cache is still seen and still moves behind it. */
 export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [settings, setSettings] = useState(false);
+  const [ready, setReady] = useState(false);
   const [fade, setFade] = useState(false);
   useEffect(() => {
     startTitleDemo();
-    let ready = 0;
+    const left = titleWarmupLeft();
+    if (left <= 0) {
+      finishTitleWarmup();
+      setReady(true);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      finishTitleWarmup();
+      setReady(true);
+    }, left);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    let built = 0;
     let swap = 0;
     let timer = 0;
     const schedule = (): void => {
-      ready = window.setTimeout(prepareNextTitleDemo, 11_000);
+      built = window.setTimeout(prepareNextTitleDemo, 8_000);
       timer = window.setTimeout(() => {
         setFade(true);
         swap = window.setTimeout(() => {
@@ -102,18 +118,25 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     };
     schedule();
     return () => {
-      window.clearTimeout(ready);
+      window.clearTimeout(built);
       window.clearTimeout(timer);
       window.clearTimeout(swap);
     };
-  }, []);
+  }, [ready]);
+
   const exit = (): void => {
     const bridge = (globalThis as { AndroidBridge?: { exitApp?(): void } }).AndroidBridge;
     if (bridge?.exitApp) bridge.exitApp();
     else window.close();
   };
+
   return (
     <div className="title-screen" role="dialog" aria-label="标题页">
+      {!ready && (
+        <div className="title-prelude">
+          <p className="laying">正在摆桌子……</p>
+        </div>
+      )}
       <div className="title-fade" data-on={fade || undefined} aria-hidden />
       <div className="title-scene-note">桌上的一段铁道</div>
       <div className="title-side">

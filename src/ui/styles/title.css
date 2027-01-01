@@ -1,3 +1,11 @@
+/* Before the title: the first sandbox is built, the scene is made ready, then the title is shown. */
+.title-prelude {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--paper);
+}
+
 /* The page before the table: title and choices on the right, the table itself still seen and moving behind them. */
 
 .title-screen {
@@ -6,7 +14,7 @@
   inset: 0;
   display: flex;
   align-items: center;
-  padding: max(14px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
+  padding: 0;
   background:
     linear-gradient(270deg, rgba(247, 240, 220, 0.5) 0%, rgba(247, 240, 220, 0.26) 36%, rgba(247, 240, 220, 0.06) 60%, transparent 78%),
     linear-gradient(0deg, rgba(39, 30, 21, 0.12), transparent 38%);

@@ -54,9 +54,9 @@ export function quietSounds(on: boolean): void {
   if (sounding) sounding.setVolume();
 }
 
-/** Is any of this to be heard, or of anything? */
+/** Is any of this to be heard, or of anything? The title page keeps its button clicks. */
 const isLoud = (which: Volume = 'all'): boolean => {
-  if (quiet) return false;
+  if (quiet && which !== 'desk') return false;
   const settings = useSettings.getState();
   return settings.on && settings.all > 0 && settings[which] > 0;
 };
@@ -82,8 +82,7 @@ class Sounding {
   setVolume(): void {
     const { on, all, trains, world, desk } = useSettings.getState();
     // as it is with a dial that is turned: half way up is much less than half as loud
-    const loud = on && !quiet;
-    this.mixer.setVolume(loud ? all ** 1.6 : 0, { trains: trains ** 1.6, world: world ** 1.6, desk: desk ** 1.6 });
+    this.mixer.setVolume(on ? all ** 1.6 : 0, { trains: quiet ? 0 : trains ** 1.6, world: quiet ? 0 : world ** 1.6, desk: desk ** 1.6 });
   }
 
   step(moment: Moment, patience = 0): void {
@@ -134,7 +133,7 @@ class Sounding {
 
   /** Whether anybody would hear it now. What nobody hears must not wait until somebody does. */
   get audible(): boolean {
-    return this.ctx.state === 'running' && useSettings.getState().on && !quiet;
+    return this.ctx.state === 'running' && useSettings.getState().on;
   }
 
   /** Blow the horn of this train, and let go of any other: somebody may have gone over to the next train with the key held down. */
@@ -176,6 +175,7 @@ function foresee(): void {
 
 /** What has been done to the table. */
 function changed(s: State, before: State): void {
+  if (quiet) return;
   if (s.trains !== before.trains || s.layout !== before.layout || s.seat !== before.seat || s.mode !== before.mode) foresee();
   if (!sounding?.audible || !isLoud('desk')) return;
   for (const { name, spot, gain = 1 } of eventsOf(s, before)) {

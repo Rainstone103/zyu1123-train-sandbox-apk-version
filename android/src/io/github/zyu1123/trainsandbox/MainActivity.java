@@ -23,6 +23,8 @@ import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -112,7 +114,6 @@ public class MainActivity extends Activity {
             getWindow().setAttributes(cutout);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             getWindow().setNavigationBarColor(PAPER);
         }
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -122,6 +123,7 @@ public class MainActivity extends Activity {
         store = new LayoutStore(this);
         web = createWebView();
         setContentView(web);
+        goFullBleed();
         handleIntent(getIntent());
         web.loadUrl(START);
     }
@@ -589,6 +591,34 @@ public class MainActivity extends Activity {
     }
 
     // ---- the life of the activity ----------------------------------------------------------
+
+    /** The simulation runs behind the notch and the system bars; the page keeps its own UI clear. */
+    private void goFullBleed() {
+        Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController bars = window.getInsetsController();
+            if (bars != null) {
+                bars.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            );
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) goFullBleed();
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {

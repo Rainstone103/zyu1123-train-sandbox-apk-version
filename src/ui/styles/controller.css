@@ -2,9 +2,9 @@
 
 .desk {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  left: 14px;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: calc(14px + env(safe-area-inset-left));
   display: flex;
   /* the controller stands in the right corner; what has no room beside it goes above it */
   flex-flow: row-reverse wrap-reverse;

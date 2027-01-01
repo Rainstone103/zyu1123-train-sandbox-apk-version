@@ -14,6 +14,9 @@ let kept: { data: SaveData; mode: Mode; origin: Origin | null } | null = null;
 let active = false;
 /** Which sample is on the table now, so the next one is another. */
 let current = '';
+/** The first sample is made now but shown only after the room has been prepared. */
+const WARMUP = 5000;
+let warmUntil = 0;
 /** The next sample, built four seconds before it is shown. */
 let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
@@ -22,6 +25,19 @@ export const titleTimeScale = (): number => (active ? 0.35 : 1);
 
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
 export const titleViewOffset = (): number => (active ? 0.05 : 0);
+
+/** The title sample is already set up with its train and its seat, so the camera needs no flight. */
+export const titleSnap = (): boolean => active;
+
+/** How much of the five seconds for the first sample is left to pass. */
+export const titleWarmupLeft = (): number => (active ? Math.max(0, warmUntil - performance.now()) : 0);
+
+/** Show the first sample once the five seconds are over. */
+export function finishTitleWarmup(): void {
+  if (!active) return;
+  warmUntil = 0;
+  if (pending) showSample(pending);
+}
 
 /** Another official layout, with all its trains and where they stand, but not applied yet. */
 function buildSample(sample: Sample): typeof pending {
@@ -54,7 +70,6 @@ function showSample(next: NonNullable<typeof pending>): void {
   sim.clear();
   for (const [id, at] of next.moving) sim.set(id, at);
   current = next.sample.id;
-  const before = useStore.getState();
   useStore.setState({
     ...next.table,
     chosen: next.chosen,
@@ -77,7 +92,6 @@ function showSample(next: NonNullable<typeof pending>): void {
     closed: [],
     past: [],
     future: [],
-    view: { preset: 'angled', nonce: before.view.nonce + 1 },
     toast: null,
   });
 }
@@ -91,10 +105,10 @@ export function startTitleDemo(): void {
   quietSounds(true);
   pauseAutosave(true);
   pending = buildSample(chooseSample());
-  showSample(pending!);
+  warmUntil = performance.now() + WARMUP;
 }
 
-/** Build the next sample four seconds before it is needed, so the change itself is instant. */
+/** Build the next sample seven seconds before it is needed, so the change itself is instant. */
 export function prepareNextTitleDemo(): void {
   if (!active || pending) return;
   pending = buildSample(chooseSample());
@@ -110,6 +124,8 @@ export function nextTitleDemo(): void {
 /** Put the real table back, ready to go on from where it was. */
 function restore(): void {
   if (!kept) return;
+  pending = null;
+  warmUntil = 0;
   const { data, mode, origin } = kept;
   const table = tableFrom(data);
   const before = useStore.getState();
@@ -145,6 +161,7 @@ export function continueSandbox(): void {
   kept = null;
   active = false;
   pending = null;
+  warmUntil = 0;
   quietSounds(false);
   pauseAutosave(false);
 }
@@ -158,6 +175,7 @@ export function newSandbox(): void {
   kept = null;
   active = false;
   pending = null;
+  warmUntil = 0;
   quietSounds(false);
   pauseAutosave(false);
 }
