@@ -1,8 +1,6 @@
-import { version } from '../../package.json';
+import heyboxVersion from '../../heybox-version.txt?raw';
 import { type Seat, useStore } from '../app/store';
 import { isBare } from '../core/layout';
-import { nativeOnly } from '../app/nativeMode';
-import { Mods } from './Mods';
 import { t } from '../lang';
 import { Settings } from './Settings';
 import { Sound } from './Sound';
@@ -51,7 +49,7 @@ export function TopBar() {
       <div className="panel brand">
         <Logo />
         <span className="brand-name">{t('火车沙盘')}</span>
-        <span className="brand-version">{version.replace(/\.0$/, '')}</span>
+        <span className="brand-version">{heyboxVersion.trim()}</span>
         <div className="segmented" role="tablist" aria-label={t('模式')}>
           <button role="tab" aria-selected={mode === 'build'} onClick={() => setMode('build')}>
             {t('搭建')}
@@ -115,7 +113,6 @@ export function TopBar() {
         </button>
         <span className="divider" />
         <Weather />
-        {!nativeOnly.on && <Mods />}
         <Settings />
         <Sound />
       </div>

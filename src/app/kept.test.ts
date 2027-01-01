@@ -154,7 +154,7 @@ describe('putting the table away', () => {
       shelf.items.clear();
       shelf.setItem(STORAGE_KEY, left);
       const { origin, mode, toast } = opening();
-      expect({ origin: origin?.id, mode }).toEqual({ origin: 'town', mode: 'run' });
+      expect({ origin: origin?.id, mode }).toEqual({ origin: 'start', mode: 'run' });
       expect(toast?.text).toContain(about);
       // it is out of the way of the next table, and counted with the layouts though it cannot be shown
       expect(shelf.getItem(STORAGE_KEY)).toBeNull();

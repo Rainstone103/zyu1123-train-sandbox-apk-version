@@ -19,12 +19,13 @@ import { groundAt, useGround } from '../terrain/useGround';
 import { pierParts } from './pierModel';
 import { lying } from './lying';
 import { trackModel } from './trackModel';
+import { isTouchDevice } from '../../heybox/sdk';
 
 /** How near a second tap has to be to the first one, in CSS pixels, to put down what the first showed. */
 const SAME_PLACE = 32;
 
-/** In the Android shell the mouse cannot hover either: every map tap is only the preview first. */
-const android = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+/** A touch device has no hover either: every tap is only the preview first. */
+const touch = isTouchDevice();
 
 /** What is in hand, so that a preview does not carry over to another piece. */
 function keyOf(s: State): string {
@@ -159,7 +160,7 @@ export function BuildLayer() {
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     presses.tell(null, e);
-    if (!android || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
+    if (!touch || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
     rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -171,7 +172,7 @@ export function BuildLayer() {
     }
     const state = useStore.getState();
     const key = keyOf(state);
-    if (android && key) {
+    if (touch && key) {
       const down = lastDown.current && lastDown.current.key === key ? lastDown.current : null;
       const shown = preview.current;
       if (down) {
@@ -207,7 +208,7 @@ export function BuildLayer() {
   // A finger that goes straight down does not move first, and the event system may not pass the
   // pointer down on to what is in hand: follow it here, on the way down, before the click comes.
   useEffect(() => {
-    if (!android) return;
+    if (!touch) return;
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const place = (event: PointerEvent): void => {
@@ -219,8 +220,9 @@ export function BuildLayer() {
       }
       const box = page.getBoundingClientRect();
       ndc.set(
-        ((event.clientX - box.left) / size.width) * 2 - 1,
-        -((event.clientY - box.top) / size.height) * 2 + 1,
+        // The Toy stage may be CSS-scaled. Use the on-screen box, not the untransformed design size.
+        ((event.clientX - box.left) / box.width) * 2 - 1,
+        -((event.clientY - box.top) / box.height) * 2 + 1,
       );
       raycaster.setFromCamera(ndc, camera);
       rememberPress(event.clientX, event.clientY, raycaster.ray);

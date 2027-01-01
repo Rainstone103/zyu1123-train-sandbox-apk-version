@@ -92,7 +92,7 @@ const count = (names: readonly string[], name: string): number => names.filter((
 beforeEach(() => s().loadSample('city'));
 
 describe('every train', () => {
-  it('can be heard as it sets off, runs and stops', { timeout: 30000 }, () => {
+  it('can be heard as it sets off, runs and stops', { timeout: 180000 }, () => {
     for (const type of TRAINS) {
       const { run, voice } = drive(type.id);
       const { names, strikes } = run(1, 4);

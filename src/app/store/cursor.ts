@@ -14,6 +14,7 @@ import { wouldUpset } from '../../core/terrain/changes';
 import { groundOf } from '../../core/terrain/ground';
 import { roadInHand } from './roads';
 import { type Ghost, type Pointer, type PropGhost, type State, regionHere } from './state';
+import { isTouchDevice } from '../../heybox/sdk';
 
 /** Where the mouse is over the table, and what a click there would put down. */
 
@@ -137,8 +138,10 @@ export function ghostFor(s: Held): Ghost | null {
   const piece: PlacedPiece = { id: 'ghost', def: def.id, pose: snapPose(def, via, target) };
   const whyNow = whyNot(piece, layout);
   const { noCollision } = useTaste.getState();
+  // Native port / road-end snapping always stays on. Only no-collision is limited to touch.
+  const overlap = isTouchDevice() && noCollision;
   // no collision leaves everything on the table alone except that it has to be on it
-  const why = noCollision && whyNow !== 'outside' ? null : whyNow;
+  const why = overlap && whyNow !== 'outside' ? null : whyNow;
   // one that is a little too long lies on what it should meet, and there is room for it if that gives way
   const closes = end && (!why || why === 'overlap') ? closingOf(piece, via, end, s) : null;
   return { piece, via, snapped: !!end, chained: !!chained, blocked: closes?.pieces ? null : why, closing: closes, ends };
@@ -150,6 +153,7 @@ export function propFor(s: Held): PropGhost | null {
   if (getSceneryDef(s.tool.kind).drawn) return roadInHand(s.layout, s.tool, cursor.pointer);
   const { rot, turn, abroad } = s.tool;
   const { autoSnap, noCollision } = useTaste.getState();
+  const overlap = isTouchDevice() && noCollision;
   const { x, y, lean } = cursor.pointer;
   const { pieces, scenery, board } = s.layout;
   const ground = groundOf(s.layout);
@@ -166,6 +170,6 @@ export function propFor(s: Held): PropGhost | null {
   const item: SceneryItem = { id: 'ghost', variant, ...(fitted ?? (beside ? { kind, pose: beside } : { kind, pose: loosePose(def, s.layout, x, y, rot, lean, floor, (other) => ground.standing(other), bedAt) })) };
   const standing = (one: SceneryItem): number => (one === item ? ground.wouldStand(one) : ground.standing(one));
   const conflict = sceneryConflict(item, pieces, scenery, board, standing, groundAt);
-  const blocked = noCollision ? (conflict === 'outside' ? conflict : null) : conflict ?? (wouldUpset(item, s.layout) ? 'track' : null);
+  const blocked = overlap ? (conflict === 'outside' ? conflict : null) : conflict ?? (wouldUpset(item, s.layout) ? 'track' : null);
   return { item, snapped: !!fitted, blocked };
 }

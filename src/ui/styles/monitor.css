@@ -2,8 +2,8 @@
 
 .monitor {
   position: absolute;
-  top: calc(78px + var(--safe-top));
-  right: calc(14px + var(--safe-right));
+  top: 78px;
+  right: 14px;
   width: 348px;
   padding: 3px 7px 6px;
   font-size: 13px;
@@ -12,7 +12,7 @@
 
 /* it makes room for the slips that hang below the bar, so that both can be seen */
 .app:has(.slip, .size-slip) .monitor {
-  right: calc(376px + var(--safe-right));
+  right: 376px;
 }
 
 .monitor .drawer-head {

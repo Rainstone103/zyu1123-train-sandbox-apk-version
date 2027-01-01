@@ -1,6 +1,5 @@
 import { type Drawer as DrawerId, useStore } from '../../app/store';
 import { Drawer } from '../Drawer';
-import { nativeOnly } from '../../app/nativeMode';
 import { AiLayouts } from './AiLayouts';
 import { MyLayouts } from './MyLayouts';
 import { Samples } from './Samples';
@@ -15,7 +14,7 @@ const SHELVES: { id: DrawerId; name: string; about: string }[] = [
 export function Layouts() {
   const drawer = useStore((s) => s.drawer);
   const toggleDrawer = useStore((s) => s.toggleDrawer);
-  const shelves = nativeOnly.on ? SHELVES.filter(({ id }) => id !== 'ai') : SHELVES;
+  const shelves = SHELVES;
   const open = shelves.find(({ id }) => id === drawer) ?? shelves[0];
   return (
     <Drawer name="layouts" title="布局" about={open.about}>

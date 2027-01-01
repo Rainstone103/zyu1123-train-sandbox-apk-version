@@ -15,8 +15,15 @@ const hex = (point: number): string => `U+${point.toString(16)}`;
  */
 const COMMON = /^L[12]_/;
 const LETTERS: [from: number, to: number][] = [[0x20, 0x7e], [0x3041, 0x30fe]];
-/** Another font has these, see base.css. */
-const isCyrillic = (point: number): boolean => point >= 0x400 && point <= 0x52f;
+
+export interface HandwritingOptions {
+  /**
+   * Keep the common-character and Latin / kana font files beside the page, for names that the
+   * app itself never writes. The desktop installer ships them. A Toy package downloads as a
+   * whole, so the Toy build leaves them out and falls back to the system font for rare names.
+   */
+  keepBeside?: boolean;
+}
 
 /**
  * The handwriting font has twenty thousand characters in 258 files, 7 MB of them. The app shows about a thousand. Those are packed
@@ -24,14 +31,15 @@ const isCyrillic = (point: number): boolean => point >= 0x400 && point <= 0x52f;
  * Files with common characters, 3 MB of them, are left beside it, and read when somebody writes something that the app does not say itself.
  * While developing, the whole font is there.
  */
-export function handwriting(family: string): Plugin {
+export function handwriting(family: string, options: HandwritingOptions = {}): Plugin {
+  const keepBeside = options.keepBeside !== false;
   return {
     name: 'handwriting',
     apply: 'build',
     enforce: 'post',
     async generateBundle(_, bundle) {
       const parts = Object.values(bundle);
-      const written = new Set(parts.flatMap((part) => (part.type === 'chunk' ? [...writtenIn(part.code)] : [])).filter((point) => !isCyrillic(point)));
+      const written = new Set(parts.flatMap((part) => (part.type === 'chunk' ? [...writtenIn(part.code)] : [])));
       const fonts = new Map(parts.flatMap((part) => (part.type === 'asset' && part.fileName.endsWith('.woff2') ? [[part.fileName.split('/').pop()!, part]] : [])));
 
       for (const sheet of parts) {
@@ -46,7 +54,7 @@ export function handwriting(family: string): Plugin {
             const file = fonts.get(name);
             const source = file ? Buffer.from(file.source) : Buffer.from(inline, 'base64');
             const spans = rule.match(/unicode-range:([^;}]+)/i)![1].split(',').map((span) => span.trim().slice(2).split('-').map((n) => Number.parseInt(n, 16)));
-            if (COMMON.test(name ?? '') || spans.some(([from, to = from]) => LETTERS.some(([a, b]) => from <= b && to >= a))) beside.push(rule);
+            if (keepBeside && (COMMON.test(name ?? '') || spans.some(([from, to = from]) => LETTERS.some(([a, b]) => from <= b && to >= a)))) beside.push(rule);
             else if (file) delete bundle[file.fileName];
             // in their own order, so that the same characters make the same file wherever in the app they are written
             const points = spans.flatMap(([from, to = from]) => [...written].filter((point) => point >= from && point <= to)).sort((a, b) => a - b);

@@ -23,7 +23,10 @@ export interface Means {
   speck: number;
 }
 
-const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+import { isTouchDevice } from '../../heybox/sdk';
+
+/** Toy runs in a phone browser without the Android shell; a touch screen gets the lighter fine quality. */
+const touchScreen = isTouchDevice();
 
 export const GRADES: Readonly<Record<Grade, Means>> = {
   smooth: { finest: 1, most: 4, shadows: 1024, drawings: 2, speck: 1.5 },
@@ -94,7 +97,7 @@ export function ladder(choice: Choice, { width, height, screen }: Page): Step[] 
     // A phone WebView has a fine glass but not a computer's graphics: on Android the
     // fine setting keeps the screen's resolution and lowers the frame rate instead.
     case 'fine':
-      if (androidShell) return steps('fine', 60, SHARP, Math.min(Math.max(GRADES.fine.finest, screen), 3)).slice(0, 1);
+      if (touchScreen) return steps('fine', 60, SHARP, Math.min(Math.max(GRADES.fine.finest, screen), 3)).slice(0, 1);
       return [...steps('fine', 60, SHARP).slice(0, 1), ...steps('fine', 30, 0)];
     case 'balanced':
       return [...steps('balanced', 60, BLURRED), ...steps('balanced', 30, 0, 1)];

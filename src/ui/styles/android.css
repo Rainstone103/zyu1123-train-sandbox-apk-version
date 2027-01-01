@@ -1,8 +1,8 @@
-/* ---- the Android shell: the same desk, given a little more room on a short screen ---- */
+/* ---- the small touch screen: the same desk, given a little more room on a short screen ---- */
 
 .touch-keys {
   position: absolute;
-  top: calc(84px + var(--safe-top));
+  top: 84px;
   left: 50%;
   z-index: 4;
   display: flex;
@@ -25,6 +25,6 @@
   }
 
   .touch-keys {
-    top: calc(66px + var(--safe-top));
+    top: 66px;
   }
 }

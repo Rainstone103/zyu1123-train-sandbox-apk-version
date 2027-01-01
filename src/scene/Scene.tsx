@@ -4,10 +4,10 @@ import { expose } from '../app/debug';
 import { useAir } from '../app/air';
 import { useStore } from '../app/store';
 import { t } from '../lang';
+import { isTouchDevice } from '../heybox/sdk';
 import { AirMover } from './Air';
 import { CameraRig, LENS, VIEWS } from './camera/CameraRig';
 import { AreaLayer } from './carry/AreaLayer';
-import { TouchArea } from './carry/TouchArea';
 import { CarryLayer } from './carry/CarryLayer';
 import { LiftLayer } from './carry/LiftLayer';
 import { Clockwork } from './Clockwork';
@@ -80,7 +80,8 @@ function Workshop() {
   return null;
 }
 
-const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+/** A touch screen has no hover; a finger leaving the glass is not the pointer going away. */
+const touchScreen = isTouchDevice();
 
 export function Scene() {
   const pointerLeft = useStore((s) => s.pointerLeft);
@@ -102,10 +103,13 @@ export function Scene() {
         gl={{ antialias: false, alpha: false, depth: false, stencil: false }}
         // the screen's own pixels, or fewer if the computer cannot keep up
         dpr={[0.5, titleFineness]}
+        // The Heybox stage is scaled with a CSS transform. Measure the untransformed layout box, or
+        // R3F would think the canvas is 0.81 times its real design size and leave an empty border.
+        resize={{ scroll: false, offsetSize: true }}
         camera={{ ...LENS, far: 60000, position: VIEWS.angled }}
         onCreated={({ get }) => expose({ three: get, running, usePace, AIR, lamplight, useAir })}
         // A finger leaves the glass after every tap; that is not the pointer going away from the table.
-        onPointerLeave={(e) => !androidShell && e.pointerType !== 'touch' && pointerLeft()}
+        onPointerLeave={(e) => !touchScreen && e.pointerType !== 'touch' && pointerLeft()}
       >
         <Clockwork>
           <Workshop />
@@ -124,7 +128,6 @@ export function Scene() {
           <BrushLayer />
           <CarryLayer />
           <AreaLayer />
-          <TouchArea />
           <LiftLayer />
           <Shown />
           <Trains />

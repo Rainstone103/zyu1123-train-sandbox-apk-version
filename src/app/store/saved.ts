@@ -1,6 +1,6 @@
 import { type Layout, buildTopology } from '../../core/layout';
 import { holding } from '../../core/resize';
-import { SAMPLES } from '../../core/samples';
+import { SAMPLES, sampleById } from '../../core/samples';
 import { type SaveData, type Unreadable, parseFile, parseSave } from '../../core/save';
 import { isOwn, standBack } from '../../core/scenery';
 import { placeOf } from '../../core/turntable';
@@ -18,6 +18,8 @@ import { type Table, putThose, setTable, toast } from './table';
 export const STORAGE_KEY = 'train-sandbox';
 export const MODE_KEY = 'train-sandbox:mode';
 export const ORIGIN_KEY = 'train-sandbox:origin';
+/** When the local autosave last wrote. Toy cloud storage compares it with its own copy. */
+export const SAVED_AT_KEY = 'train-sandbox:saved-at';
 
 /** All there is on the table now. */
 export function saveOf(s: State): SaveData {
@@ -123,7 +125,8 @@ export function opening(): Restored & Pick<State, 'toast'> {
   } catch {
     // there is nowhere to keep anything, as in the tests
   }
-  const [sample] = SAMPLES;
+  // A phone starts with the smallest sample, so the first picture is quick; the town is one tap away.
+  const sample = sampleById('start') ?? SAMPLES[0]!;
   const table = setTable(sample);
   return { mode: 'run', ...table, origin: { id: sample.id, layout: table.layout }, toast: told };
 }

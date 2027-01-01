@@ -1,9 +1,14 @@
 import { useTaste } from '../app/taste';
+import { useStore } from '../app/store';
 import { LANGUAGES, language, nameOfLanguage, setLanguage, t, translator } from '../lang';
 import { usePace } from '../scene/drawing/pacing';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
 import { Slip } from './Slip';
 import { QUALITIES } from './labels';
+import heyboxVersion from '../../heybox-version.txt?raw';
+import { isTouchDevice } from '../heybox/sdk';
+import { turnLandscape } from '../heybox/orientation';
+
 
 const ABOUT: Record<Choice, string> = {
   auto: t('按电脑快慢自己调'),
@@ -74,13 +79,77 @@ function Language() {
   );
 }
 
+/** Two ways of laying that make a table of one's own: let a piece rest on what is near, or let everything overlap. */
+function Advanced() {
+  const touch = isTouchDevice();
+  const autoSnap = useTaste((s) => s.autoSnap);
+  const noCollision = useTaste((s) => s.noCollision);
+  const setAutoSnap = useTaste((s) => s.setAutoSnap);
+  const setNoCollision = useTaste((s) => s.setNoCollision);
+  return (
+    <section className="setting">
+      <h3>高级设置</h3>
+      <div className="segmented wide" role="group" aria-label="高级设置">
+        <button
+          aria-pressed={touch && noCollision}
+          onClick={() => {
+            if (!touch) {
+              useStore.getState().notify('不支持该版本');
+              return;
+            }
+            setNoCollision(!noCollision);
+          }}
+        >
+          无碰撞
+        </button>
+        <button aria-pressed={autoSnap} onClick={() => setAutoSnap(!autoSnap)}>
+          自动吸附
+        </button>
+      </div>
+      <p>
+        {touch && noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
+      </p>
+    </section>
+  );
+}
+
+/** Credit the original author without sending the page off the host. */
+function Author() {
+  return (
+    <section className="setting">
+      <h3>原作者</h3>
+      <p>zyu1123 · B站 UID 175974006</p>
+    </section>
+  );
+}
+
+/** One tap to ask the browser for fullscreen landscape again. */
+function Screen() {
+  return (
+    <section className="setting">
+      <h3>屏幕</h3>
+      <button className="btn quiet screen-turn" type="button" onClick={turnLandscape}>
+        转横屏
+      </button>
+    </section>
+  );
+}
+
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name={t('设置')} title={LANGUAGES.length > 1 ? t('画质、道岔指示、语言') : t('画质、道岔指示')}>
+    <Slip
+      name={t('设置')}
+      title={`${LANGUAGES.length > 1 ? t('画质、道岔指示、语言') : t('画质、道岔指示')}、高级设置、屏幕、原作者`}
+      className="settings-slip"
+    >
       <Quality />
       <Points />
       <Language />
+      <Screen />
+      <Advanced />
+      <Author />
+      <p className="toy-iteration">小黑盒 {heyboxVersion.trim()}</p>
     </Slip>
   );
 }

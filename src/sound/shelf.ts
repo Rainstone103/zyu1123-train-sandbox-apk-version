@@ -1,14 +1,13 @@
 import type { Kept as Item } from '../app/gauges';
-import type { Made } from './maker';
 import { RATE, make } from './sounds';
 import type { Samples } from './tape';
 
 /**
  * Where the sounds are kept once they have been made. There are far more of
  * them than any table needs, so only those are made that are foreseen, and one
- * that is wanted all the same is made before all others. That is done beside
- * the page, which never waits for it. What nobody has wanted for long is
- * thrown away.
+ * that is wanted all the same is made before all others. The Heybox mini-program
+ * runs with worker-src 'none', so the sounds are made on this thread one at a
+ * time, between two pictures. What nobody has wanted for long is thrown away.
  */
 
 /** Bytes that they may all take up together, and seconds after which one that nobody has wanted any more goes anyway. */
@@ -16,7 +15,7 @@ const ROOM = 28e6;
 const LONG = 180;
 /** Seconds between two looks round for that. */
 const LOOK = 20;
-/** Milliseconds after which nobody waits beside the page any more for something to do. */
+/** Milliseconds after which the shelf stops making things nobody is waiting for. */
 const REST = 5000;
 
 interface Kept {
@@ -34,7 +33,7 @@ export class Shelf {
   private readonly wanted = new Map<string, Told[]>();
   /** Those that are going to be needed, the most important ones first. */
   private foreseen: readonly string[] = [];
-  private maker: Worker | null = null;
+  private making = false;
   private resting: ReturnType<typeof setTimeout> | undefined;
   private looked = 0;
 
@@ -104,32 +103,27 @@ export class Shelf {
   }
 
   private ask(): void {
-    const { missing } = this;
-    if (!missing.length) return;
+    if (!this.missing.length) return;
     clearTimeout(this.resting);
-    this.maker ??= this.begin();
-    this.maker.postMessage(missing);
+    this.makeHere();
   }
 
-  private begin(): Worker {
-    const maker = new Worker(new URL('./maker.ts', import.meta.url), { type: 'module' });
-    maker.onmessage = ({ data }: MessageEvent<Made>) => {
-      if (data) this.put(...data);
-      else this.resting = setTimeout(() => this.rest(), REST);
-    };
-    // it is better to stand still for a moment now and then than to be silent for ever
-    maker.onerror = () => {
-      maker.terminate();
-      this.ask = () => setTimeout(() => [...this.wanted.keys()].forEach((key) => this.put(key, make(key))));
-      this.ask();
-    };
-    return maker;
-  }
-
-  private rest(): void {
-    if (this.missing.length) return;
-    this.maker?.terminate();
-    this.maker = null;
+  /** Make the sounds one at a time on this thread, between two pictures. */
+  private makeHere(): void {
+    if (this.making) return;
+    const [key] = this.missing;
+    if (key === undefined) {
+      this.resting = setTimeout(() => {
+        this.making = false;
+      }, REST);
+      return;
+    }
+    this.making = true;
+    setTimeout(() => {
+      if (!this.there.has(key)) this.put(key, make(key));
+      this.making = false;
+      this.makeHere();
+    }, 0);
   }
 
   private put(key: string, sides: readonly Samples[]): void {

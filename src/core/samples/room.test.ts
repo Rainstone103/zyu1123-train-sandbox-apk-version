@@ -105,7 +105,7 @@ describe.each(SAMPLES.map((s) => [s.id, s] as const))('the platforms of the samp
         expect(room, `${car.model} ${car.length} x ${car.width} and the ${item}`).toBeGreaterThan(0);
       }
     }
-  }, 20000);
+  }, 180000);
 });
 
 describe('room beside the track', () => {

@@ -2,7 +2,6 @@ import { advance, useStore as useScene } from '@react-three/fiber';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { expose } from '../app/debug';
 import { gauges } from '../app/gauges';
-import { titleRender } from '../app/titleRender';
 import { usePace } from './drawing/pacing';
 
 /** After a picture that took ages, everything goes on from where it was, and by no more than so many seconds. */
@@ -28,9 +27,6 @@ export function Clockwork({ children }: { children: ReactNode }) {
     let held = false;
     /** There is nothing on the canvas any more, since it is of another size now. */
     let isBare = false;
-    let hiddenAt = 0;
-    const titleScene = new URLSearchParams(location.search).has('title-scene');
-    const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
 
     const refresh = (now: number): void => {
       next = 0;
@@ -39,13 +35,8 @@ export function Clockwork({ children }: { children: ReactNode }) {
       next = requestAnimationFrame(refresh);
       const { size, clock, setDpr } = scene.getState();
       const { pace, step, settle } = usePace.getState();
-      // The two hidden title scenes live in iframes; they must keep running while the main page has focus.
-      pace.resting = !document.hasFocus() && !titleScene && !wallpaperScene;
+      pace.resting = !document.hasFocus();
       pace.fit(size.width, size.height, window.devicePixelRatio, now);
-      if (titleScene && !titleRender.on) {
-        if (now - hiddenAt < 1000 / 12) return;
-        hiddenAt = now;
-      }
       if (!pace.due(now, follows) && !isBare) return;
       // a canvas is empty once its size has changed, so that has to be done just before it is drawn on
       if (step !== pace.step) {

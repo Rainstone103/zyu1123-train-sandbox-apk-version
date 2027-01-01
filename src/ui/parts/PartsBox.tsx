@@ -157,6 +157,9 @@ function Track() {
   const canTakeSlope = useStore((s) => s.tool.type === 'place' && canSlope(getDef(s.tool.def)));
   return (
     <>
+      {/* Three separate strips hang off the right of the box. A flex column lets each one take its own
+          height, so different fonts or wrapped labels can never push one strip over the next. */}
+      <div className="parts-strips">
       <div className="panel parts-strip parts-systems" role="group" aria-label={t('哪一家的轨道')}>
         {(['t', 'k'] as const).map((of) => (
           <button key={of} aria-pressed={of === system} title={t('尺寸和接头照着 {range}', { range: SYSTEMS[of].range })} onClick={() => setSystem(of)}>
@@ -183,6 +186,7 @@ function Track() {
           <Slope />
         </div>
       )}
+      </div>
       <div className="parts-columns">
         <div className="parts-menu">
           <ShelfNames

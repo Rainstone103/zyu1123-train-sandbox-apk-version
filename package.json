@@ -3,21 +3,41 @@
   "productName": "火车沙盘",
   "version": "1.3.0",
   "private": true,
-  "description": "A model-railway sandbox drawn in pen and wash, for Windows and Mac",
+  "description": "A model-railway sandbox drawn in pen and wash, ported to the Heybox mini-program",
   "author": "zyu1123",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
-  "main": "desktop/main.ts",
+  "heybox": {
+    "miniProgramId": "01a2d1c8-c251-7025-b381-af3671422eda",
+    "name": "火车沙盘",
+    "desc": "手绘水墨风火车沙盘：铺轨、搭场景、放列车、运转与观景；内置示例布局、AI 沙盘、天气昼夜与自由建造。",
+    "category": "game",
+    "icon": "assets/icon.png",
+    "coverImages": [
+      "assets/cover.png"
+    ],
+    "platforms": [
+      "android",
+      "ios",
+      "ohos",
+      "windows",
+      "macos"
+    ],
+    "permissions": {}
+  },
   "scripts": {
-    "start": "vite build && electron .",
-    "dev": "vite",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p desktop",
-    "lang": "node tools/lang.ts",
-    "pack": "npm run typecheck && vite build && node tools/pack.ts"
+    "hb-sdk": "hb-sdk",
+    "dev": "hb-sdk dev",
+    "dev:vite": "vite",
+    "build": "hb-sdk build",
+    "deploy": "hb-sdk remote deploy",
+    "test": "vitest run --pool=threads",
+    "typecheck": "tsc --noEmit",
+    "lang": "node tools/lang.ts"
   },
   "dependencies": {
     "@fontsource/neucha": "^6.0.0",
+    "@heybox/hb-sdk": "^0.10.3",
     "@react-three/fiber": "^9.8.2",
     "cn-fontsource-yozai-regular": "^1.0.9",
     "react": "^19.3.1",
@@ -30,11 +50,9 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
     "subset-font": "^2.10.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
+    "vite": "^8.0.12",
     "vitest": "^5.1.2"
   }
 }

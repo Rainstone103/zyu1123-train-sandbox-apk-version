@@ -1,12 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { type TrainSpec, normalSpec, trainLength, unitsOf } from '../../app/fleet';
 import { type Topology, buildTopology } from '../../core/layout';
-import { SAMPLES, type Sample, laidOut, sampleById, takeIn } from '../../core/samples';
+import { SAMPLES, type Sample, laidOut } from '../../core/samples';
 import type { SaveData } from '../../core/save';
 import { type TrainState, carPoses, placeTrain, trainFits } from '../../core/train';
 import { trainType } from '../../data/trains';
 import { colourOf, trainName } from '../labels';
-import type { Made } from './maker';
 import { type MapDrawing, drawMap, drawTrain } from './map';
 
 /** A train on a plan: a line for it, and the colour to draw that in. */
@@ -66,14 +65,9 @@ function goOn(): void {
 /** Have all of them laid out and drawn. That takes too long for a page on which trains are running, so somebody does it beside it. */
 function begin(): void {
   isBegun = true;
-  if (typeof Worker === 'undefined') return goOn();
-  const maker = new Worker(new URL('./maker.ts', import.meta.url), { type: 'module' });
-  maker.onmessage = ({ data: [id, laid, map] }: MessageEvent<Made>) => {
-    const sample = sampleById(id)!;
-    takeIn(sample, laid);
-    add(sample, map);
-  };
-  maker.onerror = goOn;
+  // The Heybox mini-program runs with worker-src 'none', so the plans are laid out on this thread,
+  // one between every two pictures.
+  goOn();
 }
 
 /** The samples with a plan of each. The first time they come one after the other. */

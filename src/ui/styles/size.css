@@ -2,8 +2,8 @@
 
 .size-slip {
   position: absolute;
-  top: calc(78px + var(--safe-top));
-  right: calc(14px + var(--safe-right));
+  top: 78px;
+  right: 14px;
   display: grid;
   gap: 9px;
   width: 348px;

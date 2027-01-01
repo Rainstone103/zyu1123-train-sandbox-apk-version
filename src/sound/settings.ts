@@ -14,7 +14,7 @@ interface Settings extends Record<Volume, number> {
   setVolume(which: Volume, value: number): void;
 }
 
-const KEY = 'train-sandbox:sound';
+export const SOUND_KEY = 'train-sandbox:sound';
 const VOLUMES: readonly Volume[] = ['all', ...SECTIONS];
 const USUAL: Pick<Settings, 'on' | Volume> = { on: true, all: 0.7, trains: 0.8, world: 0.6, desk: 0.6 };
 
@@ -22,7 +22,7 @@ const USUAL: Pick<Settings, 'on' | Volume> = { on: true, all: 0.7, trains: 0.8, 
 function restore(): typeof USUAL {
   const settings = { ...USUAL };
   try {
-    const kept = JSON.parse(recall(KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
+    const kept = JSON.parse(recall(SOUND_KEY) ?? '{}') as Partial<Record<string, unknown>> | null;
     if (typeof kept?.on === 'boolean') settings.on = kept.on;
     for (const which of VOLUMES) {
       const value = kept?.[which];
@@ -40,4 +40,6 @@ export const useSettings = create<Settings>()((set) => ({
   setVolume: (which, value) => set((s) => ({ [which]: clamp(value, 0, 1), on: s.on || value > s[which] })),
 }));
 
-useSettings.subscribe(({ on, all, trains, world, desk }) => jot(KEY, JSON.stringify({ on, all, trains, world, desk })));
+useSettings.subscribe(({ on, all, trains, world, desk }) =>
+  jot(SOUND_KEY, JSON.stringify({ on, all, trains, world, desk, at: Date.now() })),
+);

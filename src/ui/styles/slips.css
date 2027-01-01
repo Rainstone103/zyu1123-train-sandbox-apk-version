@@ -146,3 +146,30 @@
 .volume[data-off] input {
   opacity: 0.55;
 }
+
+/* The way to the original author's B站 space, inside the settings slip. */
+.setting .author-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.setting .screen-turn {
+  width: 100%;
+}
+
+.settings-slip {
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.slip .toy-iteration {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: center;
+}

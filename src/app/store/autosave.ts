@@ -1,21 +1,32 @@
 import { serializeSave } from '../../core/save';
 import { useStore } from './index';
-import { MODE_KEY, ORIGIN_KEY, STORAGE_KEY, saveOf, writeOrigin } from './saved';
+import { MODE_KEY, ORIGIN_KEY, SAVED_AT_KEY, STORAGE_KEY, saveOf, writeOrigin } from './saved';
 
 /** Keeps a copy of the table, for the next time. */
 
 /** There was no room for the last copy. That is said once, and not again before there is. */
 let full = false;
+/** Set while the page is about to be replaced by a cloud copy, so the old table is not written over it. */
+let held = false;
 /** The title page is showing a sample of its own; the real table in the cache must not be written over. */
 let paused = false;
 
+export function holdAutosave(ms = 5000): void {
+  held = true;
+  window.setTimeout(() => {
+    held = false;
+  }, ms);
+}
+
 function save(): void {
-  if (paused) return;
+  if (held || paused) return;
   const s = useStore.getState();
   try {
     localStorage.setItem(STORAGE_KEY, serializeSave(saveOf(s)));
     localStorage.setItem(ORIGIN_KEY, writeOrigin(s));
     localStorage.setItem(MODE_KEY, s.mode);
+    localStorage.setItem(SAVED_AT_KEY, String(Date.now()));
+    window.dispatchEvent(new Event('train:saved'));
     full = false;
   } catch {
     if (!full) s.notify('桌面没能自动存下来，存满了：先到“我的布局”里删掉几张，或者导出成文件以后再删');

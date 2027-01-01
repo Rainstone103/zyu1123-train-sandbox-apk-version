@@ -1,117 +1,56 @@
-import { type ReactNode, StrictMode } from 'react';
+import { type ReactNode, StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import 'cn-fontsource-yozai-regular/font.css';
 import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
-import { titleRender } from './app/titleRender';
-import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
+import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
-import { wallpaperRun } from './app/wallpaperRun';
-import { FPS_OPTIONS, installFrameCap, setWallpaperQuality, type WallpaperFps } from './app/wallpaperOptions';
-import { Scene } from './scene/Scene';
-import { usePace } from './scene/drawing/pacing';
-import { InkFilters } from './ui/InkFilters';
+import { startHeyboxContainer } from './heybox/container';
+import { startHeyboxOrientation } from './heybox/orientation';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
 import './ui/styles/index.css';
 
-const show = (what: ReactNode): void => createRoot(document.getElementById('root')!).render(<StrictMode>{what}</StrictMode>);
+/** Remove the inline loading card only once React has actually put something on screen. */
+function Mounted({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    document.getElementById('boot')?.remove();
+  }, []);
+  return <>{children}</>;
+}
+
+const show = (what: ReactNode): void =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Mounted>{what}</Mounted>
+    </StrictMode>,
+  );
 
 // three.js needs a graphics card, or something that does its work
 if (document.createElement('canvas').getContext('webgl2')) {
-  const params = new URLSearchParams(location.search);
-  const requestedView = params.get('view');
-  if (params.has('title-scene')) {
-    // This document is one of the two scenes behind the title page. It has its own store and simulation.
-    document.documentElement.classList.add('title-scene');
-    if (requestedView === 'cab' || requestedView === 'beside' || requestedView === 'table') setTitleSeat(requestedView);
-    titleRender.on = false;
-    startTitleDemo();
-    window.addEventListener('message', (event: MessageEvent) => {
-      if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id);
-      else if (event.data?.type === 'title-render' && typeof event.data.on === 'boolean') titleRender.on = event.data.on;
-      else if (event.data?.type === 'title-scene-hello') window.parent.postMessage({ type: 'title-scene-ready' }, '*');
-    });
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <div className="app title-scene">
-          <InkFilters />
-          <Scene />
-        </div>
-      </StrictMode>,
-    );
-    requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
-  } else if (params.has('wallpaper')) {
-    // The live wallpaper runs the saved current scene. It keeps the chosen train and runs one fixed view.
-    const view = requestedView === 'cab' || requestedView === 'table' ? requestedView : 'beside';
-    const fpsParam = params.get('fps');
-    const fps: WallpaperFps = (FPS_OPTIONS as readonly string[]).includes(fpsParam ?? '')
-      ? (fpsParam as WallpaperFps)
-      : 'max';
-    const quality = params.get('quality') === 'rough' ? 'rough' : 'fine';
-    const maxRefresh = Number(params.get('maxfps')) || 0;
-    setWallpaperQuality(quality);
-    installFrameCap(fps, maxRefresh);
-    const state = useStore.getState();
-    let throttles: Record<string, number> = {};
-    try {
-      throttles = JSON.parse(localStorage.getItem('train-sandbox:wallpaper-throttles') || '{}');
-    } catch {
-      // start from the scene's own throttles
-    }
-    wallpaperRun.autoTurn = true;
-    const hasTrain = state.trains.length > 0;
-    const seat = view === 'table' || !hasTrain ? 'table' : view;
-    const chosen = hasTrain ? (state.chosen ?? state.trains[0].id) : null;
-    useStore.setState({
-      mode: 'run',
-      seat,
-      chosen,
-      trains: state.trains.map((train) => {
-        const remembered = throttles[train.id];
-        return { ...train, throttle: remembered > 0 ? remembered : train.throttle > 0 ? train.throttle : 0.8 };
-      }),
-      admiring: false,
-      drawer: null,
-      shown: null,
-      selected: null,
-      hovered: null,
-      carrying: null,
-      ghost: null,
-      prop: null,
-      adding: false,
-      placingTrain: false,
-      waiting: {},
-      toast: null,
-    });
-    document.documentElement.classList.add('wallpaper');
-    if (params.has('debug')) {
-      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim; usePace: typeof usePace } }).__trainSandbox = { useStore, sim, usePace };
-    }
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <div className="app wallpaper">
-          <InkFilters />
-          <Scene />
-        </div>
-      </StrictMode>,
-    );
-  } else {
-    startAutosave();
-    void useStore.getState().lookAgain();
-    startSound();
-    expose({ useStore, sim });
-    // The Android shell hands files that were opened or shared with the app over to the page.
-    (globalThis as { __androidImport?: (files: { name: string; text: string }[]) => void }).__androidImport = (files) =>
-      useStore.getState().bringIn(files);
-    // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
-    if (new URLSearchParams(location.search).has('debug')) {
-      (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim; usePace: typeof usePace } }).__trainSandbox = { useStore, sim, usePace };
-    }
-    show(<App />);
+  startHeyboxContainer();
+  startHeyboxOrientation();
+  startAutosave();
+  void useStore.getState().lookAgain();
+  startSound();
+  startTitleDemo();
+  expose({ useStore, sim });
+  // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
+  if (new URLSearchParams(location.search).has('debug')) {
+    (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim } }).__trainSandbox = { useStore, sim };
   }
+  show(<App />);
 } else {
   show(<NoPicture />);
 }
+
+// The handwritten font is ~0.6 MB of glyphs. It is not worth blocking the first picture for it:
+// the page falls back to the system Kai font for a moment, and the package loads it idle.
+const loadFonts = (): void => {
+  void import('cn-fontsource-yozai-regular/font.css').catch(() => {});
+};
+const whenIdle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number })
+  .requestIdleCallback;
+if (typeof whenIdle === 'function') whenIdle(loadFonts, { timeout: 3000 });
+else window.setTimeout(loadFonts, 1200);

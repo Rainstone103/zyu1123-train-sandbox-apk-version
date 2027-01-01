@@ -7,7 +7,7 @@ import { pauseAutosave } from './store/autosave';
 import { saveOf, tableFrom } from './store/saved';
 import { type Table, setTable } from './store/table';
 import { useStore } from './store';
-import type { Mode, Origin, Seat } from './store/state';
+import type { Mode, Origin } from './store/state';
 import { hasPlayed } from './firstRun';
 
 /** What the title page came from: the real table, kept aside while samples are shown in its place. */
@@ -17,23 +17,13 @@ let active = false;
 /** Which sample is on the table now, so the next one is another. */
 let current = '';
 /** The next sample, built before it is shown. */
-let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: Seat } | null = null;
-/** The title wallpaper fixes its running viewpoint instead of taking the title page's random one. */
-let fixedSeat: Seat | null = null;
+let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
 /** The title scene runs at 0.95 speed, while the trains are at full throttle. */
 export const titleTimeScale = (): number => (active ? 0.95 : 1);
 
-/** The wallpaper is scene-only, so it has no title choices to leave room for. */
-const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
-
-/** The viewpoint the live wallpaper should keep while it cycles samples. */
-export function setTitleSeat(seat: Seat | null): void {
-  fixedSeat = seat;
-}
-
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
-export const titleViewOffset = (): number => (active && !wallpaperScene ? 0.05 : 0);
+export const titleViewOffset = (): number => (active ? 0.05 : 0);
 
 /** The title sample is already set up with its train and its seat, so the camera needs no flight. */
 export const titleSnap = (): boolean => active;
@@ -53,7 +43,7 @@ function buildSample(sample: Sample): typeof pending {
     return { ...train, throttle: power / 100 };
   });
   const chosen = trains.length ? trains[Math.floor(Math.random() * trains.length)].id : table.chosen;
-  const seat = fixedSeat ?? (Math.random() < 0.5 ? 'cab' : 'beside');
+  const seat = Math.random() < 0.5 ? 'cab' : 'beside';
   return { sample, table: { ...table, trains }, moving, chosen, seat };
 }
 

@@ -7,7 +7,21 @@ import { type Kept, inOrder, newId } from './kept';
  * what a file of it says.
  */
 
-const KEY = 'train-sandbox:layout:';
+export const SHELF_PREFIX = 'train-sandbox:layout:';
+/** When the shelf last changed. */
+export const SHELF_AT_KEY = 'train-sandbox:layouts-at';
+
+const KEY = SHELF_PREFIX;
+
+function touched(): void {
+  // The desktop keeps its shelf as a folder, where the shelf time has no part to play.
+  if (globalThis.layoutFolder) return;
+  try {
+    localStorage.setItem(SHELF_AT_KEY, String(Date.now()));
+  } catch {
+    // A full cache still leaves the layout itself where it was.
+  }
+}
 
 /** A page may keep five million characters. The last of them are for the table itself, which is written down all the time. */
 const ROOM = 4_000_000;
@@ -30,25 +44,34 @@ export function readShelf(): { kept: Kept[]; sealed: number } {
 
 /** Write one of them down, and throw away those that are to `go` for it. Returns whether there was room for it. If not, all of them are as they were. */
 export function putOnShelf({ id, ...layout }: Kept, go: readonly Kept[] = []): boolean {
+  let stored = false;
   try {
     const text = serializeFile(layout);
     const going = new Set([id, ...go.map((k) => k.id)].map((one) => KEY + one));
     const others = keysOf(localStorage).filter((key) => key.startsWith(KEY) && !going.has(key));
-    if (others.reduce((sum, key) => sum + (localStorage.getItem(key) ?? '').length, text.length) > ROOM) return false;
-    localStorage.setItem(KEY + id, text);
+    if (others.reduce((sum, key) => sum + (localStorage.getItem(key) ?? '').length, text.length) <= ROOM) {
+      localStorage.setItem(KEY + id, text);
+      stored = true;
+    }
   } catch {
-    return false;
+    // The local cache is unavailable or full.
   }
+  if (!stored) return false;
   for (const k of go) takeOffShelf(k.id);
+  touched();
   return true;
 }
 
 /** Put something with the others that this version cannot read. A later one may be able to, and will find it there. */
-export const seal = (text: string, name: string): void => localStorage.setItem(KEY + newId(), labelled(text, { name, time: Date.now() }));
+export const seal = (text: string, name: string): void => {
+  localStorage.setItem(KEY + newId(), labelled(text, { name, time: Date.now() }));
+  touched();
+};
 
 export function takeOffShelf(id: string): void {
   try {
     localStorage.removeItem(KEY + id);
+    touched();
   } catch {
     // then it is not there anyway
   }

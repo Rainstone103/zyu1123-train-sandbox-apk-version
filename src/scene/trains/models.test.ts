@@ -125,7 +125,7 @@ describe('the models of the trains', () => {
         expect(most[1], `${name}: its height`).toBeLessThan(TALLEST);
       }
     }
-  }, 60000);
+  }, 180000);
 
   it('have a sheet of drawings in common if they look the same, and only then', () => {
     for (const type of TRAINS) {

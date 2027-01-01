@@ -2,18 +2,17 @@
 
 .drawer {
   position: absolute;
-  top: calc(78px + var(--safe-top));
-  left: calc(14px + var(--safe-left));
+  top: 78px;
+  left: 14px;
   display: flex;
   flex-direction: column;
-  max-width: calc(100% - 14px - var(--safe-left) - var(--safe-right));
-  max-height: calc(100% - 92px - var(--safe-top) - var(--safe-bottom));
+  max-height: calc(100% - 92px);
   padding: 5px 8px 8px;
   animation: drawer-in 0.16s ease-out;
 }
 
 .drawer.shed {
-  width: min(622px, calc(100% - 28px - var(--safe-left) - var(--safe-right)));
+  width: min(622px, calc(100% - 28px));
 }
 
 /* The last bit fades out, which shows that there is more below; at the end only the padding fades. */

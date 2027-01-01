@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
 import { notePlayed, PLAYED_AFTER } from '../app/firstRun';
-import { nativeOnly } from '../app/nativeMode';
 import { Scene } from '../scene/Scene';
 import { Admiring } from './Admiring';
 import { Controller } from './Controller';
@@ -16,9 +15,10 @@ import { OwnModels } from './own/OwnModels';
 import { PartsBox } from './parts/PartsBox';
 import { TrainShed } from './shed/TrainShed';
 import { SignalSymbols } from './SignalSymbols';
-import { TitleScreen } from './TitleScreen';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
+import { TitleScreen } from './TitleScreen';
+import { HeyboxNotice } from './HeyboxNotice';
 import { TopBar } from './TopBar';
 import { TouchKeys } from './TouchKeys';
 import { TrainNumbers } from './TrainNumbers';
@@ -57,26 +57,23 @@ export function App() {
   const admiring = useStore((s) => s.admiring);
   // the mouse is over something in the scene that a click would act on
   const pointing = useStore((s) => s.hovered !== null);
-  const [title, setTitle] = useState(!nativeOnly.on);
+  const [title, setTitle] = useState(true);
   useKeyboard();
   useEffect(() => {
-    if (title || nativeOnly.on) return;
+    if (title) return;
     const timer = window.setTimeout(notePlayed, PLAYED_AFTER);
     return () => window.clearTimeout(timer);
   }, [title]);
   return (
     <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
-      <InkFilters />
-      {title ? (
-        <TitleScreen onEnter={() => setTitle(false)} />
-      ) : (
-        <>
-          <Scene />
-          {admiring ? <Admiring /> : <Panels />}
-          <Monitor />
-        </>
-      )}
-      <DropFiles />
+      <div className="app-body">
+        <InkFilters />
+        <Scene />
+        {title ? <TitleScreen onEnter={() => setTitle(false)} /> : admiring ? <Admiring /> : <Panels />}
+        {!title && <Monitor />}
+        <DropFiles />
+        <HeyboxNotice />
+      </div>
     </div>
   );
 }

@@ -1,17 +1,18 @@
 import { useStore } from '../app/store';
+import { isTouchDevice } from '../heybox/sdk';
 
-/** Whether this page is running inside the Android shell that has no keyboard to do these with. */
-const android = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+/** A phone or tablet with no keyboard to do these with. */
+const touch = isTouchDevice();
 
 /**
  * The keys that a touch screen has not got, as buttons: turn and flip what is in hand, put it down, and delete what is selected.
- * A keyboard, or the Android shell, does the same with R, F, Esc and Delete.
+ * A keyboard does the same with R, F, Esc and Delete.
  */
 export function TouchKeys() {
   const tool = useStore((s) => s.tool);
   const selected = useStore((s) => s.selected);
   const placing = useStore((s) => s.placingTrain);
-  if (!android) return null;
+  if (!touch) return null;
   const holding = tool.type === 'place' || tool.type === 'scenery';
   if (!holding && !selected && !placing) return null;
   const { turn, flip, cancel, deleteSelected } = useStore.getState();

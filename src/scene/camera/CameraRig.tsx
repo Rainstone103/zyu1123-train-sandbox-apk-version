@@ -62,9 +62,6 @@ const RISING = 0.1;
 const LONGEST_STEP = 0.1;
 /** Whoever lets go of the table has it come to rest softly: this part of the way that is left goes by in every sixtieth of a second. */
 const DAMPING = 0.14;
-/** A cabin view at half scale: the visible cone is twice as wide. */
-const HALF_CABIN_FOV = 86;
-
 /** How wide the controller is with its three parts in a row, and with the line of hints beside it. */
 const IN_ROW = 972;
 const WITH_HINTS = IN_ROW + 12 + 600;
@@ -118,15 +115,12 @@ const between = (a: number, b: number, t: number): number => a + (b - a) * t;
 export function CameraRig() {
   const view = useStore((s) => s.view);
   const seat = useStore((s) => s.seat);
-  const mode = useStore((s) => s.mode);
   const chosen = useStore((s) => s.chosen);
   const shown = useStore(shownNow);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const page = useThree((s) => (s.events.connected as HTMLElement | undefined) ?? s.gl.domElement);
   const canvas = useThree((s) => s.gl.domElement);
   const setEvents = useThree((s) => s.setEvents);
-  const canvasSize = useThree((s) => s.size);
-  const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
   const invalidate = useThree((s) => s.invalidate);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
@@ -141,8 +135,23 @@ export function CameraRig() {
 
   const controls = useMemo(() => {
     const orbit = new OrbitControls(camera);
+    // Toy draws the 1040 design stage with a CSS scale. OrbitControls turns a finger's movement
+    // into an angle using the untransformed clientHeight, so rotation and panning would otherwise
+    // lag behind the hand by the stage scale. Feed it the visual-to-design ratio for every numeric
+    // gesture delta. This is 1 on a normal desktop window.
+    const dragRatio = (): number => {
+      const box = page.getBoundingClientRect();
+      const design = page.clientHeight || 0;
+      return box.height > 0 && design > 0 ? design / box.height : 1;
+    };
+    const rotateLeft = orbit.rotateLeft.bind(orbit);
+    const rotateUp = orbit.rotateUp.bind(orbit);
+    const pan = orbit.pan.bind(orbit);
+    orbit.rotateLeft = (angle: number): void => rotateLeft(angle * dragRatio());
+    orbit.rotateUp = (angle: number): void => rotateUp(angle * dragRatio());
+    orbit.pan = (deltaX: number, deltaY: number): void => pan(deltaX * dragRatio(), deltaY * dragRatio());
     return Object.assign(orbit, { enableDamping: true, dampingFactor: DAMPING, screenSpacePanning: false, ...AT_TABLE });
-  }, [camera]);
+  }, [camera, page]);
 
   useLayoutEffect(() => {
     const changed = (): void => invalidate();
@@ -308,16 +317,6 @@ export function CameraRig() {
     };
   }, [camera, canvas, controls, get, invalidate, setEvents]);
 
-  // One finger on the table in the layout view draws a selection frame; it no longer pans the camera.
-  useEffect(() => {
-    if (seat !== 'table' || mode !== 'build') return;
-    const previous = controls.touches.ONE;
-    controls.touches.ONE = -1 as THREE.TOUCH;
-    return () => {
-      controls.touches.ONE = previous;
-    };
-  }, [controls, seat, mode]);
-
   // while everything on the table is moved it is the table that goes the other way, and whoever stands at it with it
   const gone = useStore((s) => carryingNow(s)?.way ?? NOWHERE);
   const went = useRef(NOWHERE);
@@ -384,31 +383,15 @@ export function CameraRig() {
   useEffect(() => {
     // the layout and the window as they are now: neither moves the camera when it changes later
     const table = useStore.getState();
-    const { width, height } = canvasSize;
-    const panorama = wallpaperScene && seat === 'table';
-    const areas = panorama ? [{ left: 0, top: 0, right: width, bottom: height }] : openAreas(width, height, table);
+    const { width, height } = get().size;
+    const areas = openAreas(width, height, table);
     comeDown();
-    const points = landmarks(table.layout, panorama || view.whole);
-    const direction = panorama ? VIEWS.top : VIEWS[view.preset];
-    let stand = frameUp(points, direction, LENS.fov, width, height, areas);
-    if (panorama) {
-      // The whole map turns a quarter turn when that lets it fill more of the screen.
-      const turned = frameUp(
-        points,
-        direction.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
-        LENS.fov,
-        width,
-        height,
-        areas,
-      );
-      if (turned.from.distanceTo(turned.at) < stand.from.distanceTo(stand.at)) stand = turned;
-    }
-    const { from, at } = stand;
+    const { from, at } = frameUp(landmarks(table.layout, view.whole), VIEWS[view.preset], LENS.fov, width, height, areas);
     glide.current = null;
     camera.position.copy(from);
     controls.target.copy(at);
     controls.update();
-  }, [view, camera, controls, get, seat, canvasSize.width, canvasSize.height, wallpaperScene]);
+  }, [view, camera, controls, get]);
 
   // to what is pointed out, looking the same way as now: always if a check has found it, and otherwise only if not all of it is to be seen
   useEffect(() => {
@@ -438,9 +421,8 @@ export function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset();
     const lifted = comeDown();
     if (seat === 'cab') {
-      const windowFov = wallpaperScene ? HALF_CABIN_FOV : WINDOW.fov;
-      if (camera.fov !== windowFov) {
-        camera.fov = windowFov;
+      if (camera.fov !== WINDOW.fov) {
+        camera.fov = WINDOW.fov;
         camera.updateProjectionMatrix();
       }
       if (driver.look(camera, controls.target, helm.step(dt), dt)) invalidate();
@@ -459,9 +441,8 @@ export function CameraRig() {
         going.done = titleSnap() ? 1 : Math.min(going.done + dt / FLIGHT, 1);
         const part = ease(going.done);
         const { radius, phi, theta } = going.from;
-        const besideDistance = wallpaperScene ? BESIDE.distance * 2 : BESIDE.distance;
         const away = new THREE.Vector3().setFromSphericalCoords(
-          between(radius, Math.min(radius, besideDistance), part),
+          between(radius, Math.min(radius, BESIDE.distance), part),
           between(phi, THREE.MathUtils.clamp(phi, BESIDE.steepest, BESIDE.flattest), part),
           theta,
         );

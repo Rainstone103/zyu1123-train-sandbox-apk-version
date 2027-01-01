@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { nativeOnly } from './nativeMode';
 import { jot, recall } from './memo';
 
 /** How whoever plays likes to have things shown, which is kept for the next time. How finely they are drawn is in scene/drawing/pacing.ts. */
@@ -22,8 +21,8 @@ interface Taste {
 
 export const useTaste = create<Taste>()((set) => ({
   boldPoints: recall(POINTS) !== 'faint',
-  autoSnap: !nativeOnly.on && recall(AUTO_SNAP) !== 'off',
-  noCollision: !nativeOnly.on && recall(NO_COLLISION) === 'on',
+  autoSnap: recall(AUTO_SNAP) !== 'off',
+  noCollision: recall(NO_COLLISION) === 'on',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });

@@ -45,8 +45,8 @@ const needsWider = (spec: TrainSpec, than: TrainSpec): boolean => turningOf(spec
 
 export const driving: Slice<
   | 'toggleSwitch' | 'turnTable' | 'applyThrows' | 'toggleSignal' | 'chooseTrain' | 'setThrottle' | 'setDirection' | 'setCars' | 'setLoad' | 'setLivery' | 'setTrainType'
-  | 'couple' | 'setBehind' | 'setDouble' | 'renewed'
-  | 'beginPlacingTrain' | 'putTrain' | 'turnTrain' | 'autoTurnAtStop' | 'removeTrain' | 'addTrain' | 'stopAll' | 'reachedEnd' | 'reachedBridge' | 'setWaiting'
+    | 'couple' | 'setBehind' | 'setDouble' | 'renewed'
+    | 'beginPlacingTrain' | 'putTrain' | 'turnTrain' | 'removeTrain' | 'addTrain' | 'stopAll' | 'reachedEnd' | 'reachedBridge' | 'setWaiting'
 > = (set, get) => {
   /** Change something about the chosen train. */
   const adjust = (changes: Partial<Train>): void =>
@@ -396,16 +396,6 @@ export const driving: Slice<
         }
         s.notify(fits < all.length ? t('这里空着的轨道太短，{train}减到 {n} 节才放得下', { train, n: all[fits].cars }) : t('这里空着的轨道太短，放不下{train}', { train }));
       } else putDown(own, berth);
-    },
-
-    autoTurnAtStop: (id) => {
-      const s = get();
-      const moving = sim.get(id);
-      if (!moving) return;
-      sim.set(id, standing(turnedRound(s.topo, moving.at)));
-      const waiting = { ...s.waiting };
-      delete waiting[id];
-      set({ waiting });
     },
 
     turnTrain: () => {

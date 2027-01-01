@@ -3,13 +3,14 @@ import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
 import { CHOICES, type Choice, type Step } from './quality';
+import { isTouchDevice } from '../../heybox/sdk';
 
 /** What has been learnt about this computer is kept, and the next time starts with it. So is how whoever plays wants to have it. */
 const CARD = 'train-sandbox:pace';
 const QUALITY = 'train-sandbox:quality';
 
-/** A phone starts at the sharp setting; it can still be changed in 设置. */
-const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+/** A touch device starts at the sharp setting; it can still be changed in 设置. */
+const touchDevice = isTouchDevice();
 
 /** Some cards say by their name how much is to be expected of them: next to nothing if there is none at all, not much if they are only a corner of the processor, and a lot. */
 const NAMES: [name: RegExp, able: number][] = [
@@ -29,7 +30,7 @@ interface Pacing {
   /** How the scene is drawn at the moment. */
   step: Step;
   choice: Choice;
-  choose(choice: Choice, remember?: boolean): void;
+  choose(choice: Choice): void;
   /** Begin with what the name of the graphics card says, unless this computer is known already. */
   meet(gl: WebGLRenderingContext | WebGL2RenderingContext): void;
   /** Take over what the pace has come to. */
@@ -40,7 +41,7 @@ interface Pacing {
 
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
-  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? (androidShell ? 'fine' : 'auto');
+  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? (touchDevice ? 'fine' : 'auto');
   const pace = new Pace(known ?? undefined, choice);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */
   const remember = (): void => {
@@ -50,8 +51,8 @@ export const usePace = create<Pacing>()((set, get) => {
     pace,
     step: pace.step,
     choice,
-    choose: (wanted, remember = true) => {
-      if (remember) jot(QUALITY, wanted);
+    choose: (wanted) => {
+      jot(QUALITY, wanted);
       pace.choose(wanted);
       set({ choice: wanted, step: pace.step });
     },

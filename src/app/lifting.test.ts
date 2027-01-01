@@ -554,7 +554,7 @@ describe('on hills', () => {
     s().pickScenery({ kind: 'road' });
     s().turn(1);
     s().pointerAt(100, 0);
-    expect(s().prop?.blocked).toBe('scenery');
+    expect(s().prop?.blocked).toBe('track');
   });
 });
 
