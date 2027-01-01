@@ -2,7 +2,7 @@
 
 .touch-keys {
   position: absolute;
-  top: 84px;
+  top: calc(84px + var(--safe-top));
   left: 50%;
   z-index: 4;
   display: flex;
@@ -25,6 +25,6 @@
   }
 
   .touch-keys {
-    top: 66px;
+    top: calc(66px + var(--safe-top));
   }
 }

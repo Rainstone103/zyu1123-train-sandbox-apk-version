@@ -106,3 +106,36 @@
     padding: 0 3px;
   }
 }
+
+/* On the narrow phone width the full bar has more buttons than the 1.1.0 layout. Keep them all reachable. */
+@media (max-width: 1100px) {
+  .topbar {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-name {
+    font-size: 20px;
+  }
+
+  .brand-version {
+    font-size: 12px;
+  }
+
+  .actions {
+    gap: 0;
+  }
+
+  .actions .btn {
+    height: 30px;
+    padding: 0 1px;
+    font-size: 13px;
+  }
+
+  .divider {
+    margin: 0 1px;
+  }
+}

@@ -94,6 +94,19 @@ public class MainActivity extends Activity {
     private boolean paused;
     private DisplayManager displays;
     private DisplayManager.DisplayListener displayListener;
+    private final Runnable safeAreaWatch = new Runnable() {
+        private int lastRotation = -1;
+
+        @Override
+        public void run() {
+            int rotation = getWindowManager().getDefaultDisplay().getRotation();
+            if (rotation != lastRotation) {
+                lastRotation = rotation;
+                sendSafeArea();
+            }
+            main.postDelayed(this, 400);
+        }
+    };
 
     private static final class PendingSave {
         final String name;
@@ -622,9 +635,14 @@ public class MainActivity extends Activity {
     // ---- the life of the activity ----------------------------------------------------------
 
     /** Send the current display-cutout insets to the page, in CSS pixels by way of its own width. */
+    private static boolean isOppoFamily() {
+        String maker = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        return maker.contains("oppo") || maker.contains("realme") || maker.contains("oneplus");
+    }
+
     private void sendSafeArea() {
         int left = 0, top = 0, right = 0, bottom = 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (isOppoFamily() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
             DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
             if (cutout != null) {
@@ -691,11 +709,14 @@ public class MainActivity extends Activity {
             web.onResume();
             web.resumeTimers();
         }
+        main.removeCallbacks(safeAreaWatch);
+        safeAreaWatch.run();
     }
 
     @Override
     protected void onPause() {
         paused = true;
+        main.removeCallbacks(safeAreaWatch);
         if (web != null) {
             // The table and where the trains had got to are written down when the page goes away.
             // Let that finish before the timers stop, or it may never be run.

@@ -37,7 +37,7 @@
 
 .toast {
   position: absolute;
-  top: 80px;
+  top: calc(80px + var(--safe-top));
   left: 50%;
   padding: 9px 16px;
   transform: translateX(-50%);
@@ -96,8 +96,8 @@
 /* phones have no Esc key, so the way back stays on the table */
 .admire-exit {
   position: fixed;
-  right: 14px;
-  bottom: 20px;
+  right: calc(14px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
   z-index: 11;
   pointer-events: auto;
 }
