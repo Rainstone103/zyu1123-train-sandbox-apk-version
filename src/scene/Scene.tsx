@@ -76,6 +76,9 @@ const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidB
 export function Scene() {
   const pointerLeft = useStore((s) => s.pointerLeft);
   const fineness = usePace((s) => s.step.fineness);
+  const titleScene = new URLSearchParams(location.search).has('title-scene');
+  // The title page runs two live simulations; keep its one visible picture a little lighter than the game.
+  const titleFineness = titleScene ? Math.min(fineness, 1.75) : fineness;
   const [drawn, setDrawn] = useState(false);
   return (
     <>
@@ -89,7 +92,7 @@ export function Scene() {
         // all that ever gets on to the canvas is one finished picture
         gl={{ antialias: false, alpha: false, depth: false, stencil: false }}
         // the screen's own pixels, or fewer if the computer cannot keep up
-        dpr={[0.5, fineness]}
+        dpr={[0.5, titleFineness]}
         camera={{ ...LENS, far: 60000, position: VIEWS.angled }}
         onCreated={({ get }) => {
           expose({ three: get, running, usePace });

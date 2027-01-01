@@ -107,11 +107,15 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     const send = (slot: number, id: string): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
+    const show = (slot: number, on: boolean): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
+    };
     const onMessage = (event: MessageEvent): void => {
       if (event.data?.type !== 'title-scene-ready') return;
       const slot = frames.findIndex((frame) => frame.current?.contentWindow === event.source);
       if (slot < 0) return;
       send(slot, ids.current[slot]);
+      show(slot, slot === 0);
       setLoaded(([first, second]) => {
         const next: [boolean, boolean] = slot === 0 ? [true, second] : [first, true];
         return next[0] === first && next[1] === second ? [first, second] : next;
@@ -137,20 +141,29 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     const send = (slot: number, id: string): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
+    const show = (slot: number, on: boolean): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
+    };
     const nextScene = (): void => {
       const next = 1 - frontRef.current;
-      frontRef.current = next;
-      setFront(next);
+      // Let the already-simulating scene draw a fresh picture before the crossfade begins.
+      show(next, true);
       after = window.setTimeout(() => {
         if (cancelled) return;
-        const old = 1 - next;
-        const pool = SAMPLES.filter((sample) => !ids.current.includes(sample.id));
-        const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
-        if (!pick) return;
-        ids.current[old] = pick.id;
-        send(old, pick.id);
-        timer = window.setTimeout(nextScene, 20_000);
-      }, 800);
+        frontRef.current = next;
+        setFront(next);
+        after = window.setTimeout(() => {
+          if (cancelled) return;
+          const old = 1 - next;
+          show(old, false);
+          const pool = SAMPLES.filter((sample) => !ids.current.includes(sample.id));
+          const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+          if (!pick) return;
+          ids.current[old] = pick.id;
+          send(old, pick.id);
+          timer = window.setTimeout(nextScene, 20_000);
+        }, 800);
+      }, 200);
     };
     timer = window.setTimeout(nextScene, 20_000);
     return () => {
