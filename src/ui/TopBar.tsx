@@ -35,7 +35,7 @@ export function TopBar() {
   const empty = useStore((s) => isBare(s.layout));
   const all = useStore((s) => s.tool.type === 'all');
   const drawer = useStore((s) => s.drawer);
-  const layouts = drawer === 'mine' || drawer === 'samples';
+  const layouts = drawer === 'mine' || drawer === 'ai' || drawer === 'samples';
   const ledger = drawer === 'list' || drawer === 'check';
   const anyKept = useStore((s) => s.kept.length > 0);
   const seat = useStore((s) => s.seat);

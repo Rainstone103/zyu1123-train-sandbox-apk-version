@@ -3,6 +3,7 @@ import { homeOf, useStore } from '../../app/store';
 import type { Kept } from '../../app/store/kept';
 import { isBare } from '../../core/layout';
 import { sampleById } from '../../core/samples';
+import { aiLayoutById } from '../../data/aiLayouts';
 import { LONGEST_NAME } from '../../core/save';
 import { LayoutMap } from './LayoutMap';
 import { sendOut, takeIn } from './files';
@@ -22,6 +23,8 @@ function useTableNote(): string {
     const home = homeOf(s);
     if (home?.spare) return same ? '桌上这张是自动留下的，还没取名' : '桌上这张还没存过';
     if (home) return `桌上是“${home.name}”，${same ? '和存的一样' : '存过以后又改了'}`;
+    const ai = same && s.origin && aiLayoutById(s.origin.id);
+    if (ai) return `桌上是 AI 沙盘“${ai.name}”，还没动过`;
     const sample = same && s.origin && sampleById(s.origin.id);
     return sample ? `桌上是示例“${sample.name}”，还没动过` : '桌上这张还没存过';
   });

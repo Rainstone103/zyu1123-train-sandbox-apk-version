@@ -44,7 +44,7 @@ function Panels() {
         {(!drawer || drawer === 'size') && <HintBar />}
       </div>
       {drawer === 'shed' && <TrainShed />}
-      {(drawer === 'mine' || drawer === 'samples') && <Layouts />}
+      {(drawer === 'mine' || drawer === 'ai' || drawer === 'samples') && <Layouts />}
       {(drawer === 'list' || drawer === 'check') && <Ledger />}
       {drawer === 'size' && <TableSize />}
       <Toast />

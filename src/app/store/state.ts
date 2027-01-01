@@ -88,7 +88,7 @@ export type Seat = (typeof SEATS)[number];
  * layouts that somebody has put away, those that come with the app, the size of
  * the table, the list of the parts on it, and what there is to say about it.
  */
-export type Drawer = 'shed' | 'mine' | 'samples' | 'size' | 'list' | 'check';
+export type Drawer = 'shed' | 'mine' | 'ai' | 'samples' | 'size' | 'list' | 'check';
 
 /** What is pointed out on the table, because a line of the list is about it, or something that has been found. */
 export interface Shown {
@@ -255,6 +255,8 @@ export interface State {
   setBoard(board: Board, done?: boolean): void;
   /** Clear the table for one of the samples, with its own trains on it. */
   loadSample(id: string): void;
+  /** Clear the table for one of the AI-designed layouts. */
+  loadAi(id: string): void;
 
   /** Put the table away: in place of the layout that it was put up from, or as another one if there is none, or `anew`. */
   keep(anew?: boolean): void;

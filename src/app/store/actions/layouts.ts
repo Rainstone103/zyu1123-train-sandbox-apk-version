@@ -1,5 +1,6 @@
 import { isBare } from '../../../core/layout';
 import { sampleById } from '../../../core/samples';
+import { aiLayoutById } from '../../../data/aiLayouts';
 import { type LayoutFile, type Unreadable, parseFile, tidyName } from '../../../core/save';
 import { dropCursor } from '../cursor';
 import { moveFolder } from '../folder';
@@ -24,11 +25,11 @@ const today = (time: number): string => new Date(time).toLocaleString('zh-CN', {
 
 /** Would nothing be left of the table if it were cleared now? */
 function isUnkept(s: State): boolean {
-  const from = homeOf(s) ?? (s.origin && sampleById(s.origin.id));
+  const from = homeOf(s) ?? (s.origin && (sampleById(s.origin.id) ?? aiLayoutById(s.origin.id)));
   return !isBare(s.layout) && !(from && s.origin?.layout === s.layout);
 }
 
-type Doings = 'clearTable' | 'loadSample' | 'keep' | 'openKept' | 'renameKept' | 'discard' | 'bringIn' | 'setNaming' | 'lookAgain' | 'movePlace';
+type Doings = 'clearTable' | 'loadSample' | 'loadAi' | 'keep' | 'openKept' | 'renameKept' | 'discard' | 'bringIn' | 'setNaming' | 'lookAgain' | 'movePlace';
 
 export const layouts: Slice<Doings> = (set, get) => {
   /** Write one down, in place of the one with its id if there is one, and of those that are to `go` for it. Returns whether that could be done. */
@@ -96,6 +97,11 @@ export const layouts: Slice<Doings> = (set, get) => {
       if (sample) putUp(id, sample.name, () => setTable(sample));
     },
 
+    loadAi: (id) => {
+      const one = aiLayoutById(id);
+      if (one) putUp(id, one.name, () => tableFrom(one.data, true));
+    },
+
     keep: (anew = false) => {
       const s = get();
       if (isBare(s.layout)) {
@@ -106,7 +112,7 @@ export const layouts: Slice<Doings> = (set, get) => {
       const old = anew ? undefined : home;
       // one that was put away by nobody gets a name now
       const unnamed = !old || !!old.spare;
-      const model = home && !home.spare ? home.name : s.origin && sampleById(s.origin.id)?.name;
+      const model = home && !home.spare ? home.name : s.origin && (sampleById(s.origin.id)?.name ?? aiLayoutById(s.origin.id)?.name);
       const name = unnamed ? freshName(model ?? '布局 1', s.kept) : old.name;
       const id = old?.id ?? newId();
       if (!store({ id, name, time: Date.now(), data: saveOf(s), file: old?.file })) {

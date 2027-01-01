@@ -1,10 +1,12 @@
 import { type Drawer as DrawerId, useStore } from '../../app/store';
 import { Drawer } from '../Drawer';
+import { AiLayouts } from './AiLayouts';
 import { MyLayouts } from './MyLayouts';
 import { Samples } from './Samples';
 
 const SHELVES: { id: DrawerId; name: string; about: string }[] = [
   { id: 'mine', name: '我的布局', about: '每张都连车一起存着，点一张铺到桌上' },
+  { id: 'ai', name: 'AI沙盘', about: 'AI 模型设计的沙盘；点一张铺到桌上，原来的布局可以用“撤销”找回来' },
   { id: 'samples', name: '示例布局', about: '点一张铺到桌上，连车一起换好。原来的布局可以用“撤销”找回来' },
 ];
 
@@ -22,7 +24,7 @@ export function Layouts() {
           </button>
         ))}
       </div>
-      {open.id === 'mine' ? <MyLayouts /> : <Samples />}
+      {open.id === 'mine' ? <MyLayouts /> : open.id === 'ai' ? <AiLayouts /> : <Samples />}
     </Drawer>
   );
 }

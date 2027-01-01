@@ -38,7 +38,7 @@
   left: calc(650px + var(--safe-left));
 }
 
-.app:is([data-drawer='mine'], [data-drawer='samples']) .desk {
+.app:is([data-drawer='mine'], [data-drawer='ai'], [data-drawer='samples']) .desk {
   left: calc(var(--layouts) + 28px + var(--safe-left));
 }
 

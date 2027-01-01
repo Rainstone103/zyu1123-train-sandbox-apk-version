@@ -4,6 +4,7 @@ import { SAMPLES } from '../../core/samples';
 import { type SaveData, type Unreadable, parseFile, parseSave } from '../../core/save';
 import { standBack } from '../../core/scenery';
 import { placeOf } from '../../core/turntable';
+import { frontPoint, placeTrain, trainFits } from '../../core/train';
 import { MOST_TRAINS, normalSpec, sim, trainLength } from '../fleet';
 import { seal } from './shelf';
 import type { Mode, Origin, State } from './state';
@@ -32,7 +33,7 @@ export function saveOf(s: State): SaveData {
 }
 
 /** Put a table up as it was written down. One from an earlier version is brought up to what this one expects. */
-export function tableFrom(data: SaveData): Table {
+export function tableFrom(data: SaveData, repair = false): Table {
   const { pieces, terrain } = data;
   const scenery = standBack(data.scenery, pieces);
   const layout: Layout = { pieces, scenery, board: holding({ board: data.board, pieces, scenery }), ...(terrain && { terrain }) };
@@ -41,7 +42,14 @@ export function tableFrom(data: SaveData): Table {
     topo,
     data.trains.slice(0, MOST_TRAINS).map(({ id, route, front, direction, spec: saved }) => {
       const spec = normalSpec(saved);
-      return { train: { id, spec, throttle: 0, direction }, at: { route, front, length: trainLength(spec) } };
+      const length = trainLength(spec);
+      const at = { route, front, length };
+      // Some AI layouts saved a route under the train that is shorter than the train itself. Use its front
+      // point as a berth, as the importer would when the route is not enough, so the train is not lost.
+      const ready = repair && !trainFits(topo, at)
+        ? placeTrain(topo, data.switches, frontPoint(topo, at), length)?.train ?? at
+        : at;
+      return { train: { id, spec, throttle: 0, direction }, at: ready };
     }),
   );
   const chosen = trains.find(({ id }) => id === data.chosen) ?? trains[0];
