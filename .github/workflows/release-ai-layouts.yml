@@ -89,4 +89,4 @@ jobs:
             echo "### 本次收录文件"
             find layouts -type f -name '*.json' | sort | sed 's#^layouts/##; s#^#- #'
           } > "$notes"
-          gh release create "$tag" "$zip" --title "火车沙盘 AI 设计赛 · $tag" --notes-file "$notes"
+          gh release create "$tag" "$zip" --title "火车沙盘 AI 设计赛 · $tag" --notes-file "$notes" --target "$GITHUB_SHA"
