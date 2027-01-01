@@ -8,9 +8,11 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -90,6 +92,8 @@ public class MainActivity extends Activity {
     private long lastBack;
     /** The page has been told to put the table away, and waits for that before its timers stop. */
     private boolean paused;
+    private DisplayManager displays;
+    private DisplayManager.DisplayListener displayListener;
 
     private static final class PendingSave {
         final String name;
@@ -121,6 +125,24 @@ public class MainActivity extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         main = new Handler(Looper.getMainLooper());
+        displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+        displayListener = new DisplayManager.DisplayListener() {
+            @Override
+            public void onDisplayAdded(int displayId) {
+            }
+
+            @Override
+            public void onDisplayRemoved(int displayId) {
+            }
+
+            @Override
+            public void onDisplayChanged(int displayId) {
+                // A 180-degree flip keeps the landscape size, so no resize event reaches the page.
+                main.postDelayed(MainActivity.this::sendSafeArea, 80);
+                main.postDelayed(MainActivity.this::sendSafeArea, 400);
+            }
+        };
+        displays.registerDisplayListener(displayListener, main);
         io = Executors.newSingleThreadExecutor();
         store = new LayoutStore(this);
         web = createWebView();
@@ -286,24 +308,7 @@ public class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface
         public void safeArea() {
-            main.post(() -> {
-                int left = 0, top = 0, right = 0, bottom = 0;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
-                    DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
-                    if (cutout != null) {
-                        left = cutout.getSafeInsetLeft();
-                        top = cutout.getSafeInsetTop();
-                        right = cutout.getSafeInsetRight();
-                        bottom = cutout.getSafeInsetBottom();
-                    }
-                }
-                DisplayMetrics metrics = new DisplayMetrics();
-                getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
-                String js = "window.__applySafeArea && window.__applySafeArea({left:" + left + ",top:" + top
-                    + ",right:" + right + ",bottom:" + bottom + ",width:" + metrics.widthPixels + "})";
-                if (web != null) web.evaluateJavascript(js, null);
-            });
+            main.post(MainActivity.this::sendSafeArea);
         }
 
         @JavascriptInterface
@@ -616,6 +621,26 @@ public class MainActivity extends Activity {
 
     // ---- the life of the activity ----------------------------------------------------------
 
+    /** Send the current display-cutout insets to the page, in CSS pixels by way of its own width. */
+    private void sendSafeArea() {
+        int left = 0, top = 0, right = 0, bottom = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+            DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
+            if (cutout != null) {
+                left = cutout.getSafeInsetLeft();
+                top = cutout.getSafeInsetTop();
+                right = cutout.getSafeInsetRight();
+                bottom = cutout.getSafeInsetBottom();
+            }
+        }
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+        String js = "window.__applySafeArea && window.__applySafeArea({left:" + left + ",top:" + top
+            + ",right:" + right + ",bottom:" + bottom + ",width:" + metrics.widthPixels + "})";
+        if (web != null) web.evaluateJavascript(js, null);
+    }
+
     /** The simulation runs behind the notch and the system bars; the page keeps its own UI clear. */
     private void goFullBleed() {
         Window window = getWindow();
@@ -652,6 +677,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        main.postDelayed(this::sendSafeArea, 80);
+        main.postDelayed(this::sendSafeArea, 400);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         paused = false;
@@ -679,6 +711,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (displays != null && displayListener != null) displays.unregisterDisplayListener(displayListener);
         if (web != null) {
             web.removeJavascriptInterface("AndroidBridge");
             web.destroy();

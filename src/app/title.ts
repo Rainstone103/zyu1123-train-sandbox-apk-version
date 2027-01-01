@@ -17,8 +17,8 @@ let current = '';
 /** The next sample, built before it is shown. */
 let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
-/** The title scene runs in slow motion, like a film, while the trains are at full throttle. */
-export const titleTimeScale = (): number => (active ? 0.35 : 1);
+/** The title scene runs at its original speed, while the trains are at full throttle. */
+export const titleTimeScale = (): number => 1;
 
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
 export const titleViewOffset = (): number => (active ? 0.05 : 0);

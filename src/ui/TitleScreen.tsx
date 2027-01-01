@@ -2,6 +2,7 @@ import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
 import { useEffect, useState } from 'react';
 import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
+import { runSim } from '../app/sim';
 import { useTaste } from '../app/taste';
 import { Logo } from './TopBar';
 
@@ -103,7 +104,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
         }),
       );
     };
-    min = window.setTimeout(release, 15_000);
+    min = window.setTimeout(release, 20_000);
     return () => {
       cancelled = true;
       window.clearTimeout(min);
@@ -124,11 +125,13 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
         setFade(true);
         swap = window.setTimeout(() => {
           nextTitleDemo();
+          // Let the next scene run for 20 seconds behind the curtain before it is seen.
+          runSim(20);
           // Stay covered until the new seat and simulation have been drawn for a moment.
           settle = window.setTimeout(() => {
             setFade(false);
             schedule();
-          }, 120);
+          }, 200);
         }, 600);
       }, 15_000);
     };
