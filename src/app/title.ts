@@ -1,8 +1,10 @@
 import { type SaveData } from '../core/save';
-import { SAMPLES, laidOut } from '../core/samples';
+import { type Sample, SAMPLES, laidOut } from '../core/samples';
+import { type Moving, sim } from './fleet';
+import { quietSounds } from '../sound';
 import { pauseAutosave } from './store/autosave';
 import { saveOf, tableFrom } from './store/saved';
-import { setTable } from './store/table';
+import { type Table, setTable } from './store/table';
 import { useStore } from './store';
 import type { Mode, Origin } from './store/state';
 
@@ -12,6 +14,8 @@ let kept: { data: SaveData; mode: Mode; origin: Origin | null } | null = null;
 let active = false;
 /** Which sample is on the table now, so the next one is another. */
 let current = '';
+/** The next sample, built four seconds before it is shown. */
+let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: 'cab' | 'beside' } | null = null;
 
 /** The title scene runs in slow motion, like a film, while the trains are at full throttle. */
 export const titleTimeScale = (): number => (active ? 0.35 : 1);
@@ -19,27 +23,43 @@ export const titleTimeScale = (): number => (active ? 0.35 : 1);
 /** While the title scene plays, the view is shifted a little to the left, away from the choices on the right. */
 export const titleViewOffset = (): number => (active ? 0.05 : 0);
 
-/** Show one official layout with all its trains at full throttle, and look out of one of them at random. */
-function loadSample(): void {
+/** Another official layout, with all its trains and where they stand, but not applied yet. */
+function buildSample(sample: Sample): typeof pending {
+  const backup = [...sim];
+  const table = setTable(sample);
+  const moving = [...sim];
+  // The simulation on the title page must go on while the next sample is made.
+  sim.clear();
+  for (const [id, at] of backup) sim.set(id, at);
+  const trains = table.trains.map((train) => ({ ...train, throttle: 1 }));
+  const chosen = trains.length ? trains[Math.floor(Math.random() * trains.length)].id : table.chosen;
+  const seat = Math.random() < 0.5 ? 'cab' : 'beside';
+  return { sample, table: { ...table, trains }, moving, chosen, seat };
+}
+
+/** Pick an official layout that has trains, different from the one that is showing. */
+function chooseSample(): Sample {
   const candidates = SAMPLES.filter((sample) => sample.id !== current);
   const pool = candidates.length ? candidates : SAMPLES;
   let sample = pool[Math.floor(Math.random() * pool.length)];
   for (let tries = 0; tries < pool.length && !laidOut(sample).trains.length; tries++) {
     sample = pool[(pool.indexOf(sample) + 1) % pool.length];
   }
-  current = sample.id;
-  const table = setTable(sample);
-  const trains = table.trains.map((train) => ({ ...train, throttle: 1 }));
-  const chosen = trains.length ? trains[Math.floor(Math.random() * trains.length)].id : table.chosen;
-  // Now looking out of the cab, now following the train from beside it; both are at a fixed angle.
-  const seat = Math.random() < 0.5 ? 'cab' : 'beside';
+  return sample;
+}
+
+/** Put a prepared sample on the title table. */
+function showSample(next: NonNullable<typeof pending>): void {
+  pending = null;
+  sim.clear();
+  for (const [id, at] of next.moving) sim.set(id, at);
+  current = next.sample.id;
   const before = useStore.getState();
   useStore.setState({
-    ...table,
-    trains,
-    chosen,
+    ...next.table,
+    chosen: next.chosen,
     mode: 'run',
-    seat,
+    seat: next.seat,
     admiring: false,
     drawer: null,
     shown: null,
@@ -68,13 +88,23 @@ export function startTitleDemo(): void {
   const s = useStore.getState();
   kept = { data: saveOf(s), mode: s.mode, origin: s.origin };
   active = true;
+  quietSounds(true);
   pauseAutosave(true);
-  loadSample();
+  pending = buildSample(chooseSample());
+  showSample(pending!);
 }
 
-/** Another sample, with the same rules, for the next ten seconds. */
+/** Build the next sample four seconds before it is needed, so the change itself is instant. */
+export function prepareNextTitleDemo(): void {
+  if (!active || pending) return;
+  pending = buildSample(chooseSample());
+}
+
+/** Another sample, with the same rules, for the next fifteen seconds. */
 export function nextTitleDemo(): void {
-  if (active) loadSample();
+  if (!active) return;
+  if (!pending) pending = buildSample(chooseSample());
+  showSample(pending!);
 }
 
 /** Put the real table back, ready to go on from where it was. */
@@ -114,6 +144,8 @@ export function continueSandbox(): void {
   restore();
   kept = null;
   active = false;
+  pending = null;
+  quietSounds(false);
   pauseAutosave(false);
 }
 
@@ -125,5 +157,7 @@ export function newSandbox(): void {
   table.setMode('build');
   kept = null;
   active = false;
+  pending = null;
+  quietSounds(false);
   pauseAutosave(false);
 }

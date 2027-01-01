@@ -1,7 +1,7 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
 import { useEffect, useState } from 'react';
-import { continueSandbox, newSandbox, nextTitleDemo, startTitleDemo } from '../app/title';
+import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
 import { useTaste } from '../app/taste';
 import { Logo } from './TopBar';
 
@@ -86,9 +86,11 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [fade, setFade] = useState(false);
   useEffect(() => {
     startTitleDemo();
+    let ready = 0;
     let swap = 0;
     let timer = 0;
     const schedule = (): void => {
+      ready = window.setTimeout(prepareNextTitleDemo, 11_000);
       timer = window.setTimeout(() => {
         setFade(true);
         swap = window.setTimeout(() => {
@@ -96,10 +98,11 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
           setFade(false);
           schedule();
         }, 600);
-      }, 10_000);
+      }, 15_000);
     };
     schedule();
     return () => {
+      window.clearTimeout(ready);
       window.clearTimeout(timer);
       window.clearTimeout(swap);
     };

@@ -46,8 +46,17 @@ const AWAY = 180_000;
 /** How loud a wheel is that knocks at full speed beside the listener: well above the noise of the rolling, as it is beside a real train. */
 const KNOCK = 2.1;
 
+/** The title page plays its own film in silence. */
+let quiet = false;
+/** Silence or wake the sounds for the title demonstration. */
+export function quietSounds(on: boolean): void {
+  quiet = on;
+  if (sounding) sounding.setVolume();
+}
+
 /** Is any of this to be heard, or of anything? */
 const isLoud = (which: Volume = 'all'): boolean => {
+  if (quiet) return false;
   const settings = useSettings.getState();
   return settings.on && settings.all > 0 && settings[which] > 0;
 };
@@ -73,7 +82,8 @@ class Sounding {
   setVolume(): void {
     const { on, all, trains, world, desk } = useSettings.getState();
     // as it is with a dial that is turned: half way up is much less than half as loud
-    this.mixer.setVolume(on ? all ** 1.6 : 0, { trains: trains ** 1.6, world: world ** 1.6, desk: desk ** 1.6 });
+    const loud = on && !quiet;
+    this.mixer.setVolume(loud ? all ** 1.6 : 0, { trains: trains ** 1.6, world: world ** 1.6, desk: desk ** 1.6 });
   }
 
   step(moment: Moment, patience = 0): void {
@@ -124,7 +134,7 @@ class Sounding {
 
   /** Whether anybody would hear it now. What nobody hears must not wait until somebody does. */
   get audible(): boolean {
-    return this.ctx.state === 'running' && useSettings.getState().on;
+    return this.ctx.state === 'running' && useSettings.getState().on && !quiet;
   }
 
   /** Blow the horn of this train, and let go of any other: somebody may have gone over to the next train with the key held down. */
