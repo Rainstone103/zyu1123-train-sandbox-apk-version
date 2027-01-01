@@ -11,6 +11,7 @@ import { closedNow } from './gatekeeper';
 import { lookAhead, presenceFor, shownBy, whoGoesFirst } from './signalman';
 import { type State, useStore } from './store';
 import { turnOn, turning } from './turner';
+import { wallpaperRun } from './wallpaperRun';
 
 /** How far from the end of the track a train comes to a stand by itself, or from where it would be in the way of another. */
 const CLEAR = 4;
@@ -143,7 +144,8 @@ function step(train: Train, others: Presence[], dt: number): boolean {
     moving.claim = 0;
     moving.cleared = [];
     if (left < ARRIVED && throttle > 0) {
-      if (left === bridge) s.reachedBridge(id);
+      if (wallpaperRun.autoTurn) s.autoTurnAtStop(id);
+      else if (left === bridge) s.reachedBridge(id);
       else if (by === null) s.reachedEnd(id, way.self);
       else s.setWaiting(id, by); // even if that is known: now that it stands, nothing may be moving any more
     }
@@ -156,7 +158,8 @@ function step(train: Train, others: Presence[], dt: number): boolean {
   if (moved.blocked) {
     // the track was cut short under its nose
     Object.assign(moving, { v: 0, a: 0, claim: 0, cleared: [] });
-    s.reachedEnd(id);
+    if (wallpaperRun.autoTurn) s.autoTurnAtStop(id);
+    else s.reachedEnd(id);
     return true;
   }
   const now = Math.abs(moving.v);

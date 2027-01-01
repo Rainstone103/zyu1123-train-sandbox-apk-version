@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1040, user-scalable=no, viewport-fit=cover" />
+    <script>
+      if (new URLSearchParams(location.search).has('wallpaper')) {
+        document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+      }
+    </script>
     <meta name="theme-color" content="#e2d6b8" />
     <title>火车沙盘</title>
     <script src="/android-bridge.js"></script>

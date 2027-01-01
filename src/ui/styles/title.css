@@ -275,3 +275,8 @@
 html.title-scene .laying {
   display: none;
 }
+
+/* Live wallpaper has one scene and no title UI. */
+html.wallpaper .laying {
+  display: none;
+}

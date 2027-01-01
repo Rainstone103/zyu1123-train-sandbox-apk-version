@@ -5,7 +5,7 @@ import { type Goods, type TrainType, makeUpOf, trainType } from '../data/trains'
 import type { Choice } from '../scene/drawing/quality';
 
 /** How finely everything is drawn. */
-export const QUALITIES: Readonly<Record<Choice, string>> = { auto: '自动', smooth: '流畅', balanced: '均衡', fine: '精细' };
+export const QUALITIES: Readonly<Record<Choice, string>> = { auto: '自动', rough: '粗糙', smooth: '流畅', balanced: '均衡', fine: '精细' };
 
 /** What a type of train is called where there is little room: only its class. */
 export const shortName = ({ name }: TrainType): string => name.split(' ')[0].replace('新干线', '');

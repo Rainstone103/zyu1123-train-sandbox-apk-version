@@ -6,6 +6,7 @@ import { QUALITIES } from './labels';
 
 const ABOUT: Record<Choice, string> = {
   auto: '按电脑快慢自己调',
+  rough: '实时壁纸专用粗糙画质',
   smooth: '每秒 30 帧，画得粗一点，电脑省力',
   balanced: '每秒 60 帧，线条和阴影稍微粗一点',
   fine: '线条阴影都最细，吃力时先减帧数',

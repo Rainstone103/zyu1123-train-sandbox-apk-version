@@ -2,6 +2,7 @@ import toyVersion from '../../toy-version.txt?raw';
 import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
 import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
+import { hasPlayed } from '../app/firstRun';
 import { runSim } from '../app/sim';
 import { useTaste } from '../app/taste';
 import { isTouchDevice } from '../toy/sdk';
@@ -172,7 +173,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
         <nav className="title-menu" aria-label="开始">
         <Choice
           name="新开沙盘"
-          about="从空沙盘开始"
+          about={hasPlayed() ? '从空沙盘开始' : '首次打开：导入默认示例'}
           primary
           onClick={() => {
             newSandbox();

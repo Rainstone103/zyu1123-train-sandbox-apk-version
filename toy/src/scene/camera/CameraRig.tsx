@@ -14,6 +14,7 @@ import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } 
 import { overHills } from './hills';
 import { forcedPan } from './forcedPan';
 import { titleSnap, titleViewOffset } from '../../app/title';
+import { useCabTurn } from '../../app/cabTurn';
 import { Helm, steerOver, steerRound } from './steering';
 
 /** A long lens, as for photographing models: a train seen from close by keeps its shape. */
@@ -155,6 +156,7 @@ export function CameraRig() {
   const setEvents = useThree((s) => s.setEvents);
   const set = useThree((s) => s.set);
   const get = useThree((s) => s.get);
+  const cabAim = useCabTurn((s) => s.turn);
   const flight = useRef<Flight | null>(null);
   const glide = useRef<Glide | null>(null);
   const looking = useRef<number | null>(null);
@@ -230,6 +232,15 @@ export function CameraRig() {
       camera.updateProjectionMatrix();
     }
   }, [controls, board, camera]);
+
+  // The cabin buttons give three fixed headings; the small drag offset stays on top of them.
+  useEffect(() => {
+    useCabTurn.getState().setTurn(0);
+  }, [seat, chosen]);
+
+  useEffect(() => {
+    invalidate();
+  }, [cabAim, invalidate]);
 
   // In the driver's window a swipe left or right turns the view a little, and no more than twenty degrees each way.
   useEffect(() => {
@@ -501,7 +512,7 @@ export function CameraRig() {
       const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
       looking.current = heading + rest;
       camera.position.copy(eyes);
-      const look = looking.current + cabTurn.current;
+      const look = looking.current + cabTurn.current + cabAim * (Math.PI / 2);
       controls.target.set(
         eyes.x + Math.cos(look) * AHEAD,
         eyes.y - DOWN,

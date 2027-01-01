@@ -1,7 +1,6 @@
 import { useTaste } from '../app/taste';
-import { takeSnapshot } from '../scene/Snapshot';
 import { Slip } from './Slip';
-import { WallpaperButtons } from './WallpaperButtons';
+import { LiveWallpaperButtons } from './LiveWallpaperButtons';
 
 /** A switch that is kept for the next time, and remembers which way it was left. */
 function Toggle({ label, on, set }: { label: string; on: boolean; set(on: boolean): void }) {
@@ -45,8 +44,8 @@ export function Mods() {
         <p>{largeMap ? '桌面最大可达 9600 × 9600 mm。' : '桌面最大可达 4800 × 4800 mm；打开可到 9600 × 9600 mm。'}</p>
       </section>
       <section className="setting">
-        <h3>壁纸</h3>
-        <WallpaperButtons capture={takeSnapshot} />
+        <h3>实时壁纸</h3>
+        <LiveWallpaperButtons />
       </section>
     </Slip>
   );

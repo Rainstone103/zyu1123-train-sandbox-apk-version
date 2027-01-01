@@ -301,6 +301,8 @@ export interface State {
   putTrain(at: TrackPoint): void;
   /** Lift it and put it back facing the other way. */
   turnTrain(): void;
+  /** The live wallpaper turns a stopped train around at once, chosen or not. */
+  autoTurnAtStop(id: number): void;
   removeTrain(id?: number): void;
 
   /** Put one more train of this type on the table, wherever there is a good place for it, and take its controls. */

@@ -147,3 +147,16 @@ p {
   background-origin: border-box;
   box-shadow: 2px 4px 0 rgba(48, 39, 30, 0.14);
 }
+
+
+/* Three fixed headings while looking out of the front window, just above the dispatch panel. */
+.cab-aim {
+  display: flex;
+  gap: 5px;
+  padding: 6px;
+}
+
+.cab-aim .btn {
+  min-width: 74px;
+  justify-content: center;
+}

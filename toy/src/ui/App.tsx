@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
+import { notePlayed, PLAYED_AFTER } from '../app/firstRun';
 import { Scene } from '../scene/Scene';
 import { Admiring } from './Admiring';
 import { Controller } from './Controller';
@@ -21,6 +22,7 @@ import { TouchKeys } from './TouchKeys';
 import { ToyNotice } from './ToyNotice';
 import { TrainNumbers } from './TrainNumbers';
 import { useKeyboard } from './useKeyboard';
+import { CabTurnButtons } from './CabTurnButtons';
 
 /** Everything that lies over the table and round it. */
 function Panels() {
@@ -36,7 +38,10 @@ function Panels() {
       <TouchKeys />
       {building && !drawer && <PartsBox />}
       <div className="desk">
-        <Controller />
+        <div className="desk-main">
+          <CabTurnButtons />
+          <Controller />
+        </div>
         {(!drawer || drawer === 'size') && <HintBar />}
       </div>
       {drawer === 'shed' && <TrainShed />}
@@ -56,6 +61,11 @@ export function App() {
   const pointing = useStore((s) => s.hovered !== null);
   const [title, setTitle] = useState(true);
   useKeyboard();
+  useEffect(() => {
+    if (title) return;
+    const timer = window.setTimeout(notePlayed, PLAYED_AFTER);
+    return () => window.clearTimeout(timer);
+  }, [title]);
   return (
     <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
       <div className="app-body">
