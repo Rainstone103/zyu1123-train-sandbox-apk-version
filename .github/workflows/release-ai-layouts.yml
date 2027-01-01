@@ -35,7 +35,8 @@ jobs:
             changed="$(find layouts -type f -name '*.json' | wc -l | tr -d ' ')"
             base="none"
           else
-            changed="$(git diff --diff-filter=AM --name-only "$last"..HEAD -- layouts | grep -E '\.json$' | wc -l | tr -d ' ')"
+            changed="$(git diff --diff-filter=AM --name-only "$last"..HEAD -- layouts | grep -cE '\.json$' || true)"
+            changed="${changed:-0}"
             base="$last"
           fi
           echo "base=$base"
