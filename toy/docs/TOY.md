@@ -144,6 +144,13 @@ v003 改为：
 - 开始页里的无碰撞开关在桌面端同样提示“不支持该版本”；自动吸附所有端可用。
 - 标题页位于 `.app-body` 内，安全区由 Toy 容器变量处理，`title.css` 不再使用 APK 的 `--safe-*` 变量。
 
+### v015 同步 APK v024 的壁纸功能（网页降级为下载图片）
+
+- 同步 `takeSnapshot()` / `SnapshotTaker`：在墨线渲染完成后读取 Canvas 当前画面并转为 JPEG；截图只包含沙盘场景，不含任何按钮、面板或弹窗。
+- APK 用 `AndroidBridge.setWallpaper(kind, image)` 交给系统壁纸管理器；Btoy / CF 没有该桥接，`WallpaperButtons` 改为把图片下载为 `train-sandbox-home-wallpaper.jpg` / `train-sandbox-lock-wallpaper.jpg`，用户可在相册中手动设为桌面或锁屏。
+- 标题页“创意工坊”和设置页都加入壁纸一栏；标题页只在场景准备完成后启用按钮。
+- APK v024 的隐藏 iframe 场景 20Hz 降频 / 可见场景 1.75× 分辨率上限只针对 v020 的双 iframe 标题页；Btoy / CF 使用单场景，天然没有隐藏场景，因此不需要这套 iframe 性能逻辑。
+
 ## 触屏
 
 APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coarse)` 或移动端 UA + touch；

@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { gauges } from '../../app/gauges';
+import { titleRender } from '../../app/titleRender';
 import { InkRenderer } from './draughtsman';
 import { cardName, usePace } from './pacing';
 import { GRADES, SETTLED, type Step } from './quality';
@@ -14,6 +15,7 @@ export function InkPass({ onDrawn }: { onDrawn: () => void }) {
   const ink = useMemo(() => new InkRenderer(), []);
   const watch = useMemo(() => new Stopwatch<Step>(gl.getContext() as WebGL2RenderingContext), [gl]);
   const pace = usePace((s) => s.pace);
+  const titleScene = new URLSearchParams(location.search).has('title-scene');
   const stage = useRef<'preparing' | 'ready' | 'drawn'>('preparing');
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export function InkPass({ onDrawn }: { onDrawn: () => void }) {
 
   // a frame callback with a priority takes over the drawing from React Three Fiber
   useFrame(({ scene, camera, controls, size, invalidate }) => {
+    if (titleScene && !titleRender.on) return;
     if (stage.current !== 'drawn') pace.excuse();
     if (stage.current === 'preparing') return;
     const { step } = pace;

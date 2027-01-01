@@ -5,6 +5,7 @@ import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
 import { SAMPLES } from '../core/samples';
 import { Logo } from './TopBar';
+import { WallpaperButtons } from './WallpaperButtons';
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
 function Choice({ name, about, primary, quit, onClick }: { name: string; about: string; primary?: boolean; quit?: boolean; onClick(): void }) {
@@ -17,7 +18,7 @@ function Choice({ name, about, primary, quit, onClick }: { name: string; about: 
 }
 
 /** The switches for a table: what may lie over what, what snaps, and how large it may be. */
-function TitleSettings({ onClose }: { onClose(): void }) {
+function TitleSettings({ onClose, capture }: { onClose(): void; capture?: () => Promise<string> }) {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
   const largeMap = useTaste((s) => s.largeMap);
@@ -76,6 +77,12 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           largeMap,
           setLargeMap,
         )}
+        <section className="title-setting">
+          <div className="title-setting-head">
+            <h3>壁纸</h3>
+          </div>
+          <WallpaperButtons capture={capture} />
+        </section>
       </section>
     </div>
   );
@@ -99,6 +106,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [initialIds] = useState<[string, string]>(() => twoTitleSamples());
   const ids = useRef<[string, string]>(initialIds);
   const frontRef = useRef(0);
+  const picture = useRef<((picture: string) => void) | null>(null);
   const frames = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
   const frameUrl = new URL('index.html?title-scene=1', location.href).href;
 
@@ -107,11 +115,21 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     const send = (slot: number, id: string): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
+    const show = (slot: number, on: boolean): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
+    };
     const onMessage = (event: MessageEvent): void => {
+      if (event.data?.type === 'title-picture') {
+        const done = picture.current;
+        picture.current = null;
+        done?.(typeof event.data.data === 'string' ? event.data.data : '');
+        return;
+      }
       if (event.data?.type !== 'title-scene-ready') return;
       const slot = frames.findIndex((frame) => frame.current?.contentWindow === event.source);
       if (slot < 0) return;
       send(slot, ids.current[slot]);
+      show(slot, slot === 0);
       setLoaded(([first, second]) => {
         const next: [boolean, boolean] = slot === 0 ? [true, second] : [first, true];
         return next[0] === first && next[1] === second ? [first, second] : next;
@@ -120,6 +138,27 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
+
+  const captureTitle = (): Promise<string> =>
+    new Promise((resolve) => {
+      if (!ready) {
+        resolve('');
+        return;
+      }
+      const frame = frames[frontRef.current].current;
+      if (!frame?.contentWindow) {
+        resolve('');
+        return;
+      }
+      picture.current = resolve;
+      frame.contentWindow.postMessage({ type: 'title-picture' }, '*');
+      window.setTimeout(() => {
+        if (picture.current === resolve) {
+          picture.current = null;
+          resolve('');
+        }
+      }, 3000);
+    });
 
   // The loaders stay for 20 seconds after both scenes are ready.
   useEffect(() => {
@@ -137,20 +176,29 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
     const send = (slot: number, id: string): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
     };
+    const show = (slot: number, on: boolean): void => {
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
+    };
     const nextScene = (): void => {
       const next = 1 - frontRef.current;
-      frontRef.current = next;
-      setFront(next);
+      // Let the already-simulating scene draw a fresh picture before the crossfade begins.
+      show(next, true);
       after = window.setTimeout(() => {
         if (cancelled) return;
-        const old = 1 - next;
-        const pool = SAMPLES.filter((sample) => !ids.current.includes(sample.id));
-        const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
-        if (!pick) return;
-        ids.current[old] = pick.id;
-        send(old, pick.id);
-        timer = window.setTimeout(nextScene, 20_000);
-      }, 800);
+        frontRef.current = next;
+        setFront(next);
+        after = window.setTimeout(() => {
+          if (cancelled) return;
+          const old = 1 - next;
+          show(old, false);
+          const pool = SAMPLES.filter((sample) => !ids.current.includes(sample.id));
+          const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+          if (!pick) return;
+          ids.current[old] = pick.id;
+          send(old, pick.id);
+          timer = window.setTimeout(nextScene, 20_000);
+        }, 800);
+      }, 200);
     };
     timer = window.setTimeout(nextScene, 20_000);
     return () => {
@@ -215,11 +263,11 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
             onEnter();
           }}
         />
-        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod" onClick={() => setSettings(true)} />
+        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 大地图 mod / 壁纸" onClick={() => setSettings(true)} />
         <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
         </nav>
       </div>
-      {settings && <TitleSettings onClose={() => setSettings(false)} />}
+      {settings && <TitleSettings onClose={() => setSettings(false)} capture={ready ? captureTitle : undefined} />}
     </div>
   );
 }

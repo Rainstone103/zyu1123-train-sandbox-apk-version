@@ -6,6 +6,7 @@ import { CameraRig, LENS, VIEWS } from './camera/CameraRig';
 import { CarryLayer } from './carry/CarryLayer';
 import { Clockwork } from './Clockwork';
 import { InkPass } from './drawing/InkPass';
+import { SnapshotTaker } from './Snapshot';
 import { usePace } from './drawing/pacing';
 import { GRADES } from './drawing/quality';
 import { sheets } from './drawing/sheets';
@@ -126,6 +127,7 @@ export function Scene() {
           <Redraw />
           <Untouched />
           <InkPass onDrawn={() => setDrawn(true)} />
+          <SnapshotTaker />
         </Clockwork>
       </Canvas>
       {!drawn && <p className="laying">正在摆桌子……</p>}

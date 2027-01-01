@@ -21,6 +21,7 @@ import { Signals } from './signals/Signals';
 import { SymbolMover } from './signals/SymbolMover';
 import { PinMover } from './shown/PinMover';
 import { Shown } from './shown/Shown';
+import { SnapshotTaker } from './Snapshot';
 import { SizeHandles } from './SizeHandles';
 import { Light, Table } from './Table';
 import { BrushLayer } from './terrain/BrushLayer';
@@ -76,6 +77,9 @@ const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidB
 export function Scene() {
   const pointerLeft = useStore((s) => s.pointerLeft);
   const fineness = usePace((s) => s.step.fineness);
+  const titleScene = new URLSearchParams(location.search).has('title-scene');
+  // The title page runs two live simulations; keep its one visible picture a little lighter than the game.
+  const titleFineness = titleScene ? Math.min(fineness, 1.75) : fineness;
   const [drawn, setDrawn] = useState(false);
   return (
     <>
@@ -89,7 +93,7 @@ export function Scene() {
         // all that ever gets on to the canvas is one finished picture
         gl={{ antialias: false, alpha: false, depth: false, stencil: false }}
         // the screen's own pixels, or fewer if the computer cannot keep up
-        dpr={[0.5, fineness]}
+        dpr={[0.5, titleFineness]}
         camera={{ ...LENS, far: 60000, position: VIEWS.angled }}
         onCreated={({ get }) => {
           expose({ three: get, running, usePace });
@@ -125,6 +129,7 @@ export function Scene() {
           <Redraw />
           <Untouched />
           <InkPass onDrawn={() => setDrawn(true)} />
+          <SnapshotTaker />
         </Clockwork>
       </Canvas>
       {!drawn && <p className="laying">正在摆桌子……</p>}

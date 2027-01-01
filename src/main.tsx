@@ -5,9 +5,11 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
+import { titleRender } from './app/titleRender';
 import { loadTitleSample, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { Scene } from './scene/Scene';
+import { takeSnapshot } from './scene/Snapshot';
 import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
@@ -20,9 +22,14 @@ if (document.createElement('canvas').getContext('webgl2')) {
   if (new URLSearchParams(location.search).has('title-scene')) {
     // This document is one of the two scenes behind the title page. It has its own store and simulation.
     document.documentElement.classList.add('title-scene');
+    titleRender.on = false;
     startTitleDemo();
     window.addEventListener('message', (event: MessageEvent) => {
       if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id);
+      else if (event.data?.type === 'title-render' && typeof event.data.on === 'boolean') titleRender.on = event.data.on;
+      else if (event.data?.type === 'title-picture') {
+        void takeSnapshot().then((picture) => window.parent.postMessage({ type: 'title-picture', data: picture }, '*'));
+      }
       else if (event.data?.type === 'title-scene-hello') window.parent.postMessage({ type: 'title-scene-ready' }, '*');
     });
     createRoot(document.getElementById('root')!).render(

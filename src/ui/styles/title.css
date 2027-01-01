@@ -270,3 +270,8 @@
     font-size: 15px;
   }
 }
+
+/* A title iframe may be simulating invisibly; the main page owns the loading message. */
+html.title-scene .laying {
+  display: none;
+}

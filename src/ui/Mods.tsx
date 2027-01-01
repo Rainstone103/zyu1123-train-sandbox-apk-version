@@ -1,5 +1,7 @@
 import { useTaste } from '../app/taste';
+import { takeSnapshot } from '../scene/Snapshot';
 import { Slip } from './Slip';
+import { WallpaperButtons } from './WallpaperButtons';
 
 /** A switch that is kept for the next time, and remembers which way it was left. */
 function Toggle({ label, on, set }: { label: string; on: boolean; set(on: boolean): void }) {
@@ -10,7 +12,7 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set(on: boolea
   );
 }
 
-/** What is not drawing: the ways of placing, and how large the table may be. Wallpaper controls live here too. */
+/** What is not drawing: the ways of placing, how large the table may be, and the phone wallpaper controls. */
 export function Mods() {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
@@ -19,7 +21,7 @@ export function Mods() {
   const setNoCollision = useTaste((s) => s.setNoCollision);
   const setLargeMap = useTaste((s) => s.setLargeMap);
   return (
-    <Slip name="模组" title="无碰撞、自动吸附、大地图 mod">
+    <Slip name="模组" title="无碰撞、自动吸附、大地图 mod、壁纸">
       <section className="setting">
         <h3>高级设置</h3>
         <div className="segmented wide" role="group" aria-label="高级设置">
@@ -41,6 +43,10 @@ export function Mods() {
           </button>
         </div>
         <p>{largeMap ? '桌面最大可达 9600 × 9600 mm。' : '桌面最大可达 4800 × 4800 mm；打开可到 9600 × 9600 mm。'}</p>
+      </section>
+      <section className="setting">
+        <h3>壁纸</h3>
+        <WallpaperButtons capture={takeSnapshot} />
       </section>
     </Slip>
   );
