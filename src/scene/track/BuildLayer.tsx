@@ -1,26 +1,24 @@
 import { type ThreeEvent, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { type State, isBuilding, useStore } from '../../app/store';
+import { type State, isBuilding, tableSeen, useStore } from '../../app/store';
 import { cursor } from '../../app/store/cursor';
 import { useTaste } from '../../app/taste';
 import { portPose } from '../../core/layout';
 import { getDef } from '../../core/pieces';
+import { footings } from '../../core/footing';
+import type { Pose } from '../../core/math';
 import { piersUnder } from '../../core/piers';
 import { groundOf } from '../../core/terrain/ground';
-import { grainAt } from '../camera/framing';
 import { CLICK_SLOP, LAYING_SLOP } from '../crowds';
 import { MAT, through } from '../drawing/look';
-import { ROOM, sightOf } from '../sight';
+import { presses } from '../presses';
+import { ROOM, pointedAt } from '../sight';
 import { forcedPan } from '../camera/forcedPan';
 import { groundAt, useGround } from '../terrain/useGround';
-import { pierModel } from './pierModel';
+import { pierParts } from './pierModel';
+import { lying } from './lying';
 import { trackModel } from './trackModel';
-
-const OPEN_END = new THREE.RingGeometry(6.5, 9.6, 32);
-/** There are so many of them round a turntable that they are smaller there. */
-const OPEN_PLACE = new THREE.RingGeometry(3.4, 5.4, 24);
-const spot = new THREE.Vector3();
 
 /** How near a second tap has to be to the first one, in CSS pixels, to put down what the first showed. */
 const SAME_PLACE = 32;
@@ -36,23 +34,37 @@ function keyOf(s: State): string {
   return '';
 }
 
+const OPEN_END = new THREE.RingGeometry(6.5, 9.6, 32);
+/** There are so many of them round a turntable that they are smaller there. */
+const OPEN_PLACE = new THREE.RingGeometry(3.4, 5.4, 24);
 /** A marker at every end that has nothing joined to it yet. Those in a mountain show through it. */
 function OpenEnds() {
-  const free = useStore((s) => s.topo.freePorts);
+  const { freePorts, pieces } = useStore((s) => tableSeen(s).topo);
   const buried = useStore((s) => {
-    const ground = groundOf(s.layout);
-    return ground.isLevel ? '' : s.topo.freePorts.map(({ pose }) => Number(ground.hides(pose.x, pose.y, pose.z))).join('');
+    const { layout, topo } = tableSeen(s);
+    const ground = groundOf(layout);
+    return ground.isLevel ? '' : topo.freePorts.map(({ pose }) => Number(ground.hides(pose.x, pose.y, pose.z))).join('');
   });
-  const tables = useStore((s) => s.topo.pieces);
-  return free.map(({ ref, pose }, i) => (
+  return freePorts.map(({ ref, pose }, i) => (
     <mesh
       key={`${ref.piece}:${ref.port}`}
-      geometry={getDef(tables.get(ref.piece)!.def).places ? OPEN_PLACE : OPEN_END}
+      geometry={getDef(pieces.get(ref.piece)!.def).places ? OPEN_PLACE : OPEN_END}
       material={buried[i] === '1' ? through(MAT.openEnd) : MAT.openEnd}
       position={[pose.x, pose.z + 0.4, -pose.y]}
       rotation-x={-Math.PI / 2}
     />
   ));
+}
+
+const UPRIGHT = new THREE.Matrix4();
+
+/** Part of what is held, stretched or tilted as it will be when it lies there. */
+function Part({ geometry, material, fit = UPRIGHT, at }: { geometry: THREE.BufferGeometry; material: THREE.Material; fit?: THREE.Matrix4; at: Pose }) {
+  return (
+    <group position={[at.x, at.z, -at.y]} rotation-y={at.h}>
+      <mesh geometry={geometry} material={material} matrix={fit} matrixAutoUpdate={false} />
+    </group>
+  );
 }
 
 /** A pier this near to the end that is joined is there already, under the piece that it is joined to. */
@@ -62,6 +74,7 @@ const JOINED = 30;
 function GhostPiece() {
   const ghost = useStore((s) => s.ghost);
   const port = useStore((s) => (s.tool.type === 'place' ? s.tool.port : 0));
+  const layout = useStore((s) => s.layout);
   const ground = useGround();
   if (!ghost) return null;
   const { piece, snapped, blocked } = ghost;
@@ -70,11 +83,13 @@ function GhostPiece() {
   const { x, y, z, h } = piece.pose;
   const joint = portPose(piece, port);
   const piers = piersUnder([piece], groundAt(ground)).filter((pier) => !snapped || Math.hypot(pier.x - joint.x, pier.y - joint.y) > JOINED);
+  const parts = footings({ ...layout, pieces: [...layout.pieces, piece] }, groundAt(ground), piers).flatMap((pier, i) => pierParts(pier, `${i}`));
+  const { of, fit } = lying(piece.def);
   return materials.map((wash, n) => (
     <group key={n}>
-      <mesh geometry={trackModel(piece.def).shape} material={wash} position={[x, z + 0.5, -y]} rotation-y={h} />
-      {piers.map((pier, i) => (
-        <mesh key={i} geometry={pierModel(pier).geometry} material={wash} position={[pier.x, pier.foot, -pier.y]} rotation-y={pier.h} />
+      <Part geometry={trackModel(of).shape} fit={fit} material={wash} at={{ x, y, z: z + 0.5, h }} />
+      {parts.map(({ id, pose: at, model, fit: own }) => (
+        <Part key={id} geometry={model.geometry} fit={own} material={wash} at={at} />
       ))}
     </group>
   ));
@@ -129,25 +144,26 @@ export function BuildLayer() {
 
   // The mouse is followed on the plane of the table top, whatever it is over.
   const pointed = ({ ray, camera }: ThreeEvent<MouseEvent>, tell: typeof pointerAt): void => {
-    const sight = sightOf(ray);
-    if (sight) tell(sight.x, sight.y, sight.lean, grainAt(camera as THREE.PerspectiveCamera, spot.set(sight.x, 0, -sight.y), get().size.height));
+    const at = pointedAt(ray, camera, get().size.height);
+    if (at) tell(at.x, at.y, at.lean, at.grain);
   };
 
   /** Remember where a press on the table fell, for the click that follows it. */
   const rememberPress = (clientX: number, clientY: number, ray: THREE.Ray): void => {
-    const sight = sightOf(ray);
-    if (!sight) return;
-    const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
-    pointerAt(sight.x, sight.y, sight.lean, grainSize);
-    lastDown.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key: keyOf(useStore.getState()) };
+    const at = pointedAt(ray, camera, size.height);
+    if (!at) return;
+    pointerAt(at.x, at.y, at.lean, at.grain);
+    lastDown.current = { clientX, clientY, x: at.x, y: at.y, lean: at.lean, grain: at.grain, key: keyOf(useStore.getState()) };
   };
 
   const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    presses.tell(null, e);
     if (!android || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
     rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (presses.spent) return;
     if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
     if (panEpoch.current !== forcedPan.epoch) {
       preview.current = null;
@@ -171,22 +187,21 @@ export function BuildLayer() {
         return;
       }
       // A click without the press we saw (an accessibility click, say): the click itself shows the place first.
-      const sight = sightOf(e.ray);
-      if (!sight) return;
+      const at = pointedAt(e.ray, camera, size.height);
+      if (!at) return;
       const clientX = e.nativeEvent.clientX;
       const clientY = e.nativeEvent.clientY;
-      const grainSize = grainAt(camera, spot.set(sight.x, 0, -sight.y), size.height);
       if (shown && shown.key === key && Math.hypot(shown.clientX - clientX, shown.clientY - clientY) <= SAME_PLACE) {
         preview.current = null;
         pointerAt(shown.x, shown.y, shown.lean, shown.grain);
         clickTable(shown.x, shown.y, shown.lean, shown.grain);
       } else {
-        preview.current = { clientX, clientY, x: sight.x, y: sight.y, lean: sight.lean, grain: grainSize, key };
+        preview.current = { clientX, clientY, x: at.x, y: at.y, lean: at.lean, grain: at.grain, key };
       }
       return;
     }
-    const slop = state.tool.type === 'select' && !state.placingTrain ? CLICK_SLOP : LAYING_SLOP;
-    if (e.delta <= slop) pointed(e, clickTable);
+    const isLaying = state.tool.type === 'place' || state.tool.type === 'scenery' || state.placingTrain;
+    if (e.delta <= (isLaying ? LAYING_SLOP : CLICK_SLOP)) pointed(e, clickTable);
   };
 
   // A finger that goes straight down does not move first, and the event system may not pass the

@@ -1,5 +1,6 @@
 import { type Drawer as DrawerId, useStore } from '../../app/store';
 import { Drawer } from '../Drawer';
+import { nativeOnly } from '../../app/nativeMode';
 import { AiLayouts } from './AiLayouts';
 import { MyLayouts } from './MyLayouts';
 import { Samples } from './Samples';
@@ -14,11 +15,12 @@ const SHELVES: { id: DrawerId; name: string; about: string }[] = [
 export function Layouts() {
   const drawer = useStore((s) => s.drawer);
   const toggleDrawer = useStore((s) => s.toggleDrawer);
-  const open = SHELVES.find(({ id }) => id === drawer) ?? SHELVES[0];
+  const shelves = nativeOnly.on ? SHELVES.filter(({ id }) => id !== 'ai') : SHELVES;
+  const open = shelves.find(({ id }) => id === drawer) ?? shelves[0];
   return (
     <Drawer name="layouts" title="布局" about={open.about}>
       <div className="segmented wide" role="tablist" aria-label="哪些布局">
-        {SHELVES.map(({ id, name }) => (
+        {shelves.map(({ id, name }) => (
           <button key={id} role="tab" aria-selected={id === open.id} onClick={() => id === open.id || toggleDrawer(id)}>
             {name}
           </button>

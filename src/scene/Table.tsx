@@ -8,13 +8,12 @@ import { PAINT } from './drawing/look';
 import { usePace } from './drawing/pacing';
 import { GRADES } from './drawing/quality';
 import { sun } from './drawing/sun';
+import { useDaylight } from './daylight';
 import { BOARD_THICKNESS, sheetPlane } from './ground';
 import { Terrain } from './terrain/Terrain';
 
 /** What everything stands on, and the light that falls on it. */
 
-/** Where the light comes from, seen from the middle of the table: over the left shoulder, as a draughtsman has it. */
-const FROM = new THREE.Vector3(-1250, 2100, 1500);
 /** The tallest houses. */
 const TALL = 220;
 /** Millimetres to a pixel of the shadows, at the least: they are less sharp on a very large table, or where not much can be done. */
@@ -26,25 +25,27 @@ export function Light() {
   const hilly = useStore((s) => !!s.layout.terrain);
   const most = usePace((s) => GRADES[s.step.grade].shadows);
   const invalidate = useThree((s) => s.invalidate);
+  const from = useDaylight((s) => s.from);
   const light = useMemo(sun, []);
   useEffect(() => () => light.dispose(), [light]);
 
   useLayoutEffect(() => {
     const [width, depth] = [widthOf(board), depthOf(board)];
+    const way = new THREE.Vector3(...from);
     const middle = new THREE.Vector3(board.west + width / 2, 0, -board.south - depth / 2);
-    const along = FROM.clone().normalize();
+    const along = way.clone().normalize();
     const spread = (Math.abs(along.x) * width + Math.abs(along.z) * depth) / 2;
     // A directional light's shadow camera has to stand outside the whole table, or the far edge falls behind it.
-    const back = Math.max(0, spread + 600 - FROM.length());
-    const lightReach = FROM.length() + back;
+    const back = Math.max(0, spread + 600 - way.length());
+    const lightReach = way.length() + back;
     // A large table and its hills need the shadow camera to see all the way past the far edge.
     const far = Math.max(7000, Math.ceil(lightReach + spread + 200 + TALL + (hilly ? HIGHEST : 0)));
     light.target.position.copy(middle);
-    light.position.copy(middle).add(FROM).addScaledVector(along, back);
+    light.position.copy(middle).add(way).addScaledVector(along, back);
     light.target.updateMatrixWorld();
     // the corners of the table as the light sees them, in the plane that it falls on squarely
-    const right = new THREE.Vector3(0, 1, 0).cross(FROM).normalize();
-    const up = FROM.clone().cross(right).normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(way).normalize();
+    const up = way.clone().cross(right).normalize();
     const reach = (axis: THREE.Vector3): number => (Math.abs(axis.x) * width + Math.abs(axis.z) * depth) / 2 + 60;
     const [across, low] = [reach(right), reach(up)];
     // what stands on the table reaches further up from there, but nothing reaches further down
@@ -56,7 +57,7 @@ export function Light() {
     camera.updateProjectionMatrix();
     light.shadow.normalBias = (1.2 * grain) / GRAIN;
     invalidate();
-  }, [board, hilly, most, light, invalidate]);
+  }, [board, hilly, most, light, from, invalidate]);
 
   return (
     <>

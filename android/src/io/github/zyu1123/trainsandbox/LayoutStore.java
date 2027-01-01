@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.util.Log;
 
@@ -60,9 +61,42 @@ final class LayoutStore {
         this.resolver = this.context.getContentResolver();
         this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         File external = this.context.getExternalFilesDir(null);
-        File base = external != null ? external : this.context.getFilesDir();
-        this.usual = new File(base, "layouts");
+        if (external == null) {
+            external = new File(Environment.getExternalStorageDirectory(), "Android/data/" + this.context.getPackageName() + "/files");
+        }
+        this.usual = new File(external, "layouts");
+        migrateLegacy();
         cleanTemporary();
+    }
+
+    /**
+     * Transition version: read layouts left in the old internal folder or an old SAF folder, copy them
+     * into Android/data, and from then on write only there. If the old folder cannot be read, it stays
+     * as a read-only source and new layouts still go to Android/data.
+     */
+    private void migrateLegacy() {
+        try {
+            File internal = new File(context.getFilesDir(), "layouts");
+            if (!internal.getAbsolutePath().equals(usual.getAbsolutePath()) && internal.isDirectory()) {
+                for (Entry entry : listDirect(internal)) {
+                    File copy = new File(usual, entry.name);
+                    if (!copy.exists()) writeDirect(entry.name, entry.text, null);
+                }
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "could not copy the internal layouts", error);
+        }
+        Uri oldTree = tree();
+        if (oldTree == null) return;
+        try {
+            for (Entry entry : listSaf(oldTree, folderDoc(oldTree))) {
+                File copy = new File(usual, entry.name);
+                if (!copy.exists()) writeDirect(entry.name, entry.text, null);
+            }
+            prefs.edit().remove(KEY_TREE).remove(KEY_DOC).remove(KEY_LABEL).apply();
+        } catch (Throwable error) {
+            Log.w(TAG, "could not copy the old folder; it remains readable", error);
+        }
     }
 
     /** Files left behind by a write that was cut off are of use to nobody. */
@@ -130,10 +164,7 @@ final class LayoutStore {
     }
 
     String currentPath() {
-        Uri tree = tree();
-        if (tree == null) return usual.getAbsolutePath();
-        String label = prefs.getString(KEY_LABEL, null);
-        return label != null ? label : human(DocumentsContract.getTreeDocumentId(tree));
+        return usual.getAbsolutePath();
     }
 
     private static String human(String docId) {
@@ -285,9 +316,21 @@ final class LayoutStore {
     }
 
     private List<Entry> list() throws IOException {
+        List<Entry> out = new ArrayList<>();
         Uri tree = tree();
-        if (tree == null) return listDirect(usual);
-        return listSaf(tree, folderDoc(tree));
+        if (tree != null) {
+            try {
+                out.addAll(listSaf(tree, folderDoc(tree)));
+            } catch (Throwable error) {
+                Log.w(TAG, "could not read the old folder", error);
+            }
+        }
+        List<Entry> fresh = listDirect(usual);
+        Set<String> names = new HashSet<>();
+        for (Entry entry : fresh) names.add(norm(entry.name));
+        out.removeIf((entry) -> names.contains(norm(entry.name)));
+        out.addAll(fresh);
+        return out;
     }
 
     /** What the page's layoutFolder.read() gets. */
@@ -439,9 +482,7 @@ final class LayoutStore {
         if (text == null || !validName(name)) return null;
         if (old != null && !validName(old)) return null;
         try {
-            Uri tree = tree();
-            if (tree == null) return writeDirect(name, text, old);
-            return writeSaf(tree, folderDoc(tree), name, text, old);
+            return writeDirect(name, text, old);
         } catch (Throwable e) {
             Log.w(TAG, "could not write a layout", e);
             return null;
@@ -452,26 +493,18 @@ final class LayoutStore {
     boolean remove(String name) {
         if (!validName(name)) return false;
         try {
-            Uri tree = tree();
-            if (tree == null) {
-                if (!usual.exists()) return false;
+            boolean gone = true;
+            if (usual.exists()) {
                 File[] files = usual.listFiles();
-                if (files == null) return false;
-                File file = null;
-                for (File one : files) {
-                    if (alike(one.getName(), name) && one.isFile()) {
-                        file = one;
-                        break;
+                if (files != null) {
+                    for (File one : files) {
+                        if (alike(one.getName(), name) && one.isFile()) gone = one.delete();
                     }
                 }
-                if (file == null) return true;
-                return file.delete();
             }
-            List<Child> children = children(tree, folderDoc(tree));
-            Child child = findChild(children, name);
-            if (child == null) return true;
-            if (child.dir()) return false;
-            return DocumentsContract.deleteDocument(resolver, child.uri);
+            Uri oldTree = tree();
+            if (oldTree != null) deleteFromOld(oldTree, folderDoc(oldTree), name);
+            return gone;
         } catch (Throwable e) {
             Log.w(TAG, "could not remove a layout", e);
             return false;
@@ -495,6 +528,16 @@ final class LayoutStore {
      * Returns either {"path":..., "count":n} or {"trouble":...}.
      */
     JSONObject moveTo(Uri pickedTree) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("trouble", "此版本不能更改存储位置");
+        } catch (Throwable ignored) {
+            /* nothing to say */
+        }
+        return result;
+    }
+
+    JSONObject moveToOld(Uri pickedTree) {
         JSONObject result = new JSONObject();
         List<String> made = new ArrayList<>();
         String oldTree = prefs.getString(KEY_TREE, null);

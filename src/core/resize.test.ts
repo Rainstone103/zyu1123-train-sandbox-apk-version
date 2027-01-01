@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD, type Board, DEFAULT_MOST, LEAST, MOST, boardMost, depthOf, setLargeMap, tableOf, widthOf } from './board';
+import { BOARD, type Board, LEAST, MOST, depthOf, tableOf, widthOf } from './board';
 import type { Layout } from './layout';
 import { pose } from './math';
 import { contentsOf, holding, resized, withEdge } from './resize';
@@ -11,7 +11,7 @@ describe('the size of the table', () => {
   it('grows and shrinks evenly to both sides', () => {
     const empty = laid(BOARD);
     expect(resized(empty, 3600, 900)).toEqual(tableOf(3600, 900));
-    expect(resized(empty, 5, 99999)).toEqual(tableOf(LEAST, DEFAULT_MOST));
+    expect(resized(empty, 5, 99999)).toEqual(tableOf(LEAST, MOST));
     // one that is off the middle stays where it is
     expect(resized({ ...empty, board: { west: 0, east: 1000, south: 0, north: 500 } }, 800, 500)).toEqual({ west: 100, east: 900, south: 0, north: 500 });
   });
@@ -40,18 +40,8 @@ describe('the size of the table', () => {
     expect(withEdge(layout, 'east', 0)).toEqual({ ...BOARD, east: 190 });
     expect(withEdge(layout, 'west', 0)).toEqual({ ...BOARD, west: -110 });
     expect(withEdge(layout, 'north', -900)).toEqual({ ...BOARD, north: 10 });
-    expect(withEdge(layout, 'south', -9000)).toEqual({ ...BOARD, south: 600 - DEFAULT_MOST });
+    expect(withEdge(layout, 'south', -9000)).toEqual({ ...BOARD, south: 600 - MOST });
     expect(withEdge(laid(BOARD), 'west', 1190)).toEqual({ ...BOARD, west: 1200 - LEAST });
-  });
-
-  it('can be made larger when the large-map mod is on', () => {
-    setLargeMap(true);
-    try {
-      expect(boardMost()).toBe(MOST);
-      expect(resized(laid(BOARD), 5, 99999)).toEqual(tableOf(LEAST, MOST));
-    } finally {
-      setLargeMap(false);
-    }
   });
 
   it('takes in what a damaged table would have left outside', () => {
