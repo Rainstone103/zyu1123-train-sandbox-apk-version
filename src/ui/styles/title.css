@@ -303,8 +303,10 @@ html.wallpaper .laying {
   padding: 9px 12px;
   border: 1px solid rgba(48, 39, 30, 0.28);
   border-radius: 10px;
-  background: rgba(247, 240, 220, 0.88);
-  box-shadow: 0 4px 14px rgba(48, 39, 30, 0.12);
+  background: rgba(247, 240, 220, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 4px 18px rgba(48, 39, 30, 0.14);
   color: var(--ink);
   font-size: 12.5px;
   line-height: 1.5;
@@ -316,6 +318,10 @@ html.wallpaper .laying {
 }
 
 .title-notice-name {
+  color: #2196f3;
+}
+
+.title-notice-red {
   color: #c62828;
 }
 

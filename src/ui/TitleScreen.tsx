@@ -109,9 +109,9 @@ function PortNotice() {
   return (
     <aside className="title-notice" role="note">
       <p>
-        该版本为<span className="title-notice-name">花雨桐</span>免费移植的APK版本
+        该版本为&lt;<span className="title-notice-name">花雨桐</span>&gt;<span className="title-notice-red">免费</span>移植的APK版本
       </p>
-      <p>原作者为微积分小学二年级就会</p>
+      <p>原作者为&lt;<span className="title-notice-name">微积分小学二年级就会</span>&gt;</p>
       <p>如从其他渠道获取，请举报</p>
     </aside>
   );
