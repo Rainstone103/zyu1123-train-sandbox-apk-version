@@ -98,6 +98,25 @@ function twoTitleSamples(): [string, string] {
   return [first, second];
 }
 
+/** A small attribution note for the first fifteen seconds of the title page, never shown once the table is open. */
+function PortNotice() {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpen(false), 15_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!open) return null;
+  return (
+    <aside className="title-notice" role="note">
+      <p>
+        该版本为&lt;<span className="title-notice-name">花雨桐</span>&gt;<span className="title-notice-red">免费</span>移植的APK版本
+      </p>
+      <p>原作者为&lt;<span className="title-notice-name">微积分小学二年级就会</span>&gt;</p>
+      <p>如从其他渠道获取，请举报</p>
+    </aside>
+  );
+}
+
 /** The page before the table: two live scenes run behind the title; they crossfade every 20 seconds. */
 export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; bare?: boolean; view?: Seat; hold?: number }) {
   const [settings, setSettings] = useState(false);
@@ -213,6 +232,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
       {!bare && (
         <>
           <div className="title-scene-note">桌上的一段铁道</div>
+          <PortNotice />
           <div className="title-side">
             <section className="title-card">
               <div className="title-brand">
