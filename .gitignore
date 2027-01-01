@@ -6,3 +6,5 @@ android/build
 android/assets
 *.keystore
 .DS_Store
+
+_build*.log
