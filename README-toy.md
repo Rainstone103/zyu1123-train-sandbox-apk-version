@@ -4,7 +4,7 @@
 `main` 继续维护 Android APK；本分支在 `toy/` 下放 B站 Toy 的完整源码和已构建的 `toy/dist/`，不改动 Android 主线的构建。
 
 - 当前 Toy 版本：**1.2.0.v015**（基于上游 Windows 版 1.2.0；Btoy 与 CF 版本统一）
-- 发布状态：v001–v008、v010–v014 已上线（v009 跳过）；v015 同步 APK v024 壁纸功能，CF 使用双 iframe 标题页
+- 发布状态：v001–v008、v010–v015 均已审核通过并上线（v009 跳过）；Btoy 网页版保留壁纸图片下载，CF 使用双 iframe 标题页且不含壁纸 mod
 - 原版：zyu1123 / train-sandbox，B站 UID **175974006**
 - Android / 触屏适配：Rainstone103
 - Toy 移植：AI 搬运与适配，非官方版本
