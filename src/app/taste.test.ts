@@ -36,12 +36,15 @@ describe('the high settings', () => {
     expect(taste.autoSnap).toBe(true);
     expect(taste.noCollision).toBe(false);
     expect(taste.largeMap).toBe(false);
+    expect(taste.cabRotate).toBe(true);
     taste.setAutoSnap(false);
     taste.setNoCollision(true);
     taste.setLargeMap(true);
+    taste.setCabRotate(false);
     taste = await opened();
     expect(taste.autoSnap).toBe(false);
     expect(taste.noCollision).toBe(true);
     expect(taste.largeMap).toBe(true);
+    expect(taste.cabRotate).toBe(false);
   });
 });

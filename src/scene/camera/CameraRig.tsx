@@ -14,6 +14,7 @@ import { type Area, type Stand, areaOf, frameUp, grainAt, landmarks, placesOf } 
 import { overHills } from './hills';
 import { titleSnap, titleViewOffset } from '../../app/title';
 import { useCabTurn } from '../../app/cabTurn';
+import { useTaste } from '../../app/taste';
 import { forcedPan } from './forcedPan';
 import { Helm, steerOver, steerRound } from './steering';
 
@@ -160,6 +161,7 @@ export function CameraRig() {
   const get = useThree((s) => s.get);
   const canvasSize = useThree((s) => s.size);
   const cabAim = useCabTurn((s) => s.turn);
+  const cabRotate = useTaste((s) => s.cabRotate);
   const wallpaperScene = new URLSearchParams(location.search).has('wallpaper');
   const flight = useRef<Flight | null>(null);
   const glide = useRef<Glide | null>(null);
@@ -226,6 +228,10 @@ export function CameraRig() {
   useEffect(() => {
     useCabTurn.getState().setTurn(0);
   }, [seat, chosen]);
+
+  useEffect(() => {
+    if (!cabRotate) useCabTurn.getState().setTurn(0);
+  }, [cabRotate]);
 
   useEffect(() => {
     invalidate();
@@ -521,7 +527,7 @@ export function CameraRig() {
       const rest = Math.abs(off) > 1.5 ? 0 : off * Math.exp(-time / GLANCE);
       looking.current = heading + rest;
       camera.position.copy(eyes);
-      const look = looking.current + cabTurn.current + cabAim * (Math.PI / 2);
+      const look = looking.current + cabTurn.current + (cabRotate ? cabAim : 0) * (Math.PI / 2);
       controls.target.set(
         eyes.x + Math.cos(look) * ahead,
         eyes.y - down,

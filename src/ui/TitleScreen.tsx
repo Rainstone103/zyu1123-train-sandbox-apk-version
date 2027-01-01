@@ -24,9 +24,11 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
   const largeMap = useTaste((s) => s.largeMap);
+  const cabRotate = useTaste((s) => s.cabRotate);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
   const setLargeMap = useTaste((s) => s.setLargeMap);
+  const setCabRotate = useTaste((s) => s.setCabRotate);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -78,6 +80,12 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           largeMap ? '桌面最大可达 9600 × 9600 mm。' : '桌面最大可达 4800 × 4800 mm；打开可到 9600 × 9600 mm。',
           largeMap,
           setLargeMap,
+        )}
+        {row(
+          '车头旋转 mod',
+          cabRotate ? '车头视角显示左转90°、回正、右转90°按钮。' : '车头视角只保留原来的左右拖动微调（±20°）。',
+          cabRotate,
+          setCabRotate,
         )}
         <section className="title-setting">
           <div className="title-setting-head">

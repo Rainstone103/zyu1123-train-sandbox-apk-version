@@ -7,6 +7,7 @@ import { jot, recall } from './memo';
 const POINTS = 'train-sandbox:points';
 const AUTO_SNAP = 'train-sandbox:auto-snap';
 const NO_COLLISION = 'train-sandbox:no-collision';
+const CAB_ROTATE = 'train-sandbox:cab-rotate';
 
 interface Taste {
   /** The way that points are set is marked so boldly that it can be told from the other end of the table. */
@@ -17,10 +18,13 @@ interface Taste {
   noCollision: boolean;
   /** The table may be made as large as 9600 mm each way instead of 4800. */
   largeMap: boolean;
+  /** The driver's window has the left/straight/right 90° buttons. */
+  cabRotate: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
   setLargeMap(on: boolean): void;
+  setCabRotate(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
@@ -28,6 +32,7 @@ export const useTaste = create<Taste>()((set) => ({
   autoSnap: recall(AUTO_SNAP) !== 'off',
   noCollision: recall(NO_COLLISION) === 'on',
   largeMap: recall(LARGE_MAP) === 'on',
+  cabRotate: recall(CAB_ROTATE) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -44,5 +49,9 @@ export const useTaste = create<Taste>()((set) => ({
     jot(LARGE_MAP, on ? 'on' : 'off');
     setLargeMap(on);
     set({ largeMap: on });
+  },
+  setCabRotate: (on) => {
+    jot(CAB_ROTATE, on ? 'on' : 'off');
+    set({ cabRotate: on });
   },
 }));
