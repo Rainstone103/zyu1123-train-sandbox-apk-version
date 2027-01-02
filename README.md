@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v057**）
-- 当前源码版本：**1.3.0.v066**（上游 1.3.0；versionCode 10300066）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v067**（上游 1.3.0；versionCode 10300067）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -157,6 +157,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v064`（内部版）：“活城市”路径生成一次、按 20fps 固定步长推进（60fps 每 3 帧一步），并支持在游戏内“模组”面板直接开关；右下角置顶显示当前 FPS，黑色，字号 4（4vmin）。
 - `v065`（内部版）：FPS 改为逻辑帧率（显示实际画的逻辑帧，不跟屏幕刷新率虚高）；Android 申请 120Hz 高刷；修正东西向车辆朝向；活城市暂停时保留车辆当前位置；活城市车船移动时仍按 60 帧绘制。
 - `v066`（内部版）：移除自动画质，改为纯手动“流畅 / 均衡 / 精细”；默认精细，旧版保存的“自动”会回落到精细。
+- `v067`（内部版）：FPS 在画面完全静止、没有逻辑重绘时显示当前设定的逻辑帧率，不再一直显示 0；活动时仍显示实际逻辑帧率。
 
 ## 致谢
 
