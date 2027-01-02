@@ -14,6 +14,7 @@ interface Progress {
   arrived: boolean;
   dwell: number;
   done: boolean;
+  picked: boolean;
 }
 
 const setTrain = (id: number, patch: { throttle?: number; direction?: 1 | -1 }): void => {
@@ -56,7 +57,7 @@ export function DispatcherRuntime() {
         if (!run || !moving) continue;
         let state = progress.current.get(train.id);
         if (!state || state.plan !== plan) {
-          state = { plan, index: 0, arrived: false, dwell: 0, done: false };
+          state = { plan, index: 0, arrived: false, dwell: 0, done: false, picked: false };
           progress.current.set(train.id, state);
         }
         if (state.done) {
@@ -90,33 +91,27 @@ export function DispatcherRuntime() {
           if (state.index >= plan.stops.length) state.done = true;
           continue;
         }
-        const body = run.poses[0].body;
-        const length = run.units[0].length;
-        const direction = train.direction;
-        const fx = Math.cos(body.h) * direction;
-        const fy = -Math.sin(body.h) * direction;
-        const front = { x: body.x + fx * length / 2, y: body.y + fy * length / 2 };
-        const dx = platform.x - front.x;
-        const dy = platform.y - front.y;
-        const dist = Math.hypot(dx, dy);
-        const ahead = dx * fx + dy * fy;
+        // Use the nearest car, not a front end that depends on which way the train is set.
+        const dist = Math.min(...run.poses.map((car) => Math.hypot(platform.x - car.body.x, platform.y - car.body.y)));
         const speed = Math.abs(moving.v);
-        const atPlatform = dist < 58 && speed < 0.9;
-        if (atPlatform || (dist < 12 && speed < 3)) {
+        if (!state.picked) {
+          state.picked = true;
+          // Choose a heading once when the plan starts. After that, the train keeps
+          // going round; it must not turn back whenever the station is behind it.
+          const body = run.poses[0].body;
+          const dx = platform.x - body.x;
+          const dy = platform.y - body.y;
+          const toward = dx * Math.cos(body.h) - dy * Math.sin(body.h);
+          const wantedDirection = toward >= 0 ? 1 : -1;
+          if (train.direction !== wantedDirection) setTrain(train.id, { direction: wantedDirection });
+        }
+        if (dist < 80 || (dist < 130 && speed < 3)) {
           setTrain(train.id, { throttle: 0 });
           state.arrived = true;
           state.dwell = Math.max(0, stop.dwell);
           continue;
         }
-        if (ahead < 0) {
-          if (speed < 0.9) {
-            setTrain(train.id, { direction: train.direction === 1 ? -1 : 1, throttle: 0 });
-          } else if (train.throttle) {
-            setTrain(train.id, { throttle: 0 });
-          }
-          continue;
-        }
-        const wanted = dist < 70 ? 0 : dist < 150 ? 0.18 : dist < 280 ? 0.42 : 0.85;
+        const wanted = dist < 120 ? 0 : dist < 220 ? 0.18 : dist < 360 ? 0.42 : 0.85;
         if (train.throttle !== wanted) setTrain(train.id, { throttle: wanted });
       }
       invalidate();
