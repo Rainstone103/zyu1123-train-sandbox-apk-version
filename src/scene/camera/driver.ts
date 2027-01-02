@@ -4,6 +4,7 @@ import { chosenTrain, useStore } from '../../app/store';
 import { useTaste } from '../../app/taste';
 import { useCabLook } from '../../app/cabLook';
 import { clamp, normAngle } from '../../core/math';
+import { groundOf } from '../../core/terrain/ground';
 import { isEngine } from '../../data/trains';
 import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
@@ -99,6 +100,8 @@ export class Driver {
     if (!front) return false;
     const { at, facing, turning, lean, half, back } = front;
     const { gaze, last } = this;
+    // The real lens stays the same; only the logical front view is 240° wide.
+    camera.userData.wideView = false;
     const headTurn = useTaste.getState().headTurn;
     if (headTurn && course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
     // at the other end of the train they look out on the same side of the table as before
@@ -118,13 +121,21 @@ export class Driver {
     this.last = { heading, back };
 
     const on = CLEAR + FORTH * Math.abs(Math.sin(right));
-    const aside = (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
+    // Inside a tunnel the driver keeps to the middle and to the original eye height; 1.3's lifting and side-peeking are what let the lens enter the hill.
+    const tunnel = groundOf(useStore.getState().layout).isTunnelled(at.x, -at.z);
+    const aside = tunnel ? 0 : (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
     const [cos, sin] = [Math.cos(facing), Math.sin(facing)];
     // The front window sits a quarter higher above the rails than the original driver's eye height.
-    const lift = useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
+    // The 1.3-only lift is what puts the lens into the hillside; keep the 1.2 eye height.
+    const lift = 0;
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);
+    // 1.3 sets fov 50 before this, so the old fov-only check left near at the table lens's 40 mm and clipped everything close (tunnel walls, bridge trusses, platform roofs).
+    if (camera.near !== WINDOW.near) {
+      camera.near = WINDOW.near;
+      camera.updateProjectionMatrix();
+    }
     if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
     camera.lookAt(target);
     camera.rotateZ(-0.5 * lean * Math.cos(right));

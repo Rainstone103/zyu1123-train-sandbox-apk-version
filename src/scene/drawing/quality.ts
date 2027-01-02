@@ -83,7 +83,7 @@ function choices(screen: number, finest: number): number[] {
 }
 
 /** All the ways to draw a page that a choice leaves open, the finest first. There is always one at least. */
-export function ladder(choice: Choice, { width, height, screen }: Page): Step[] {
+export function ladder(choice: Choice, { width, height, screen }: Page, score = 100): Step[] {
   const steps = (grade: Grade, rate: 30 | 60 | 120, least: number, finest = GRADES[grade].finest, most = GRADES[grade].most): Step[] => {
     const room = Math.sqrt((most * 1e6) / Math.max(width * height, 1));
     const list = choices(screen, Math.min(finest, room));
@@ -92,6 +92,8 @@ export function ladder(choice: Choice, { width, height, screen }: Page): Step[] 
   };
   switch (choice) {
     case 'auto':
+      if (score < 45) return steps('smooth', 30, 0);
+      if (score < 65) return [...steps('balanced', 60, BLURRED), ...steps('smooth', 30, 0)];
       return [...steps('fine', 60, SHARP), ...steps('balanced', 60, BLURRED), ...steps('smooth', 30, 0)];
     // Whoever wants it as fine as can be has rather fewer pictures than coarser ones.
     // A phone WebView has a fine glass but not a computer's graphics: on Android the

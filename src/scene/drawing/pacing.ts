@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { scoreDevice } from '../../app/device';
 import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
@@ -25,10 +26,14 @@ export function cardName(gl: WebGLRenderingContext | WebGL2RenderingContext): st
 
 interface Pacing {
   pace: Pace;
+  /** Whether this device looks like a low-end phone; null until the context has been met. */
+  lowEnd: boolean | null;
+  /** Its performance score, zero to one hundred; null until the context has been met. */
+  score: number | null;
   /** How the scene is drawn at the moment. */
   step: Step;
   choice: Choice;
-  choose(choice: Choice): void;
+  choose(choice: Choice, remember?: boolean): void;
   /** Begin with what the name of the graphics card says, unless this computer is known already. */
   meet(gl: WebGLRenderingContext | WebGL2RenderingContext): void;
   /** Take over what the pace has come to. */
@@ -41,24 +46,32 @@ export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
   // Phones range from fast to very slow; let the pace learn what this one can draw.
   const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'auto';
-  const pace = new Pace(known ?? undefined, choice);
+  // A middle score until the scene can tell us the real one.
+  const pace = new Pace(known ?? undefined, choice, 55);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */
   const remember = (): void => {
     if (!pace.card.isHeldUp) jot(CARD, String(pace.card));
   };
   return {
     pace,
+    lowEnd: null,
+    score: null,
     step: pace.step,
     choice,
-    choose: (wanted) => {
-      jot(QUALITY, wanted);
+    choose: (wanted, remember = true) => {
+      if (remember) jot(QUALITY, wanted);
       pace.choose(wanted);
       set({ choice: wanted, step: pace.step });
     },
     meet: (gl) => {
-      const own = known ? '' : cardName(gl);
+      const renderer = cardName(gl);
+      const own = known ? '' : renderer;
       const able = NAMES.find(([name]) => name.test(own))?.[1];
       if (able) pace.card = new Card(able);
+      const score = scoreDevice(gl, renderer);
+      pace.setScore(score);
+      const low = score < 45;
+      if (get().score !== score || get().lowEnd !== low) set({ score, lowEnd: low });
     },
     settle: () => {
       if (get().step === pace.step) return;

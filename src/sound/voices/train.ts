@@ -135,6 +135,8 @@ export class TrainVoice {
   private readonly makers: number[];
   /** How far behind the front of the train the middle of every vehicle is. */
   private readonly middles: number[] = [];
+  /** The whole train, for keeping the mod's joint knocks in separated groups. */
+  private readonly length: number;
   private readonly parts: Part[] = [];
   private readonly rolling: Rolling;
   private readonly stops: Stops;
@@ -168,6 +170,7 @@ export class TrainVoice {
       this.middles.push(head + length / 2);
       head += length + gap;
     }
+    this.length = head;
 
     if (drive.motors || drive.mains) this.parts.push(new Motoring(drive, this.engine));
     if (drive.diesel) this.parts.push(new Engines(drive.diesel, this.engine));
@@ -247,8 +250,9 @@ export class TrainVoice {
       for (const { blast } of this.blasts) blast.doppler(rate, now);
     }
 
-    const hard = knocking(doing) * (useTaste.getState().railSound ? 1.35 : 1);
-    return knocksOf(topo, moving.at, doing.moved, axles).map((knock): Strike => {
+    const railSound = useTaste.getState().railSound;
+    const hard = knocking(doing) * (railSound ? 1.35 : 1);
+    return knocksOf(topo, moving.at, doing.moved, axles, railSound ? this.length : 0).map((knock): Strike => {
       const { route, front } = moving.at;
       const spot = poseOnRoute(topo, route, front - axles[knock.axle]);
       const covered = isRoofed(knock.frame, spot);

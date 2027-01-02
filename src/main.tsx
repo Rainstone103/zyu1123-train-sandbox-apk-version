@@ -4,7 +4,6 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
-import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { startHeyboxContainer } from './heybox/container';
 import { startHeyboxOrientation } from './heybox/orientation';
@@ -34,7 +33,6 @@ if (document.createElement('canvas').getContext('webgl2')) {
   startAutosave();
   void useStore.getState().lookAgain();
   startSound();
-  startTitleDemo();
   expose({ useStore, sim });
   // Handles for poking at the running app from a debugger, when the page is opened with ?debug.
   if (new URLSearchParams(location.search).has('debug')) {

@@ -1,12 +1,22 @@
 import heyboxVersion from '../../heybox-version.txt?raw';
 import { useEffect, useState } from 'react';
 import { useStore } from '../app/store';
-import { continueSandbox, newSandbox, nextTitleDemo, prepareNextTitleDemo, startTitleDemo } from '../app/title';
+import { continueSandbox, newSandbox } from '../app/title';
 import { hasPlayed } from '../app/firstRun';
-import { runSim } from '../app/sim';
 import { useTaste } from '../app/taste';
 import { isTouchDevice } from '../heybox/sdk';
 import { Logo } from './TopBar';
+import title1 from './assets/title/title-1.webp';
+import title2 from './assets/title/title-2.webp';
+import title3 from './assets/title/title-3.webp';
+import title4 from './assets/title/title-4.webp';
+import title5 from './assets/title/title-5.webp';
+import title6 from './assets/title/title-6.webp';
+import title7 from './assets/title/title-7.webp';
+import title8 from './assets/title/title-8.webp';
+
+/** The title stills: 1, 5 and 7 were chosen by the maintainer; the other five are scenes from this version. */
+const TITLE_SLIDES = [title1, title2, title3, title4, title5, title6, title7, title8];
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
 function Choice({ name, about, primary, quit, onClick }: { name: string; about: string; primary?: boolean; quit?: boolean; onClick(): void }) {
@@ -114,77 +124,24 @@ function PortNotice() {
   );
 }
 
-/** The page before the table: the table that is in the cache is still seen and still moves behind it. */
+/** The page before the table. The Heybox mini-program cannot use iframes, so the eight scene stills
+ *  cycle every three seconds, like the simple APK release. */
 export function TitleScreen({ onEnter }: { onEnter(): void }) {
   const [settings, setSettings] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [fade, setFade] = useState(false);
-  // The first sandbox is built and running at once; its loading message stays for 15 s.
+  const [slide, setSlide] = useState(0);
   useEffect(() => {
-    startTitleDemo();
-    let cancelled = false;
-    let poll = 0;
-    let min = 0;
-    const release = (): void => {
-      if (cancelled) return;
-      if (!document.querySelector('.scene[data-drawn]')) {
-        poll = window.setTimeout(release, 100);
-        return;
-      }
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (!cancelled) setReady(true);
-        }),
-      );
-    };
-    min = window.setTimeout(release, 20_000);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(min);
-      window.clearTimeout(poll);
-    };
+    const timer = window.setInterval(() => setSlide((one) => (one + 1) % TITLE_SLIDES.length), 3000);
+    return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    let built = 0;
-    let swap = 0;
-    let settle = 0;
-    let timer = 0;
-    const schedule = (): void => {
-      // The next scene is ready a whole title segment (15 s) before it is needed.
-      built = window.setTimeout(prepareNextTitleDemo, 0);
-      timer = window.setTimeout(() => {
-        setFade(true);
-        swap = window.setTimeout(() => {
-          nextTitleDemo();
-          // Let the next scene run for 20 seconds behind the curtain before it is seen.
-          runSim(20);
-          // Stay covered until the new seat and simulation have been drawn for a moment.
-          settle = window.setTimeout(() => {
-            setFade(false);
-            schedule();
-          }, 200);
-        }, 600);
-      }, 15_000);
-    };
-    schedule();
-    return () => {
-      window.clearTimeout(built);
-      window.clearTimeout(timer);
-      window.clearTimeout(swap);
-      window.clearTimeout(settle);
-    };
-  }, [ready]);
-
   return (
     <div className="title-screen" role="dialog" aria-label="标题页">
-      {!ready && (
-        <div className="title-prelude">
-          <p className="laying">正在摆桌子……</p>
+      <div className="title-backdrop">
+        <div className="title-carousel" aria-hidden>
+          {TITLE_SLIDES.map((still, at) => (
+            <img key={at} src={still} data-on={at === slide || undefined} alt="" />
+          ))}
         </div>
-      )}
-      <div className="title-fade" data-on={fade || undefined} aria-hidden />
+      </div>
       <div className="title-scene-note">桌上的一段铁道</div>
       <PortNotice />
       <div className="title-side">
