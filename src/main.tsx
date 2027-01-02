@@ -44,6 +44,20 @@ if (document.createElement('canvas').getContext('webgl2')) {
     );
     requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
   } else if (params.has('wallpaper')) {
+    // With the live-wallpaper mod switched off the service shows only blank paper.
+    let wallpaperOff = false;
+    try {
+      wallpaperOff = localStorage.getItem('train-sandbox:wallpaper') === 'off';
+    } catch {
+      // without storage the wallpaper is still allowed
+    }
+    if (wallpaperOff) {
+      createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+          <div className="app wallpaper" />
+        </StrictMode>,
+      );
+    } else {
     // The live wallpaper runs the saved current scene. It keeps the chosen train and runs one fixed view.
     const view = requestedView === 'cab' || requestedView === 'table' ? requestedView : 'beside';
     const fpsParam = params.get('fps');
@@ -98,6 +112,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
         </div>
       </StrictMode>,
     );
+    }
   } else {
     startAutosave();
     void useStore.getState().lookAgain();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sim } from '../../app/fleet';
 import { chosenTrain, useStore } from '../../app/store';
+import { useTaste } from '../../app/taste';
 import { clamp, normAngle } from '../../core/math';
 import { isEngine } from '../../data/trains';
 import { TRACK } from '../drawing/look';
@@ -81,11 +82,15 @@ export class Driver {
     if (!front) return false;
     const { at, facing, turning, lean, half, back } = front;
     const { gaze, last } = this;
-    if (course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
+    const headTurn = useTaste.getState().headTurn;
+    if (headTurn && course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
     // at the other end of the train they look out on the same side of the table as before
     if (last && last.back !== back) gaze.mirror();
-    const isTurning = gaze.step(dt, !!course);
-    const { right, up } = gaze.now;
+    // with the mod off there is no turning; the head goes back to straight ahead
+    if (!headTurn) gaze.ahead();
+    const isTurning = gaze.step(dt, headTurn && !!course);
+    const right = headTurn ? gaze.now.right : 0;
+    const up = headTurn ? gaze.now.up : 0;
 
     // the driver looks where the track goes, but out at the side everything goes by as the train turns
     const wanted = facing + 1.4 * turning * Math.max(Math.cos(right), 0);

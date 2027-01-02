@@ -24,8 +24,14 @@ function Choice({ name, about, primary, quit, onClick }: { name: string; about: 
 function TitleSettings({ onClose }: { onClose(): void }) {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
+  const aiSandbox = useTaste((s) => s.aiSandbox);
+  const wallpaper = useTaste((s) => s.wallpaper);
+  const headTurn = useTaste((s) => s.headTurn);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const setAiSandbox = useTaste((s) => s.setAiSandbox);
+  const setWallpaper = useTaste((s) => s.setWallpaper);
+  const setHeadTurn = useTaste((s) => s.setHeadTurn);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -41,10 +47,10 @@ function TitleSettings({ onClose }: { onClose(): void }) {
         <h3>{name}</h3>
         <div className="segmented" role="group" aria-label={name}>
           <button aria-pressed={!on} onClick={() => set(false)}>
-            关
+            禁用
           </button>
           <button aria-pressed={on} onClick={() => set(true)}>
-            开
+            启用
           </button>
         </div>
       </div>
@@ -53,9 +59,9 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   );
   return (
     <div className="title-modal" role="presentation">
-      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="创意工坊">
+      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="模组设置">
         <header className="title-settings-head">
-          <h2>创意工坊</h2>
+          <h2>模组设置</h2>
           <button className="btn small quiet" onClick={onClose}>
             关闭
           </button>
@@ -72,12 +78,22 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap,
           setAutoSnap,
         )}
-        <section className="title-setting">
-          <div className="title-setting-head">
-            <h3>实时壁纸</h3>
-          </div>
-          <LiveWallpaperButtons configure />
-        </section>
+        {row('AI沙盘', aiSandbox ? '布局里显示 AI 模型设计的沙盘页签。' : '布局里不显示 AI 沙盘页签。', aiSandbox, setAiSandbox)}
+        {row('壁纸', wallpaper ? '实时壁纸可用，并显示视角、帧率、画质和安装按钮。' : '实时壁纸停用，不显示安装按钮；实时壁纸页也不再画桌面。', wallpaper, setWallpaper)}
+        {wallpaper && (
+          <section className="title-setting">
+            <div className="title-setting-head">
+              <h3>实时壁纸</h3>
+            </div>
+            <LiveWallpaperButtons configure />
+          </section>
+        )}
+        {row(
+          '驾驶室转头',
+          headTurn ? '官方 1.3 的驾驶室转头：拖动、WASD 或双击可转头回正。' : '关掉后恢复 1.2 的固定前方视角，不能转头。',
+          headTurn,
+          setHeadTurn,
+        )}
         <section className="title-setting">
           <div className="title-setting-head">
             <h3>仅原生</h3>
@@ -261,7 +277,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
                 onEnter();
               }}
             />
-            <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 实时壁纸" onClick={() => setSettings(true)} />
+            <Choice name="创意工坊" about="模组开关 / 实时壁纸 / 仅原生" onClick={() => setSettings(true)} />
             <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
             </nav>
           </div>
