@@ -5,7 +5,7 @@ import { useDispatcher } from '../../app/dispatcher';
 import { useStore } from '../../app/store';
 import { useTaste } from '../../app/taste';
 import { logState } from '../../app/log';
-import { sortOf } from '../../core/scenery';
+import { stationsOf } from '../../app/dispatchPlatforms';
 import { running as runningMap } from '../fleet/running';
 
 interface Progress {
@@ -44,12 +44,7 @@ export function DispatcherRuntime() {
     const timer = window.setInterval(() => {
       const s = useStore.getState();
       const world = useDispatcher.getState();
-      const platforms = new Map<string, { x: number; y: number }>();
-      for (const item of s.layout.scenery) {
-        try {
-          if (sortOf(item.kind) === 'platform') platforms.set(item.id, { x: item.pose.x, y: item.pose.y });
-        } catch { /* scenery of an unknown kind cannot be a platform */ }
-      }
+      const platforms = new Map(stationsOf(s.layout.scenery).map((one) => [one.id, { x: one.x, y: one.y }]));
       for (const train of s.trains) {
         const plan = world.plans[train.id];
         if (!plan?.stops.length) {
@@ -97,11 +92,14 @@ export function DispatcherRuntime() {
         }
         const body = run.poses[0].body;
         const length = run.units[0].length;
-        const front = { x: body.x + Math.cos(body.h) * length / 2, y: body.y - Math.sin(body.h) * length / 2 };
+        const direction = train.direction;
+        const fx = Math.cos(body.h) * direction;
+        const fy = -Math.sin(body.h) * direction;
+        const front = { x: body.x + fx * length / 2, y: body.y + fy * length / 2 };
         const dx = platform.x - front.x;
         const dy = platform.y - front.y;
         const dist = Math.hypot(dx, dy);
-        const ahead = dx * Math.cos(body.h) - dy * Math.sin(body.h);
+        const ahead = dx * fx + dy * fy;
         const speed = Math.abs(moving.v);
         const atPlatform = dist < 58 && speed < 0.9;
         if (atPlatform || (dist < 12 && speed < 3)) {

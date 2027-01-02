@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v067**）
-- 当前源码版本：**1.3.0.v071**（上游 1.3.0；versionCode 10300071）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v072**（上游 1.3.0；versionCode 10300072）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -170,6 +170,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v069`（内部版）：APK 日志接口：写入 `Android/data/io.github.zyu1123.trainsandbox/logs/yyyyMMddHHmmss.log`；状态变化时立即记录，同一状态在 10s、30s、1min、2min、5min、10min 以及之后每 5min 记录一次，格式为 `INFO +HH:MM:SS.mmm 状态 (持续秒数)`。
 - `v070`（内部版）：新增“调度员”mod（站台/股道命名、时刻表停站、自动调速、折返、入库/出库，GOA4；关闭后回到 GOA2 手动）；调度表随布局保存并可删除；日志只保留最近 5 次打开，设置页可导出日志；模组页点空白关闭；语言跟随手机，中文（繁/简）用简体中文，其他语言用英语（初始英文外壳，未覆盖处回退中文）。
 - `v071`（内部版）：为调度员增加明确入口：顶栏“调度员”按钮、模组页“打开调度员面板”；编辑窗口改为独立弹窗，避免被顶栏/控制器遮挡。
+- `v072`（内部版）：调度员把连续的站台段合并成车站，数量和位置按车站读取；修正自动运行的方向判断，列车会真正按计划起步；搭建模式下提示先切到“运转”。
 
 ## 致谢
 

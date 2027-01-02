@@ -2,29 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatcher, type DispatchStop } from '../app/dispatcher';
 import { useStore } from '../app/store';
 import { useTaste } from '../app/taste';
-import { sortOf } from '../core/scenery';
+import { stationsOf } from '../app/dispatchPlatforms';
 
-const blank = (index: number) => ({ station: `站台 ${index + 1}`, code: String(index + 1), track: `股道 ${index + 1}` });
+const blank = (index: number) => ({ station: `车站 ${index + 1}`, code: String(index + 1), track: `股道 ${index + 1}` });
 
 /** Names for every platform and its track, and the timetable that drives each train. */
 export function DispatcherPanel() {
   const scenery = useStore((s) => s.layout.scenery);
   const trains = useStore((s) => s.trains);
+  const mode = useStore((s) => s.mode);
   const names = useDispatcher((s) => s.names);
   const plans = useDispatcher((s) => s.plans);
   const stored = useDispatcher((s) => s.stored);
   const running = useDispatcher((s) => s.running);
-  const platforms = useMemo(
-    () =>
-      scenery.flatMap((item) => {
-        try {
-          return sortOf(item.kind) === 'platform' ? [item] : [];
-        } catch {
-          return [];
-        }
-      }),
-    [scenery],
-  );
+  const platforms = useMemo(() => stationsOf(scenery), [scenery]);
   const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => {
     if (selected !== null && !trains.some(({ id }) => id === selected)) setSelected(trains[0]?.id ?? null);
@@ -62,13 +53,13 @@ export function DispatcherPanel() {
             const change = (patch: Partial<typeof name>): void => useDispatcher.getState().setName(platform.id, patch);
             return (
               <div className="dispatch-name" key={platform.id}>
-                <input value={name.station} placeholder={`站台 ${i + 1}`} onChange={(e) => change({ station: e.target.value })} />
+                <input value={name.station} placeholder={`车站 ${i + 1}`} onChange={(e) => change({ station: e.target.value })} />
                 <input value={name.code} placeholder="编号" onChange={(e) => change({ code: e.target.value })} />
                 <input value={name.track} placeholder={`股道 ${i + 1}`} onChange={(e) => change({ track: e.target.value })} />
               </div>
             );
           })}
-          {!platforms.length && <p>桌上还没有站台。</p>}
+          {!platforms.length && <p>桌上还没有车站。</p>}
         </div>
       </section>
 
@@ -92,7 +83,7 @@ export function DispatcherPanel() {
                   >
                     {platforms.map((platform, j) => (
                       <option key={platform.id} value={platform.id}>
-                        {names[platform.id]?.station || `站台 ${j + 1}`}
+                        {names[platform.id]?.station || `车站 ${j + 1}`}
                       </option>
                     ))}
                   </select>
@@ -122,11 +113,11 @@ export function DispatcherPanel() {
               <button className="btn quiet small" onClick={addStop} disabled={!platforms.length}>
                 + 停站
               </button>
-              <button className="btn small" aria-pressed={running} onClick={() => useDispatcher.getState().setRunning(!running)} disabled={!stops.length}>
+              <button className="btn small" aria-pressed={running} onClick={() => useDispatcher.getState().setRunning(!running)} disabled={!stops.length || (mode !== 'run' && !running)}>
                 {running ? '停止调度' : '开始调度'}
               </button>
             </div>
-            <p>按顺序到站、停站；停站秒数后继续。折返会把方向反过来，入库会把列车收进车库。运行中所有车按 GOA4 自动控制。</p>
+            <p>按顺序到站、停站；停站秒数后继续。折返会把方向反过来，入库会把列车收进车库。运行中所有车按 GOA4 自动控制。{mode !== 'run' && ' 先切到“运转”再开始调度。'}</p>
           </>
         ) : (
           <p>先往桌上放一列车。</p>
