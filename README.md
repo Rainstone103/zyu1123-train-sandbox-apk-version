@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v057**）
-- 当前源码版本：**1.3.0.v059**（上游 1.3.0；versionCode 10300059）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v060**（上游 1.3.0；versionCode 10300060）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -150,6 +150,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v057`（公开发布）：带 v056 近裁剪面修复；轮轨声 mod 的轨缝声改为每整列车一组，保持“xx xx    xx xx    xx xx”的轮对节奏，不再因轨缝过密连成一片。
 - `v058`（内部版，不发布）：修复“摘挂”按钮与速度表重叠；操作区加宽并允许换行，窄屏也不会压到右侧仪表。
 - `v059`（内部版）：大地图场景不再一次性全部挂载，改为每帧 260 件分批出现，加载期间 UI 操作保持响应；小地图仍一次显示。
+- `v060`（内部版）：修复 v058 操作区加宽导致整个控制面板被挤成多行；框选模式下单指恢复平移地图、双指画框；自由步道/小路/土路/马路改为单指拖动画线、再拖从上一终点继续、双击结束，保留原版吸附。
 
 ## 致谢
 

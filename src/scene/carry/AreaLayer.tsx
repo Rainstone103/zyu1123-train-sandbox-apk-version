@@ -67,12 +67,16 @@ function Framing() {
   const grasp = useGrasp();
   const over = useStore((s) => s.hovered !== null && pickedNow(s).includes(s.hovered));
 
-  // the left button leaves the camera alone, with Shift as well
+  // A mouse draws with the left button; one finger still pans the table. Two fingers draw a frame instead of zooming.
   useLayoutEffect(() => {
     if (!controls) return;
-    const { mouseButtons } = controls;
+    const { mouseButtons, touches } = controls;
     controls.mouseButtons = { ...mouseButtons, LEFT: null };
-    return () => void (controls.mouseButtons = mouseButtons);
+    controls.touches = { ...touches, TWO: null as unknown as THREE.TOUCH };
+    return () => {
+      controls.mouseButtons = mouseButtons;
+      controls.touches = touches;
+    };
   }, [controls]);
 
   useEffect(() => {
@@ -83,6 +87,9 @@ function Framing() {
   useEffect(() => {
     const frame = page.appendChild(Object.assign(document.createElement('div'), { className: 'marquee', hidden: true }));
     let pressed: Pressed | null = null;
+    let activeTouch: number | null = null;
+    let cameraWas = true;
+    const touchPoints = new Map<number, { x: number; y: number }>();
 
     /** Pick out all that is to be seen between the spot where the button went down and this one. */
     const draw = ({ x, y, besides }: Pressed, toX: number, toY: number): void => {
@@ -101,20 +108,38 @@ function Framing() {
     };
     const done = (): void => {
       pressed = null;
+      activeTouch = null;
+      touchPoints.clear();
       frame.hidden = true;
+      if (controls) controls.enabled = cameraWas;
     };
 
     const leave = presses.take((id, e) => {
       const { tool } = useStore.getState();
-      if (tool.type !== 'area' || e.button !== 0 || e.ctrlKey || e.metaKey) return;
+      // One finger belongs to the camera; the frame is drawn with two.
+      if (tool.type !== 'area' || e.pointerType === 'touch' || e.button !== 0 || e.ctrlKey || e.metaKey) return;
       const { left, top } = page.getBoundingClientRect();
       const taken = !e.shiftKey && id !== null && tool.picked.includes(id) ? id : null;
       pressed = { x: e.clientX - left, y: e.clientY - top, taken, high: e.point.y, besides: e.shiftKey ? tool.picked : NONE };
     });
     const ended = new AbortController();
     const { signal } = ended;
-    window.addEventListener('pointermove', ({ clientX, clientY, buttons }) => {
-      if (!pressed) return;
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || !page.contains(e.target as Node)) return;
+      touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPoints.size === 2 && !pressed) {
+        const first = touchPoints.values().next().value as { x: number; y: number };
+        const { left, top } = page.getBoundingClientRect();
+        activeTouch = e.pointerId;
+        pressed = { x: first.x - left, y: first.y - top, taken: null, high: 0, besides: NONE };
+        if (controls) {
+          cameraWas = controls.enabled;
+          controls.enabled = false;
+        }
+      }
+    }, { signal, capture: true });
+    window.addEventListener('pointermove', ({ pointerId, clientX, clientY, buttons }) => {
+      if (!pressed || (activeTouch !== null && pointerId !== activeTouch)) return;
       if (!(buttons & 1) || useStore.getState().tool.type !== 'area') return done();
       const { left, top } = page.getBoundingClientRect();
       const [x, y] = [clientX - left, clientY - top];
@@ -124,7 +149,13 @@ function Framing() {
       grasp(pressed.taken, pressed.high);
       done();
     }, { signal });
-    for (const name of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(name, done, { signal });
+    const lift = ({ pointerId, pointerType }: PointerEvent): void => {
+      if (pointerType !== 'touch') return done();
+      touchPoints.delete(pointerId);
+      if (pressed && (activeTouch === pointerId || touchPoints.size < 2)) done();
+    };
+    for (const name of ['pointerup', 'pointercancel']) window.addEventListener(name, lift as EventListener, { signal });
+    window.addEventListener('blur', done, { signal });
     window.addEventListener('keydown', ({ key }) => key === 'Escape' && done(), { signal, capture: true });
     return () => {
       leave();
