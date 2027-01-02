@@ -3,9 +3,10 @@
 ## 版本
 
 - 上游：`zyu1123/train-sandbox` 1.3.0（exe 版）
-- 起点：`Rainstone103/zyu1123-train-sandbox-apk-version` 的 `main` 分支 `1.3.0.v033`
+- 起点：`Rainstone103/zyu1123-train-sandbox-apk-version` 的 `main` 分支 `1.3.0.v036`
 - 手机版 v033：去掉搭建模式单指框选（`TouchArea`），单指拖拽改回移动视角；框选仍用顶部按钮 / `B` 键，三指平移保留。
-- 本分支：`小黑盒toy-version`，首个版本 `1.3.0.v001`
+- 手机版 v034–v036：前方/驾驶室摄像机抬高 0.25 倍；招牌贴图绘制后补一帧刷新；AI 布局地图 SVG 裁切在卡片内；标题页 15 秒作者署名浮窗（文本改为「小黑盒小程序版本」）；超宽屏标题菜单两列。v034 的 `index.html` 超宽 viewport JS 不适用于本移植的设备宽度 + CSS 舞台缩放方案，超宽屏适配由 `heybox/container.ts` 完成。
+- 本分支：`小黑盒toy-version`，当前版本 `1.3.0.v002`（清单 SemVer `1.3.1`）
 - 小程序 ID：`01a2d1c8-c251-7025-b381-af3671422eda`
 
 ## 为什么没有双 iframe 标题页

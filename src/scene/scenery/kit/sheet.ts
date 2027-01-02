@@ -29,6 +29,9 @@ const empty = (length: number): THREE.WebGLRenderTarget =>
 
 const known = { tBoard: { value: null as THREE.Texture | null }, uFrom: { value: new THREE.Vector4() }, uTo: { value: new THREE.Vector2() } };
 
+/** Called once the signs painted on the street sheet have been put there, so the picture after this one shows them. */
+export const signSheet = { onPainted: null as (() => void) | null };
+
 /** Prints one drawing. Its outermost pixels carry on into the margin. */
 export const PRINT = new Pass(
   /* glsl */ `
@@ -155,6 +158,7 @@ class StreetSheet {
     }
     this.boards = [];
     gl.setRenderTarget(picture);
+    signSheet.onPainted?.();
   }
 
   /** Go on with a longer sheet, on which there is all that is on this one. */

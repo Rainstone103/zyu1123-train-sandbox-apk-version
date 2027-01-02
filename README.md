@@ -2,7 +2,7 @@
 
 [zyu1123/train-sandbox](https://github.com/zyu1123/train-sandbox) 的小黑盒小程序移植版，非官方作品。
 
-**当前版本：`1.3.0.v001`**（上游 1.3.0，第 001 号发布版本；同步手机版 APK v033）
+**当前版本：`1.3.0.v002`**（上游 1.3.0，第 002 号发布版本；同步手机版 APK v036）
 
 - 小程序 ID：`01a2d1c8-c251-7025-b381-af3671422eda`
 - 试玩链接：<https://web.xiaoheihe.cn/tools/common_share?user_miniprogram_id=01a2d1c8-c251-7025-b381-af3671422eda>
@@ -19,7 +19,7 @@
 - 欧美与中日列车、自由摘挂与混编、最多 99 列车、长编组
 - 官方驾驶室转头、天气/季节/昼夜、观景模式、画质与性能设置
 - 我的布局 / AI 沙盘 / 示例布局、布局文件导入导出
-- 标题页单场景实时沙盘、标题场景交叉淡入淡出
+- 标题页单场景实时沙盘、标题场景交叉淡入淡出、15 秒作者署名浮窗（适配为小黑盒小程序版本）
 - 触屏操作：两下放置、搭建时单指拖动移动视角、框选按钮 / B 键框选、三指平移、双指缩放/旋转、外挂零件条
 - 无碰撞、自动吸附（可在「设置 → 高级设置」调整）
 
@@ -46,7 +46,7 @@ npm run build
 npx hb-sdk remote deploy --release-note "..."
 ```
 
-`package.json` 的 `heybox.miniProgramId` 已填好。版本号规则为 `{上游 package.json 版本}.v{三位发布序号}`，发布序号记录在 `heybox-version.txt`，界面标题和设置页显示该版本号。
+`package.json` 的 `heybox.miniProgramId` 已填好。版本号规则为 `{上游 package.json 版本}.v{三位发布序号}`，发布序号记录在 `heybox-version.txt`，界面标题和设置页显示该版本号。由于 hb-sdk 要求 `package.json.version` 为合法 SemVer，第二次及以后发布的清单版本会递增（本次为 `1.3.1`），界面与仓库版本仍显示 `1.3.0.v002`。
 
 ## 目录
 

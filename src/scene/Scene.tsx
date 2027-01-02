@@ -28,6 +28,7 @@ import { PortraitStudio } from './portraits/PortraitStudio';
 import { Roads } from './roads/Roads';
 import { Crossings } from './scenery/Crossings';
 import { Scenery } from './scenery/Scenery';
+import { signSheet } from './scenery/kit/sheet';
 import { Signals } from './signals/Signals';
 import { SymbolMover } from './signals/SymbolMover';
 import { PinMover } from './shown/PinMover';
@@ -66,8 +67,9 @@ function Workshop() {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     sheets.onWanted = workshop.onRing = invalidate;
+    signSheet.onPainted = invalidate;
     return () => {
-      sheets.onWanted = workshop.onRing = null;
+      sheets.onWanted = workshop.onRing = signSheet.onPainted = null;
     };
   }, [invalidate]);
   useFrame(({ gl }) => {

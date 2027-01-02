@@ -260,3 +260,53 @@
     font-size: 15px;
   }
 }
+
+/* On a 3:1 or 4:1 ultra-wide screen the height is precious and the width is plentiful. */
+@media (min-aspect-ratio: 2.7/1) {
+  .title-side {
+    width: min(440px, 48vw);
+  }
+
+  .title-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A short attribution notice on the title page only; it fades away after fifteen seconds. */
+.title-notice {
+  position: absolute;
+  z-index: 3;
+  left: calc(22px + var(--safe-left));
+  bottom: calc(44px + var(--safe-bottom));
+  width: min(440px, 50vw);
+  padding: 9px 12px;
+  border: 1px solid rgba(48, 39, 30, 0.28);
+  border-radius: 10px;
+  background: rgba(247, 240, 220, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 4px 18px rgba(48, 39, 30, 0.14);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+  animation: title-notice-in 0.35s ease-out;
+}
+
+.title-notice p {
+  margin: 0;
+}
+
+.title-notice-name {
+  color: #2196f3;
+}
+
+.title-notice-red {
+  color: #c62828;
+}
+
+@keyframes title-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
