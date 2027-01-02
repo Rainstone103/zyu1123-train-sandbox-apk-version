@@ -4,6 +4,7 @@ import { chosenTrain, useStore } from '../../app/store';
 import { useTaste } from '../../app/taste';
 import { useCabLook } from '../../app/cabLook';
 import { clamp, normAngle } from '../../core/math';
+import { groundOf } from '../../core/terrain/ground';
 import { isEngine } from '../../data/trains';
 import { TRACK } from '../drawing/look';
 import { running } from '../fleet/running';
@@ -120,10 +121,12 @@ export class Driver {
     this.last = { heading, back };
 
     const on = CLEAR + FORTH * Math.abs(Math.sin(right));
-    const aside = (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
+    // Inside a tunnel the driver keeps to the middle and to the original eye height; 1.3's lifting and side-peeking are what let the lens enter the hill.
+    const tunnel = groundOf(useStore.getState().layout).isTunnelled(at.x, -at.z);
+    const aside = tunnel ? 0 : (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
     const [cos, sin] = [Math.cos(facing), Math.sin(facing)];
     // The front window sits a quarter higher above the rails than the original driver's eye height.
-    const lift = useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
+    const lift = !tunnel && useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);
