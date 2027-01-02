@@ -44,7 +44,7 @@ const BOAT_AI: readonly Profile[] = [
   { speed: [4, 9], every: [5, 10], pause: [2.0, 6.0], chance: 0.8 },
 ];
 const SPECIAL_KINDS = new Set(['bus', 'school-bus-west', 'truck', 'trailer', 'fire-engine', 'tractor', 'digger', 'army-tank', 'army-carrier', 'army-truck', 'army-jeep', 'howitzer']);
-const TAKES_PART = 180;
+const TAKES_PART = Number.POSITIVE_INFINITY;
 
 export function isLivingItem(item: Pick<SceneryItem, 'kind'>): boolean {
   try {
