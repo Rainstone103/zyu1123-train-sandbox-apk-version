@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v057**）
-- 当前源码版本：**1.3.0.v063**（上游 1.3.0；versionCode 10300063）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v064**（上游 1.3.0；versionCode 10300064）；当前公开 Release 为 **1.3.0.v057**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -154,6 +154,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v061`（内部版）：新增“活城市”mod：造景里的车、船、行人按各自 AI 活动；低端机不处理，精细画质低于 60fps 自动暂停；车船分开计数，永久车船到边界替换、25% 追加临时车船；只在运转模式内存中活动，进入搭建/退出即还原；船始终有起伏。
 - `v062`（内部版）：“活城市”只有世界边缘 100 格以内的断头路尽头才会消失并补车船；内部断头路改为掉头继续走；处理不过来时先停止行人的 AI（行人留在原处），车和船优先。
 - `v063`（内部版）：“活城市”在精细画质掉帧时不再一刀切，按 行人 → 船 → 车 的顺序逐级暂停，车最后才停。
+- `v064`（内部版）：“活城市”路径生成一次、按 20fps 固定步长推进（60fps 每 3 帧一步），并支持在游戏内“模组”面板直接开关；右下角置顶显示当前 FPS，黑色，字号 4（4vmin）。
 
 ## 致谢
 

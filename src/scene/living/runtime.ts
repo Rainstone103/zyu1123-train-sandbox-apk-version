@@ -14,7 +14,7 @@ import type { LivingFlags } from './state';
 export type LivingSort = 'vehicle' | 'boat' | 'person';
 
 interface Point { x: number; y: number; }
-interface Route { points: Point[]; length: number; loop: boolean; deadEnd: boolean; }
+interface Route { points: Point[]; cum: number[]; length: number; loop: boolean; deadEnd: boolean; }
 interface Edge { a: number; b: number; points: Point[]; length: number; }
 interface Graph { nodes: Point[]; edges: Edge[]; adj: number[][]; }
 
@@ -104,6 +104,12 @@ function endsOf(item: SceneryItem): Point[] {
   });
 }
 
+function makeRoute(points: Point[], loop: boolean, deadEnd: boolean): Route {
+  const cum: number[] = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  return { points, cum, length: cum[cum.length - 1] ?? 0, loop, deadEnd };
+}
+
 function loopOf(item: SceneryItem): Route | null {
   const { footprint } = getSceneryDef(item.kind);
   const local: Point[] = [];
@@ -122,8 +128,8 @@ function loopOf(item: SceneryItem): Route | null {
   });
   if (!points.length) return null;
   points.push(points[0]);
-  const length = lengthOf(points);
-  return length > 3 ? { points, length, loop: true, deadEnd: false } : null;
+  const route = makeRoute(points, true, false);
+  return route.length > 3 ? route : null;
 }
 
 function buildGraph(items: readonly SceneryItem[], accept: (item: SceneryItem) => boolean): Graph {
@@ -172,27 +178,33 @@ function routeFrom(graph: Graph, start: number): Route | null {
     previous = graph.edges.indexOf(edge);
   }
   if (points.length < 2) return null;
-  const length = lengthOf(points);
-  return length > 1 ? { points, length, loop: false, deadEnd } : null;
+  const route = makeRoute(points, false, deadEnd);
+  return route.length > 1 ? route : null;
+}
+
+function segmentAt(route: Route, distance: number, hint = 0): number {
+  const d = route.loop ? ((distance % route.length) + route.length) % route.length : Math.min(Math.max(distance, 0), route.length);
+  let i = Math.min(Math.max(hint, 0), route.points.length - 2);
+  while (i < route.points.length - 2 && d > route.cum[i + 1]) i++;
+  while (i > 0 && d < route.cum[i]) i--;
+  return i;
+}
+
+function pointAt(route: Route, distance: number, segment = 0): { x: number; y: number; h: number } {
+  const d = route.loop ? ((distance % route.length) + route.length) % route.length : Math.min(Math.max(distance, 0), route.length);
+  const i = Math.min(Math.max(segment, 0), route.points.length - 2);
+  const [a, b] = [route.points[i], route.points[i + 1]];
+  const span = route.cum[i + 1] - route.cum[i];
+  const t = span > 0 ? Math.min(Math.max((d - route.cum[i]) / span, 0), 1) : 0;
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(-(b.y - a.y), b.x - a.x) };
 }
 
 function routeAt(route: Route, distance: number): { x: number; y: number; h: number } {
-  const d = route.loop ? ((distance % route.length) + route.length) % route.length : Math.min(Math.max(distance, 0), route.length);
-  let gone = 0;
-  for (let i = 1; i < route.points.length; i++) {
-    const [a, b] = [route.points[i - 1], route.points[i]];
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (d <= gone + length || i === route.points.length - 1) {
-      const t = length > 0 ? Math.min(Math.max((d - gone) / length, 0), 1) : 0;
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(-(b.y - a.y), b.x - a.x) };
-    }
-    gone += length;
-  }
-  return { x: route.points[0].x, y: route.points[0].y, h: 0 };
+  return pointAt(route, distance, segmentAt(route, distance));
 }
 
 function reverseRoute(route: Route): Route {
-  return { points: route.points.slice().reverse(), length: route.length, loop: false, deadEnd: route.deadEnd };
+  return makeRoute(route.points.slice().reverse(), false, route.deadEnd);
 }
 
 interface Entity {
@@ -203,6 +215,7 @@ interface Entity {
   placed: Placed;
   route: Route | null;
   dist: number;
+  seg: number;
   wait: number;
   drive: number;
   speed: number;
@@ -267,7 +280,7 @@ export class LivingRuntime {
         const profile = this.profileFor(kind, item.kind);
         const entity: Entity = {
           id: item.id, kind: item.kind, variant: item.variant, sort: kind, placed, route,
-          dist: 0, wait: 0, drive: this.randomBetween(profile.every), speed: this.randomBetween(profile.speed),
+          dist: 0, seg: 0, wait: 0, drive: this.randomBetween(profile.every), speed: this.randomBetween(profile.speed),
           profile, phase: Math.random() * Math.PI * 2, z: base.z, temporary: false, base,
         };
         this.add(entity);
@@ -335,7 +348,7 @@ export class LivingRuntime {
     const placed = this.makePlaced(item, base);
     const profile = this.profileFor(sort, kind);
     const entity: Entity = {
-      id, kind, variant, sort, placed, route, dist: 0, wait: 0, drive: this.randomBetween(profile.every),
+      id, kind, variant, sort, placed, route, dist: 0, seg: 0, wait: 0, drive: this.randomBetween(profile.every),
       speed: this.randomBetween(profile.speed), profile, phase: Math.random() * Math.PI * 2, z: base.z, temporary, base,
     };
     this.add(entity);
@@ -356,7 +369,25 @@ export class LivingRuntime {
 
   list(): Placed[] { return [...this.placed.values()]; }
 
-  tick(dt: number, time: number): boolean {
+  private readonly stepTime = 0.05;
+  private accumulator = 0;
+  private simulation = 0;
+
+  /** Step the whole city at a fixed 20 Hz, so a 60 fps picture only redraws it every third frame. */
+  tick(dt: number): { advanced: boolean; changed: boolean } {
+    this.accumulator += Math.min(dt, 0.1);
+    let advanced = false;
+    let changed = false;
+    while (this.accumulator >= this.stepTime) {
+      this.accumulator -= this.stepTime;
+      this.simulation += this.stepTime;
+      changed = this.step(this.stepTime) || changed;
+      advanced = true;
+    }
+    return { advanced, changed };
+  }
+
+  private step(dt: number): boolean {
     const exits: Entity[] = [];
     for (const entity of this.entities) {
       if (entity.route) {
@@ -370,8 +401,10 @@ export class LivingRuntime {
           if (entity.wait <= 0) {
             entity.dist += entity.speed * dt;
             if (entity.dist >= entity.route.length) {
-              if (entity.route.loop) entity.dist %= entity.route.length;
-              else {
+              if (entity.route.loop) {
+                entity.dist %= entity.route.length;
+                entity.seg = 0;
+              } else {
                 const end = routeAt(entity.route, entity.route.length);
                 const edge = entity.route.deadEnd && this.atEdge(end.x, end.y);
                 if (entity.sort !== 'person' && edge) {
@@ -381,15 +414,17 @@ export class LivingRuntime {
                 // A dead end inside the table is not a way out: turn round and go back.
                 entity.route = reverseRoute(entity.route);
                 entity.dist = 0;
+                entity.seg = 0;
               }
             }
           }
         }
       }
-      const at = entity.route ? routeAt(entity.route, entity.dist) : { x: entity.base.x, y: entity.base.y, h: entity.base.h };
+      if (entity.route) entity.seg = segmentAt(entity.route, entity.dist, entity.seg);
+      const at = entity.route ? pointAt(entity.route, entity.dist, entity.seg) : { x: entity.base.x, y: entity.base.y, h: entity.base.h };
       const boat = entity.sort === 'boat';
-      const bob = boat ? Math.sin(time * 1.55 + entity.phase) * 0.7 : 0;
-      const yaw = boat ? Math.sin(time * 1.1 + entity.phase) * 0.035 : 0;
+      const bob = boat ? Math.sin(this.simulation * 1.55 + entity.phase) * 0.7 : 0;
+      const yaw = boat ? Math.sin(this.simulation * 1.1 + entity.phase) * 0.035 : 0;
       entity.placed.pose = { x: at.x, y: at.y, z: entity.z + bob, h: at.h + yaw };
     }
     let changed = false;

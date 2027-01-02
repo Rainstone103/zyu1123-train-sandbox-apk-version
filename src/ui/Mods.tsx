@@ -16,10 +16,12 @@ export function Mods() {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
   const wallpaper = useTaste((s) => s.wallpaper);
+  const livingCity = useTaste((s) => s.livingCity);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const setLivingCity = useTaste((s) => s.setLivingCity);
   return (
-    <Slip name="模组" title="无碰撞、自动吸附、实时壁纸">
+    <Slip name="模组" title="无碰撞、自动吸附、活城市、实时壁纸">
       <section className="setting">
         <h3>高级设置</h3>
         <div className="segmented wide" role="group" aria-label="高级设置">
@@ -29,6 +31,13 @@ export function Mods() {
         <p>
           {noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
         </p>
+      </section>
+      <section className="setting">
+        <h3>活城市</h3>
+        <div className="segmented wide" role="group" aria-label="活城市">
+          <Toggle label="活城市" on={livingCity} set={setLivingCity} />
+        </div>
+        <p>{livingCity ? '造景里的车、船和行人会在运转模式中活动；低端机不启用，精细画质掉帧时依次暂停行人、船、车。' : '车、船和行人保持原样。'}</p>
       </section>
       {wallpaper && (
         <section className="setting">

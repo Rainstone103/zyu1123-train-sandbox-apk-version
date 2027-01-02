@@ -28,10 +28,9 @@ function LivingLayer({ enabled }: { enabled: LivingFlags }) {
   useFrame((_, dt) => {
     const live = runtime.current;
     if (!live) return;
-    const changed = live.tick(Math.min(dt, 0.05), performance.now() / 1000);
-    const moved = live.apply(crowd);
+    const { advanced, changed } = live.tick(Math.min(dt, 0.1));
     if (changed) setPlaced(live.list());
-    if (moved) invalidate();
+    if (advanced && live.apply(crowd)) invalidate();
   });
 
   return <primitive object={crowd.group} />;
