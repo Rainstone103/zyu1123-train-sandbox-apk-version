@@ -89,14 +89,14 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           </section>
         )}
         {row(
-          '驾驶室转头',
-          headTurn ? '官方 1.3 的驾驶室转头：拖动、WASD 或双击可转头回正。' : '关掉后恢复 1.2 的固定前方视角，不能转头。',
+          '驾驶舱转头',
+          headTurn ? '官方 1.3 的驾驶舱转头：拖动、WASD 或双击可转头回正。' : '关掉后恢复 1.2 的固定前方视角，不能转头。',
           headTurn,
           setHeadTurn,
         )}
         <section className="title-setting">
           <div className="title-setting-head">
-            <h3>仅原生</h3>
+            <h3>标题页面</h3>
           </div>
           <NativeOnlyButton />
         </section>
@@ -277,7 +277,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
                 onEnter();
               }}
             />
-            <Choice name="创意工坊" about="模组开关 / 实时壁纸 / 仅原生" onClick={() => setSettings(true)} />
+            <Choice name="创意工坊" about="模组开关 / 实时壁纸 / 标题页面" onClick={() => setSettings(true)} />
             <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
             </nav>
           </div>

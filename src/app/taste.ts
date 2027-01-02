@@ -38,7 +38,7 @@ export const useTaste = create<Taste>()((set) => ({
   noCollision: !nativeOnly.on && recall(NO_COLLISION) === 'on',
   aiSandbox: !nativeOnly.on && recall(AI_SANDBOX) !== 'off',
   wallpaper: !nativeOnly.on && recall(WALLPAPER) !== 'off',
-  headTurn: !nativeOnly.on && recall(HEAD_TURN) !== 'off',
+  headTurn: nativeOnly.on || recall(HEAD_TURN) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
