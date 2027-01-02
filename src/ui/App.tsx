@@ -17,6 +17,7 @@ import { TrainShed } from './shed/TrainShed';
 import { SignalSymbols } from './SignalSymbols';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
+import { Fps } from './Fps';
 import { TitleScreen } from './TitleScreen';
 import { HeyboxNotice } from './HeyboxNotice';
 import { TopBar } from './TopBar';
@@ -73,6 +74,7 @@ export function App() {
         {!title && <Monitor />}
         <DropFiles />
         <HeyboxNotice />
+        <Fps />
       </div>
     </div>
   );

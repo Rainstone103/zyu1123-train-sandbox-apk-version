@@ -28,6 +28,7 @@ import { PortraitStudio } from './portraits/PortraitStudio';
 import { Roads } from './roads/Roads';
 import { Crossings } from './scenery/Crossings';
 import { Scenery } from './scenery/Scenery';
+import { LivingCity } from './living/LivingCity';
 import { signSheet } from './scenery/kit/sheet';
 import { Signals } from './signals/Signals';
 import { SymbolMover } from './signals/SymbolMover';
@@ -123,6 +124,7 @@ export function Scene() {
           <Tracks />
           <Turntables />
           <Scenery />
+          <LivingCity />
           <Roads />
           <Crossings />
           <Signals />

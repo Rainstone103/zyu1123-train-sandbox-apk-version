@@ -11,6 +11,7 @@ const HEAD_TURN = 'train-sandbox:head-turn';
 const VIEW_LIFT = 'train-sandbox:view-lift';
 const RAIL_SOUND = 'train-sandbox:rail-sound';
 const DOPPLER = 'train-sandbox:doppler';
+const LIVING_CITY = 'train-sandbox:living-city';
 
 interface Taste {
   /** The way that points are set is marked so boldly that it can be told from the other end of the table. */
@@ -29,6 +30,8 @@ interface Taste {
   railSound: boolean;
   /** The horn changes pitch with relative speed. */
   doppler: boolean;
+  /** Cars, boats and people in the scenery come alive while running. */
+  livingCity: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
@@ -37,6 +40,7 @@ interface Taste {
   setViewLift(on: boolean): void;
   setRailSound(on: boolean): void;
   setDoppler(on: boolean): void;
+  setLivingCity(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
@@ -48,6 +52,7 @@ export const useTaste = create<Taste>()((set) => ({
   viewLift: recall(VIEW_LIFT) !== 'off',
   railSound: recall(RAIL_SOUND) !== 'off',
   doppler: recall(DOPPLER) !== 'off',
+  livingCity: recall(LIVING_CITY) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -79,5 +84,9 @@ export const useTaste = create<Taste>()((set) => ({
   setDoppler: (on) => {
     jot(DOPPLER, on ? 'on' : 'off');
     set({ doppler: on });
+  },
+  setLivingCity: (on) => {
+    jot(LIVING_CITY, on ? 'on' : 'off');
+    set({ livingCity: on });
   },
 }));

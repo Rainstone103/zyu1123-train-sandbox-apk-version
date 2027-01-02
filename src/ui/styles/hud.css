@@ -1,0 +1,12 @@
+/* The current frame rate, above everything in the lower right corner. */
+.fps {
+  position: fixed;
+  right: 8px;
+  bottom: 6px;
+  z-index: 10000;
+  color: #000;
+  font-size: 4vmin;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}

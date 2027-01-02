@@ -22,9 +22,7 @@ const ABOUT: Record<Choice, string> = {
 /** How finely everything is drawn: as whoever plays wants it, or as the computer can do it. */
 function Quality() {
   const choice = usePace((s) => s.choice);
-  const grade = usePace((s) => s.step.grade);
   const choose = usePace((s) => s.choose);
-  const lowEnd = usePace((s) => s.lowEnd);
   const score = usePace((s) => s.score);
   return (
     <section className="setting">
@@ -36,8 +34,8 @@ function Quality() {
           </button>
         ))}
       </div>
-      <p>{choice === 'auto' ? t('按电脑快慢自己调，现在是{grade}', { grade: QUALITIES[grade] }) : ABOUT[choice]}</p>
-      <p>{score === null ? '正在检测本机性能……' : `本机性能评分：${score}/100（${performanceLabel(score)}）。${lowEnd ? '自动模式使用流畅画质、30 帧。' : score < 65 ? '自动模式使用平衡/流畅画质、60/30 帧。' : '自动模式优先高画质、60 帧。'}标题页始终轮播场景图。`}</p>
+      <p>{ABOUT[choice]}</p>
+      <p>{score === null ? '正在检测本机性能……' : `本机性能评分：${score}/100（${performanceLabel(score)}）。画质现在是手动选择，自动画质已移除。`}</p>
     </section>
   );
 }
@@ -90,6 +88,8 @@ function Advanced() {
   const noCollision = useTaste((s) => s.noCollision);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const livingCity = useTaste((s) => s.livingCity);
+  const setLivingCity = useTaste((s) => s.setLivingCity);
   return (
     <section className="setting">
       <h3>高级设置</h3>
@@ -109,9 +109,12 @@ function Advanced() {
         <button aria-pressed={autoSnap} onClick={() => setAutoSnap(!autoSnap)}>
           自动吸附
         </button>
+        <button aria-pressed={livingCity} onClick={() => setLivingCity(!livingCity)}>
+          活城市
+        </button>
       </div>
       <p>
-        {touch && noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
+        {touch && noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}；{livingCity ? '活城市已打开' : '活城市已关闭'}
       </p>
     </section>
   );

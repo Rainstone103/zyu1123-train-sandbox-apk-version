@@ -136,3 +136,9 @@
     display: none;
   }
 }
+
+.topbar .slip {
+  max-height: calc(100cqh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
