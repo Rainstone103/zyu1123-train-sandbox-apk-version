@@ -4,8 +4,8 @@
 
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
-- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前 **1.3.0.v040**）
-- 当前版本：**1.3.0.v040**（上游 1.3.0，第 040 号修改版；versionCode 10300040）
+- 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v040**）
+- 当前源码版本：**1.3.0.v041**（上游 1.3.0，第 041 号内部修改版；versionCode 10300041）；当前公开 Release 仍是 **1.3.0.v040**
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -35,7 +35,7 @@
 - **模组**：无碰撞、额外同长宽自动吸附、AI沙盘页签、实时壁纸、驾驶舱转头、前方视角抬高、常见轮轨声、鸣笛多普勒；标题页“模组设置”逐项启用/禁用，另有“标题页面”总开关（见下）。游戏内模组面板仍是原来的无碰撞/自动吸附和实时壁纸。
 - **音效**：常见轮轨声（去掉连续滚轮声、突出过轨缝的“咣当”声，可关）；鸣笛按相对速度产生多普勒变调（可关）。
 - **点按**：取消 Android WebView 的蓝色点按/文字选择高亮和焦点圈。
-- **低端机**：Android 默认画质改为自动调节；触摸缩放/旋转时关闭阻尼，直接跟手。
+- **低端机**：Android 默认画质改为自动调节；本机硬件/GPU 检测为低端时默认切到流畅画质，并在“设置 → 画质”显示检测结果；触摸缩放/旋转时关闭阻尼，直接跟手。
 - **字体与界面**：Android 版使用悠哉字体；标题页、按钮、手机安全区、零件盒和 **3:1 / 4:1 超宽屏** 适配。
 - **OPPO / Realme / 一加** 自动读取挖孔安全区；其他屏幕按普通屏幕处理。
 

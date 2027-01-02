@@ -18,6 +18,7 @@ function Quality() {
   const choice = usePace((s) => s.choice);
   const grade = usePace((s) => s.step.grade);
   const choose = usePace((s) => s.choose);
+  const lowEnd = usePace((s) => s.lowEnd);
   return (
     <section className="setting">
       <h3>{t('画质')}</h3>
@@ -29,6 +30,7 @@ function Quality() {
         ))}
       </div>
       <p>{choice === 'auto' ? t('按电脑快慢自己调，现在是{grade}', { grade: QUALITIES[grade] }) : ABOUT[choice]}</p>
+      <p>{lowEnd === null ? '正在检测本机性能……' : lowEnd ? '检测到本机性能偏低，默认使用流畅画质。' : '本机性能检测正常。'}</p>
     </section>
   );
 }
