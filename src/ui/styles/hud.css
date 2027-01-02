@@ -5,8 +5,9 @@
   bottom: 6px;
   z-index: 10000;
   color: #000;
-  font-size: 4vmin;
+  font-size: 2vmin;
   line-height: 1;
+  opacity: 0.5;
   pointer-events: none;
   user-select: none;
 }
@@ -150,4 +151,9 @@
 
 .touch-keys {
   top: calc(anchor(--bar bottom) + 12px);
+}
+
+/* The options bar can be put flush with the top edge as a mod. */
+.app[data-flush-topbar] .topbar {
+  top: 0;
 }

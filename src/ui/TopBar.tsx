@@ -1,4 +1,5 @@
 import { version } from '../../package.json';
+import iteration from '../../android/iteration.txt?raw';
 import { type Seat, useStore } from '../app/store';
 import { isBare } from '../core/layout';
 import { nativeOnly } from '../app/nativeMode';
@@ -52,7 +53,7 @@ export function TopBar() {
       <div className="panel brand">
         <Logo />
         <span className="brand-name">{t('火车沙盘')}</span>
-        <span className="brand-version">{version.replace(/\.0$/, '')}</span>
+        <span className="brand-version">{`${version}.v${iteration.trim().padStart(3, '0')}`}</span>
         <div className="segmented" role="tablist" aria-label={t('模式')}>
           <button role="tab" aria-selected={mode === 'build'} onClick={() => setMode('build')}>
             {t('搭建')}

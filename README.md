@@ -9,7 +9,7 @@
 ## 下载
 
 - [GitHub Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases/tag/v1.3.0.v075) — **当前公开发布 v1.3.0.v075**
-- 源码最新：**1.3.0.v076**（内部版）；当前公开版：**1.3.0.v075**
+- 源码最新：**1.3.0.v077**（内部版）；当前公开版：**1.3.0.v075**
 
 每次公开发布会提供两个 APK：
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { gauges } from '../app/gauges';
 import { usePace } from '../scene/drawing/pacing';
 
-/** The current picture rate, kept at the bottom right above everything else. */
+/** The current picture rate, kept at the bottom corner above everything else. */
 export function Fps() {
   const [fps, setFps] = useState(0);
   useEffect(() => {

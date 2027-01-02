@@ -15,6 +15,7 @@ const RAIL_SOUND = 'train-sandbox:rail-sound';
 const DOPPLER = 'train-sandbox:doppler';
 const LIVING_CITY = 'train-sandbox:living-city';
 const DISPATCHER = 'train-sandbox:dispatcher';
+const FLUSH_TOPBAR = 'train-sandbox:flush-topbar';
 
 interface Taste {
   /** The way that points are set is marked so boldly that it can be told from the other end of the table. */
@@ -39,6 +40,8 @@ interface Taste {
   livingCity: boolean;
   /** The dispatcher plans timetables and drives trains automatically (GOA4). */
   dispatcher: boolean;
+  /** The options bar is flush with the top edge, leaving the 14 px margin off. */
+  flushTopbar: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
@@ -50,6 +53,7 @@ interface Taste {
   setDoppler(on: boolean): void;
   setLivingCity(on: boolean): void;
   setDispatcher(on: boolean): void;
+  setFlushTopbar(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
@@ -64,6 +68,7 @@ export const useTaste = create<Taste>()((set) => ({
   doppler: !nativeOnly.on && recall(DOPPLER) !== 'off',
   livingCity: !nativeOnly.on && recall(LIVING_CITY) !== 'off',
   dispatcher: !nativeOnly.on && recall(DISPATCHER) !== 'off',
+  flushTopbar: !nativeOnly.on && recall(FLUSH_TOPBAR) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -107,5 +112,9 @@ export const useTaste = create<Taste>()((set) => ({
   setDispatcher: (on) => {
     jot(DISPATCHER, on ? 'on' : 'off');
     set({ dispatcher: on });
+  },
+  setFlushTopbar: (on) => {
+    jot(FLUSH_TOPBAR, on ? 'on' : 'off');
+    set({ flushTopbar: on });
   },
 }));

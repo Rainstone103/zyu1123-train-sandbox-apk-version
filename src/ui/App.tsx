@@ -3,6 +3,7 @@ import { logState } from '../app/log';
 import { useStore } from '../app/store';
 import { notePlayed, PLAYED_AFTER } from '../app/firstRun';
 import { nativeOnly } from '../app/nativeMode';
+import { useTaste } from '../app/taste';
 import { Scene } from '../scene/Scene';
 import { Admiring } from './Admiring';
 import { Controller } from './Controller';
@@ -64,6 +65,7 @@ export function App() {
   // the mouse is over something in the scene that a click would act on
   const pointing = useStore((s) => s.hovered !== null);
   const [title, setTitle] = useState(!nativeOnly.on);
+  const flushTopbar = useTaste((s) => s.flushTopbar);
   useKeyboard();
   useEffect(() => {
     logState('INFO', title ? '标题页' : '沙盘');
@@ -77,7 +79,7 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [title]);
   return (
-    <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined}>
+    <div className="app" data-pointing={pointing || undefined} data-building={building || undefined} data-drawer={drawer ?? undefined} data-flush-topbar={flushTopbar || undefined}>
       <InkFilters />
       {title ? (
         <TitleScreen onEnter={() => setTitle(false)} />
