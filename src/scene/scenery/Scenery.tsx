@@ -95,8 +95,6 @@ export function Scenery() {
   // what somebody has brought along looks different when they have changed it
   const brought = useOwn((s) => s.all);
   const crowd = useCrowd(useMemo(() => items.filter((item) => !isSignal(item) && !isDrawn(item) && !ground.covers(item)).map((item) => placedOn(ground, item)), [items, ground, brought]));
-  // The whole static scenery is kept as one picture while the camera and weather stay put.
-  crowd.group.userData.cacheable = true;
   const handlers = useMemo(() => pointing(crowd, () => true, useStore.getState().clickScenery), [crowd]);
 
   return (
