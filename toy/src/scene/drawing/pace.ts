@@ -100,8 +100,9 @@ export class Pace {
   constructor(
     public card = new Card(),
     private choice: Choice = 'auto',
+    private score = 100,
   ) {
-    this.steps = ladder(choice, this.page);
+    this.steps = ladder(choice, this.page, score);
   }
 
   /** How it is drawn at the moment. */
@@ -128,6 +129,13 @@ export class Pace {
   choose(choice: Choice): void {
     this.choice = choice;
     this.anew();
+  }
+
+  /** A score from the device, used by the automatic choice of frame rate and quality. */
+  setScore(score: number): void {
+    if (score === this.score) return;
+    this.score = score;
+    if (this.choice === 'auto') this.anew();
   }
 
   /** The card was busy for so many milliseconds with a picture. */
@@ -302,7 +310,7 @@ export class Pace {
 
   /** Begin again with other steps, as if nothing had been tried yet. */
   private anew(): void {
-    this.steps = ladder(this.choice, this.page);
+    this.steps = ladder(this.choice, this.page, this.score);
     this.at = this.best(this.card.knows === 'least' ? SAVING : 1);
     this.every = this.fewest;
     this.start(this.at);

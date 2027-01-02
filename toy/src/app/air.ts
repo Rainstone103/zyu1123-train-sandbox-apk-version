@@ -2,6 +2,18 @@ import { create } from 'zustand';
 import { type Air, HOURS, type Hour, SEASONS, WEATHERS } from '../core/air';
 import { jot, recall } from './memo';
 
+const pick = <T,>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
+
+/** A random title scene's season, hour and weather. */
+export const randomAir = (): Air => ({ season: pick(SEASONS), hour: pick(HOURS), weather: pick(WEATHERS) });
+
+/** Random again, with an hour and a weather different from `not`; two title scenes should not look alike. */
+export function differentAir(not: Air): Air {
+  let air = randomAir();
+  for (let tries = 0; tries < 50 && (air.hour === not.hour || air.weather === not.weather); tries++) air = randomAir();
+  return air;
+}
+
 /** The season, the hour and the weather that somebody has chosen, which are kept for the next time. */
 
 const KEY = 'train-sandbox:air';

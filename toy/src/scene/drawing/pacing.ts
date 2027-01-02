@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { scoreDevice } from '../../app/device';
 import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
@@ -27,6 +28,10 @@ export function cardName(gl: WebGLRenderingContext | WebGL2RenderingContext): st
 
 interface Pacing {
   pace: Pace;
+  /** Whether this device looks like a low-end phone; null until the context has been met. */
+  lowEnd: boolean | null;
+  /** Its performance score, zero to one hundred; null until the context has been met. */
+  score: number | null;
   /** How the scene is drawn at the moment. */
   step: Step;
   choice: Choice;
@@ -42,13 +47,16 @@ interface Pacing {
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
   const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? (touchDevice ? 'fine' : 'auto');
-  const pace = new Pace(known ?? undefined, choice);
+  // A middle score until the scene can tell us the real one.
+  const pace = new Pace(known ?? undefined, choice, 55);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */
   const remember = (): void => {
     if (!pace.card.isHeldUp) jot(CARD, String(pace.card));
   };
   return {
     pace,
+    lowEnd: null,
+    score: null,
     step: pace.step,
     choice,
     choose: (wanted) => {
@@ -57,9 +65,14 @@ export const usePace = create<Pacing>()((set, get) => {
       set({ choice: wanted, step: pace.step });
     },
     meet: (gl) => {
-      const own = known ? '' : cardName(gl);
+      const renderer = cardName(gl);
+      const own = known ? '' : renderer;
       const able = NAMES.find(([name]) => name.test(own))?.[1];
       if (able) pace.card = new Card(able);
+      const score = scoreDevice(gl, renderer);
+      pace.setScore(score);
+      const low = score < 45;
+      if (get().score !== score || get().lowEnd !== low) set({ score, lowEnd: low });
     },
     settle: () => {
       if (get().step === pace.step) return;

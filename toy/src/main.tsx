@@ -4,6 +4,7 @@ import { expose } from './app/debug';
 import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
+import { startAiTables } from './app/aiTables';
 import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { flushToyCloud, startToyCloud } from './toy/cloud';
@@ -35,6 +36,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
   startAutosave();
   void useStore.getState().lookAgain();
   startSound();
+  startAiTables();
   startToyCloud();
   startTitleDemo();
   expose({ useStore, sim });

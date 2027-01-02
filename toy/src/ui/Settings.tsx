@@ -2,6 +2,7 @@ import { useTaste } from '../app/taste';
 import { useStore } from '../app/store';
 import { LANGUAGES, language, nameOfLanguage, setLanguage, t, translator } from '../lang';
 import { usePace } from '../scene/drawing/pacing';
+import { performanceLabel } from '../app/device';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
 import { Slip } from './Slip';
 import { QUALITIES } from './labels';
@@ -25,6 +26,8 @@ function Quality() {
   const choice = usePace((s) => s.choice);
   const grade = usePace((s) => s.step.grade);
   const choose = usePace((s) => s.choose);
+  const lowEnd = usePace((s) => s.lowEnd);
+  const score = usePace((s) => s.score);
   return (
     <section className="setting">
       <h3>{t('画质')}</h3>
@@ -36,6 +39,7 @@ function Quality() {
         ))}
       </div>
       <p>{choice === 'auto' ? t('按电脑快慢自己调，现在是{grade}', { grade: QUALITIES[grade] }) : ABOUT[choice]}</p>
+      <p>{score === null ? '正在检测本机性能……' : `本机性能评分：${score}/100（${performanceLabel(score)}）。${lowEnd ? '自动模式使用流畅画质、30 帧；标题页只轮播场景图。' : score < 65 ? '自动模式使用平衡/流畅画质、60/30 帧；标题页使用单画框。' : '自动模式优先高画质、60 帧；标题页保留双画框。'}`}</p>
     </section>
   );
 }

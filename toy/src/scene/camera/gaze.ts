@@ -46,6 +46,14 @@ export class Gaze {
     this.returning = true;
   }
 
+  /** Snaps straight ahead at once, without the short turn back. */
+  snap(): void {
+    this.now.right = this.now.up = 0;
+    this.aim.right = this.aim.up = 0;
+    this.returning = false;
+    this.held = false;
+  }
+
   /** What was on the right is on the left: the train goes the other way now, and is driven from its other end. */
   mirror(): void {
     this.now.right *= -1;

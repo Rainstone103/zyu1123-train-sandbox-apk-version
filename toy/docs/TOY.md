@@ -194,3 +194,9 @@ APK 分支用 `window.AndroidBridge` 判断触屏。Toy 版改为 `(pointer: coa
   - 云存档：当前桌面 6 块、布局 12 块；多布局 107 个键、最大 value 900；新设备恢复 active + shelf
   - 启动即自动 `setContainerMode({orientation:'landscape',immersive:true})`，页面不生成竖屏引导 DOM
 - `toy_doctor.py dist --slug train-sandbox-toy` → 0 error / 0 warning
+
+## v023：同步上游 APK v057（v036→v057）
+
+- 并入上游引擎改动：相机近裁剪 / 视线修正、绘制缓存、0–100 性能评分与自动画质帧率、轮轨声与鸣笛多普勒。
+- AI 沙盘更新为 8 张（新增赤岩矿谷、花丘薰风·薰衣草丘陵线、松岭云栈、云栖茶谷；移除云岬茶港），并新增后台 `aiWorker` 预构建 AI 表格。
+- Toy 保留单页自绘标题页、无 iframe、无实时壁纸；CF 保留双 iframe 标题页，并把新增 `aiWorker` 一起内嵌进单文件离线 HTML（共 4 个 worker）。
