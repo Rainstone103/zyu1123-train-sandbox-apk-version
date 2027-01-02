@@ -125,7 +125,7 @@ APK 会在 `Android/data/io.github.zyu1123.trainsandbox/logs/` 下写日志，�
 - 日志：`Android/data/io.github.zyu1123.trainsandbox/logs/`
 
 布局和 WebView 存储只写入 Android/data 下；旧版本放在别处的内容会被读出来复制过去。
-`Android 11 及以上请使用shizuku+MT管理器`
+`Android 11 及以上请使用shizuku+MT管理器 进行读取` `下载：mt2.cn`
 
 ## 自己构建
 
