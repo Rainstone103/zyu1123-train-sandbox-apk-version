@@ -31,8 +31,13 @@ export function StationNames() {
       let text = '';
       let atX = clientX;
       let atY = clientY;
+      const buildings = state.layout.scenery.filter((item) => /station/.test(item.kind));
       stations.forEach((station, index) => {
-        for (const id of station.parts) {
+        const ids = [...station.parts];
+        for (const building of buildings) {
+          if (Math.hypot(building.pose.x - station.x, building.pose.y - station.y) < 260) ids.push(building.id);
+        }
+        for (const id of new Set(ids)) {
           const item = items.get(id);
           if (!item) continue;
           const height = (() => {

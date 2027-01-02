@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v067**）
-- 当前源码版本：**1.3.0.v074**（上游 1.3.0；versionCode 10300074）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v075**（上游 1.3.0；versionCode 10300075）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -173,6 +173,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v072`（内部版）：调度员把连续的站台段合并成车站，数量和位置按车站读取；修正自动运行的方向判断，列车会真正按计划起步；搭建模式下提示先切到“运转”。
 - `v073`（内部版）：去掉到站目标在后方时的自动反复掉头；列车在环线上继续绕行到站，下一站反方向时用时刻表中的“折返”动作；到站判断改用最近车厢，避免方向导致来回折腾。
 - `v074`（内部版）：调度员支持自动扳道岔/转车台选路；运转模式双击车站显示站名；停站秒数可清空重输；入库改为把列车开进空的存车线或车房（不收回车辆）。
+- `v075`（内部版）：双击站房或站台都能显示调度员里设置的车站名和编号。
 
 ## 致谢
 
