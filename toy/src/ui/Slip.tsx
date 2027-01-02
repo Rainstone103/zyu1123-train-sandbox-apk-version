@@ -6,12 +6,14 @@ export function Slip({
   title,
   mark,
   className,
+  closeOnBlank = false,
   children,
 }: {
   name: string;
   title: string;
   mark?: ReactNode;
   className?: string;
+  closeOnBlank?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +44,13 @@ export function Slip({
         {mark} <span>{name}</span>
       </button>
       {open && (
-        <section className={`panel slip${className ? ` ${className}` : ''}`} aria-label={name}>
+        <section
+          className={`panel slip${className ? ` ${className}` : ''}`}
+          aria-label={name}
+          onClick={(e) => {
+            if (closeOnBlank && !(e.target as HTMLElement).closest('button, input, select, textarea, a, label')) setOpen(false);
+          }}
+        >
           {children}
         </section>
       )}

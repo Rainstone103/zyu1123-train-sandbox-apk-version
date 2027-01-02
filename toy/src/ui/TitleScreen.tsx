@@ -25,9 +25,11 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const touch = isTouchDevice();
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
+  const dispatcher = useTaste((s) => s.dispatcher);
   const livingCity = useTaste((s) => s.livingCity);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const setDispatcher = useTaste((s) => s.setDispatcher);
   const setLivingCity = useTaste((s) => s.setLivingCity);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
@@ -86,6 +88,14 @@ function TitleSettings({ onClose }: { onClose(): void }) {
             : '车、船和行人保持静止。',
           livingCity,
           setLivingCity,
+        )}
+        {row(
+          '调度员',
+          dispatcher
+            ? '可给站台/股道起名并编写时刻表，自动调速、到站、折返和入库；关闭后回到原生手动。'
+            : '不启用调度员：车辆保持原生手动控制。',
+          dispatcher,
+          setDispatcher,
         )}
         <section className="title-setting">
           <div className="title-setting-head">

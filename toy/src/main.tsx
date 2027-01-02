@@ -5,6 +5,7 @@ import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
 import { startAiTables } from './app/aiTables';
+import { useDispatcher } from './app/dispatcher';
 import { startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { flushToyCloud, startToyCloud } from './toy/cloud';
@@ -13,6 +14,9 @@ import { startToyOrientation } from './toy/orientation';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
 import './ui/styles/index.css';
+
+// The timetable belongs to the layout that was restored at startup.
+useDispatcher.getState().load(useStore.getState().layout.dispatcher);
 
 /** Remove the inline loading card only once React has actually put something on screen. */
 function Mounted({ children }: { children: ReactNode }) {

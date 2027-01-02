@@ -4,6 +4,7 @@ import { isBare } from '../core/layout';
 import { t } from '../lang';
 import { Settings } from './Settings';
 import { Sound } from './Sound';
+import { DispatcherButton } from './DispatcherPanel';
 import { Weather } from './Weather';
 
 /** The icon of the application, small: a piece of track on a sheet of old paper with stains of colour. */
@@ -89,6 +90,7 @@ export function TopBar() {
         <button className="btn" onClick={clearTable} disabled={empty}>
           {t('清空')}
         </button>
+        <DispatcherButton />
         <span className="divider" />
         <button className="btn" onClick={() => setView('top')}>
           {t('俯视')}

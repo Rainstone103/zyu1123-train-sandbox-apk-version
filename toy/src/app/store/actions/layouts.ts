@@ -2,10 +2,12 @@ import { isBare } from '../../../core/layout';
 import { sampleById } from '../../../core/samples';
 import { aiLayoutById } from '../../../data/aiLayouts';
 import { takeAiTable } from '../../aiTables';
+import { useDispatcher } from '../../dispatcher';
 import { sim } from '../../fleet';
 import { type LayoutFile, type SaveData, type Unreadable, parseFile, tidyName } from '../../../core/save';
 import { language, t } from '../../../lang';
 import { broughtBy, ownOn } from '../../own/known';
+import { logState } from '../../log';
 import { dropCursor } from '../cursor';
 import { moveFolder } from '../folder';
 import { type Kept, freshName, inOrder, newId, surplus } from '../kept';
@@ -91,6 +93,8 @@ export const layouts: Slice<Doings> = (set, get) => {
       view: { preset: 'angled', nonce: s.view.nonce + 1 },
       toast: told,
     });
+    useDispatcher.getState().load(table.layout.dispatcher);
+    logState('INFO', `加载布局:${name}`);
   };
 
   return {
@@ -104,6 +108,7 @@ export const layouts: Slice<Doings> = (set, get) => {
         origin: null,
         toast: told,
       }));
+      useDispatcher.getState().clear();
     },
 
     loadSample: (id) => {

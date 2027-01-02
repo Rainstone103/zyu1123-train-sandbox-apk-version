@@ -1,6 +1,6 @@
 import { useTaste } from '../app/taste';
 import { useStore } from '../app/store';
-import { LANGUAGES, language, nameOfLanguage, setLanguage, t, translator } from '../lang';
+import { t } from '../lang';
 import { usePace } from '../scene/drawing/pacing';
 import { performanceLabel } from '../app/device';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
@@ -58,27 +58,6 @@ function Points() {
         </button>
       </div>
       <p>{bold ? t('粗线是道岔现在通的方向，绿色直行，黄色拐弯，缩远了也看得清') : t('铁轨中间只留一条细线，走近了才看得清')}</p>
-    </section>
-  );
-}
-
-/** In what language everything is said, if there is any besides Chinese. Its heading can be read by those who do not know the one that is spoken now. */
-function Language() {
-  if (LANGUAGES.length < 2) return null;
-  return (
-    <section className="setting">
-      <h3>{[...new Set([t('语言'), 'Language'])].join(' · ')}</h3>
-      <div className="chips" role="group" aria-label={t('语言')}>
-        {LANGUAGES.map((one) => (
-          <button key={one} className="chip" lang={one} aria-pressed={one === language} onClick={() => one === language || setLanguage(one)}>
-            {nameOfLanguage(one)}
-          </button>
-        ))}
-      </div>
-      <p>
-        {t('换了会重新打开，桌上的东西都还在')}
-        {translator && ` · ${t('翻译：{name}', { name: translator })}`}
-      </p>
     </section>
   );
 }
@@ -152,12 +131,11 @@ export function Settings() {
   return (
     <Slip
       name={t('设置')}
-      title={`${LANGUAGES.length > 1 ? t('画质、道岔指示、语言') : t('画质、道岔指示')}、高级设置、屏幕、原作者`}
+      title={`${t('画质、道岔指示')}、高级设置、屏幕、原作者`}
       className="settings-slip"
     >
       <Quality />
       <Points />
-      <Language />
       <Screen />
       <Advanced />
       <Author />

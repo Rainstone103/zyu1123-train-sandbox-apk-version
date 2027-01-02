@@ -1,5 +1,5 @@
-import { jot, recall } from '../app/memo';
-import { CHINESE, type LanguageFile, choose, speaker } from './words';
+import { jot } from '../app/memo';
+import { CHINESE, type LanguageFile, speaker } from './words';
 
 /**
  * The language in which everything is said. Chinese needs no file. For each of the others there is one in this folder, which is found
@@ -11,10 +11,14 @@ export const LANGUAGES: readonly string[] = [CHINESE, ...Object.keys(FILES).map(
 
 const CHOICE = 'train-sandbox:language';
 
-/** The one that has been chosen, or else the one that the computer speaks. It stays the same as long as the page is there. */
-export const language: string =
+/** Follow the phone language: any Chinese uses Simplified Chinese; everything else uses English. */
+export const language: string = (() => {
   // the tests have no page, and read what is written
-  typeof document === 'undefined' ? CHINESE : (choose([recall(CHOICE), ...(globalThis.languages?.system ?? navigator.languages)], LANGUAGES) ?? CHINESE);
+  if (typeof document === 'undefined') return CHINESE;
+  const phone = (globalThis.languages?.system ?? navigator.languages ?? [navigator.language])[0] ?? '';
+  if (/^zh(?:-|$)/i.test(phone)) return CHINESE;
+  return LANGUAGES.includes('en') ? 'en' : CHINESE;
+})();
 
 /** Begin again in another one. What is on the table is still there afterwards. */
 export function setLanguage(code: string): void {

@@ -4,6 +4,7 @@ import { SAMPLES, sampleById } from '../../core/samples';
 import { type SaveData, type Unreadable, parseFile, parseSave } from '../../core/save';
 import { isOwn, standBack } from '../../core/scenery';
 import { placeOf } from '../../core/turntable';
+import { useDispatcher } from '../dispatcher';
 import { frontPoint, placeTrain, trainFits } from '../../core/train';
 import { trainType } from '../../data/trains';
 import { typesIn } from '../../data/trains/row';
@@ -25,6 +26,7 @@ export const SAVED_AT_KEY = 'train-sandbox:saved-at';
 export function saveOf(s: State): SaveData {
   return {
     ...s.layout,
+    dispatcher: useDispatcher.getState().snapshot(),
     // a turntable that is on its way has got there as soon as it is written down
     switches: Object.fromEntries(Object.entries(s.switches).map(([id, state]) => [id, placeOf(state)])),
     held: s.held,
@@ -44,7 +46,7 @@ const isHere = ({ spec: { type, row } }: SaveData['trains'][number]): boolean =>
 export function tableFrom(data: SaveData, repair = false): Table {
   const { pieces, terrain } = data;
   const scenery = standBack(data.scenery, pieces);
-  const layout: Layout = { pieces, scenery, board: holding({ board: data.board, pieces, scenery }), ...(terrain && { terrain }) };
+  const layout: Layout = { pieces, scenery, board: holding({ board: data.board, pieces, scenery }), ...(terrain && { terrain }), ...(data.dispatcher && { dispatcher: data.dispatcher }) };
   const topo = buildTopology(layout);
   const here = data.trains.filter(isHere);
   const [numbered, loose] = [here.filter(({ id }) => !isLoose(id)).slice(0, MOST_TRAINS), here.filter(({ id }) => isLoose(id)).slice(0, MOST_LOOSE)];
