@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useOwn } from '../../app/own/known';
 import { canPick, tableSeen, useStore } from '../../app/store';
@@ -16,6 +16,8 @@ import { useGround } from '../terrain/useGround';
 import { type Look, sceneryLook, wholeLook } from './looks';
 
 const placed = new WeakMap<SceneryItem, Placed>();
+/** A heavy table arrives in these many pieces, a frame at a time. */
+const [SCENERY_AT_ONCE, SCENERY_STEP] = [260, 260];
 
 /** An item as it stands on the ground. It is the same object as long as it stands there and looks like that. */
 function placedOn(ground: Ground, item: SceneryItem): Placed {
@@ -94,7 +96,24 @@ export function Scenery() {
   const ground = useGround();
   // what somebody has brought along looks different when they have changed it
   const brought = useOwn((s) => s.all);
-  const crowd = useCrowd(useMemo(() => items.filter((item) => !isSignal(item) && !isDrawn(item) && !ground.covers(item)).map((item) => placedOn(ground, item)), [items, ground, brought]));
+  const candidates = useMemo(() => items.filter((item) => !isSignal(item) && !isDrawn(item) && !ground.covers(item)), [items, ground, brought]);
+  // A big layout is put on the table a few hundred pieces at a time, so the controls and the view stay usable while it arrives.
+  const start = Math.min(candidates.length, SCENERY_AT_ONCE);
+  const [shown, setShown] = useState({ list: candidates, count: start });
+  const count = shown.list === candidates ? shown.count : start;
+  const visible = useMemo(() => (count >= candidates.length ? candidates : candidates.slice(0, count)).map((item) => placedOn(ground, item)), [candidates, count, ground]);
+  useEffect(() => {
+    if (shown.list !== candidates) {
+      setShown({ list: candidates, count: start });
+      return;
+    }
+    if (shown.count >= candidates.length) return;
+    const task = requestAnimationFrame(() => {
+      setShown((old) => (old.list === candidates ? { list: candidates, count: Math.min(candidates.length, old.count + SCENERY_STEP) } : old));
+    });
+    return () => cancelAnimationFrame(task);
+  }, [candidates, shown, start]);
+  const crowd = useCrowd(visible);
   const handlers = useMemo(() => pointing(crowd, () => true, useStore.getState().clickScenery), [crowd]);
 
   return (
