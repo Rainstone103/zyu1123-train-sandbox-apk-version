@@ -25,8 +25,10 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const touch = isTouchDevice();
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
+  const livingCity = useTaste((s) => s.livingCity);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const setLivingCity = useTaste((s) => s.setLivingCity);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -76,6 +78,14 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap ? '额外的同长宽组件对齐已打开；轨道端口、道路端头、贴轨、车道等原生吸附始终保留。' : '额外的同长宽对齐已关闭；轨道端口、道路端头、贴轨、车道等原生吸附始终保留。',
           autoSnap,
           setAutoSnap,
+        )}
+        {row(
+          '活城市',
+          livingCity
+            ? '造景里的车、船和行人会活动；只在运转模式生效，低端机会自动停用，精细画质掉帧时依次暂停行人、船、车。'
+            : '车、船和行人保持静止。',
+          livingCity,
+          setLivingCity,
         )}
         <section className="title-setting">
           <div className="title-setting-head">

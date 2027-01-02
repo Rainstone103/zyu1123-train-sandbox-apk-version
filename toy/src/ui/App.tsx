@@ -18,6 +18,7 @@ import { SignalSymbols } from './SignalSymbols';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
 import { TitleScreen } from './TitleScreen';
+import { Fps } from './Fps';
 import { TopBar } from './TopBar';
 import { TouchKeys } from './TouchKeys';
 import { ToyNotice } from './ToyNotice';
@@ -73,6 +74,7 @@ export function App() {
         {!title && <Monitor />}
         <DropFiles />
         <ToyNotice />
+        <Fps />
       </div>
     </div>
   );

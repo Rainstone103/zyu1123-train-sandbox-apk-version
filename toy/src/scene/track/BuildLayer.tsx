@@ -8,6 +8,7 @@ import { portPose } from '../../core/layout';
 import { getDef } from '../../core/pieces';
 import { footings } from '../../core/footing';
 import type { Pose } from '../../core/math';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { piersUnder } from '../../core/piers';
 import { groundOf } from '../../core/terrain/ground';
 import { CLICK_SLOP, LAYING_SLOP } from '../crowds';
@@ -106,6 +107,7 @@ export function BuildLayer() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const page = useThree((s) => s.gl.domElement);
+  const controls = useThree((s) => s.controls) as OrbitControls | null;
   /** Where the last press on the table fell, and what was in hand then. */
   const lastDown = useRef<{
     clientX: number;
@@ -128,6 +130,10 @@ export function BuildLayer() {
   } | null>(null);
   /** A forced pan leaves nothing to confirm: the next tap starts afresh. */
   const panEpoch = useRef(forcedPan.epoch);
+  /** A free road drawn with one finger: where it went down and whether it has moved. */
+  const roadDrag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const lastRoadTap = useRef<{ x: number; y: number; when: number } | null>(null);
+  const suppressClick = useRef(0);
 
   useEffect(() => {
     preview.current = null;
@@ -157,13 +163,35 @@ export function BuildLayer() {
     lastDown.current = { clientX, clientY, x: at.x, y: at.y, lean: at.lean, grain: at.grain, key: keyOf(useStore.getState()) };
   };
 
-  const onPointerMove = (e: ThreeEvent<PointerEvent>) => pointed(e, pointerAt);
+  const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
+    pointed(e, pointerAt);
+    const drag = roadDrag.current;
+    if (drag && e.nativeEvent.pointerType === 'touch' && Math.hypot(e.nativeEvent.clientX - drag.x, e.nativeEvent.clientY - drag.y) > CLICK_SLOP) drag.moved = true;
+  };
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    const native = e.nativeEvent;
+    // A road in hand is drawn by dragging one finger; the current end is the new start of the next drag.
+    if (native.pointerType === 'touch' && touch && !forcedPan.active) {
+      const at = pointedAt(e.ray, camera, size.height);
+      if (at) {
+        pointerAt(at.x, at.y, at.lean, at.grain);
+        const now = useStore.getState();
+        if (now.mode === 'build' && now.tool.type === 'scenery' && now.prop?.road) {
+          e.stopPropagation();
+          if (!now.tool.begun) clickTable(at.x, at.y, at.lean, at.grain);
+          roadDrag.current = { id: native.pointerId, x: native.clientX, y: native.clientY, moved: false };
+          if (controls) controls.enabled = false;
+          (e.target as Element).setPointerCapture?.(native.pointerId);
+          return;
+        }
+      }
+    }
     presses.tell(null, e);
     if (!touch || forcedPan.active || performance.now() < forcedPan.quietUntil || !keyOf(useStore.getState())) return;
-    rememberPress(e.nativeEvent.clientX, e.nativeEvent.clientY, e.ray);
+    rememberPress(native.clientX, native.clientY, e.ray);
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (performance.now() < suppressClick.current) return;
     if (presses.spent) return;
     if (forcedPan.active || performance.now() < forcedPan.quietUntil) return;
     if (panEpoch.current !== forcedPan.epoch) {
@@ -205,6 +233,41 @@ export function BuildLayer() {
     if (e.delta <= (isLaying ? LAYING_SLOP : CLICK_SLOP)) pointed(e, clickTable);
   };
 
+  // Let go of a road drag: commit its end; a second tap in the same place ends the road altogether.
+  useEffect(() => {
+    if (!touch) return;
+    const finish = (event: PointerEvent): void => {
+      const drag = roadDrag.current;
+      if (!drag || event.pointerId !== drag.id) return;
+      roadDrag.current = null;
+      if (controls) controls.enabled = true;
+      suppressClick.current = performance.now() + 180;
+      const moved = drag.moved || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > CLICK_SLOP;
+      const s = useStore.getState();
+      if (moved) {
+        lastRoadTap.current = null;
+        const p = cursor.pointer;
+        if (p && s.mode === 'build' && s.tool.type === 'scenery') s.clickTable(p.x, p.y, p.lean, p.grain);
+        return;
+      }
+      const now = performance.now();
+      const last = lastRoadTap.current;
+      if (last && now - last.when < 350 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < SAME_PLACE) {
+        lastRoadTap.current = null;
+        if (s.mode === 'build' && s.tool.type === 'scenery') s.endRoad();
+      } else {
+        lastRoadTap.current = { x: event.clientX, y: event.clientY, when: now };
+      }
+    };
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
+    return () => {
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', finish, true);
+      roadDrag.current = null;
+      if (controls) controls.enabled = true;
+    };
+  }, [controls]);
   // A finger that goes straight down does not move first, and the event system may not pass the
   // pointer down on to what is in hand: follow it here, on the way down, before the click comes.
   useEffect(() => {

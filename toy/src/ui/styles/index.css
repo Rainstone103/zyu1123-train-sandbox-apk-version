@@ -20,3 +20,4 @@
 @import './android.css';    /* the small touch screen: fewer hints, and buttons for what the keys would do */
 @import './title.css';      /* the title page, and the switches before a table is opened */
 @import './toy.css';        /* the Bilibili Toy shell: safe areas, title bar and the carry-over notice */
+@import './hud.css';        /* the current frame rate, above everything */

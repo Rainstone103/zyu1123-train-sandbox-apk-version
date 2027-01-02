@@ -7,7 +7,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.3.0.v023`（上游 Windows 版 `1.3.0`，Toy 移植第 23 次迭代；对标上游 APK v057）
+- **当前版本**：`1.3.0.v024`（上游 Windows 版 `1.3.0`，Toy 移植第 24 次迭代；对标上游 APK v068）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -16,7 +16,13 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v023
+## 最近更新：v024
+
+- **同步上游 APK v068（v057→v068）**：新增“活城市”造景动效（车、船、行人按各自 AI 活动，低端机和掉帧时自动降级），画质改为纯手动选择，标题页/设置新增“活城市”开关；新增逻辑 FPS 显示、120Hz 请求、大场景分批挂载、道路拖动、右侧通行与弯道路径修正等。
+- **保留 Toy 专属外壳**：单页自绘标题页、不使用 iframe、不含实时壁纸；标题页显示 `Toy 1.3.0.v024`。
+- **AI 沙盘仍为 8 张**，后台 `aiWorker` 预构建保留。
+
+## 之前：v023
 
 - **同步上游 APK v057（v036→v057）**：并入相机近裁剪 / 视线修正、绘制缓存、0–100 性能评分与自动画质/帧率、轮轨声与鸣笛多普勒等引擎改动。
 - **AI 沙盘更新为 8 张**：新增赤岩矿谷、花丘薰风·薰衣草丘陵线、松岭云栈、云栖茶谷，移除早期作品云岬茶港；AI 布局由后台 worker 预构建，打开大布局不再长时间停顿。
@@ -140,13 +146,13 @@ npm run build:toy    # 产物在 dist/
 npm run typecheck
 npm run build:toy
 python ../toy_doctor.py dist --slug train-sandbox-toy --poster art/poster.png
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.3.0.v023.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.3.0.v024.zip
 ```
 
 向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.3.0.v023.zip \
+toy update 71807046542336 train-sandbox-toy-v1.3.0.v024.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -158,7 +164,7 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v023.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v023 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v024 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -168,7 +174,7 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v023.zip \
 - **标题**：火车沙盘 Toy版
 - **可见性**：仅链接可见（`LINK_ONLY`）
 - **水印**：开启
-- **状态**：`v001`–`v008`、`v010`–`v023` 均已审核通过并上线（`v009` 跳过）
+- **状态**：`v001`–`v008`、`v010`–`v024` 均已审核通过并上线（`v009` 跳过）
 - **v004**：标题栏单独缩到 90% 并上移，避开 B站气泡
 - **v005**：同步上游 1.2（地形、KATO 轨道、编组、观景模式等），修复双指旋转 / 平移不跟手
 - **v006**：触屏默认精细画质、精细档保持屏幕分辨率，合入触屏「退出观景」
@@ -188,8 +194,9 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v023.zip \
 - **v021**：同步 APK v035：标题页左下角 15 秒作者署名浮窗
 - **v022**：同步 APK v036：修复招牌漆黑与 AI 布局地图溢出
 - **v023**：同步上游 APK v057：相机/渲染/缓存/画质评分/音效更新，AI 沙盘更新为 8 张并后台预构建；保留 Toy 单页标题页
+- **v024**：同步上游 APK v068：新增活城市造景动效，画质纯手动，逻辑 FPS/120Hz/场景分批挂载/道路拖动等更新
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v023.log`（v009 跳过），可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v024.log`（v009 跳过），可在已登录的 B站浏览器中打开。
 
 源码分支 `Btoy-version` 的 `toy/` 目录镜像本仓库；分支根目录的 Android 代码跟随 APK 主线同步。首个 Toy 提交为 `9b13ba0`。
 

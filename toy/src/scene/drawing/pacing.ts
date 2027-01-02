@@ -4,14 +4,10 @@ import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
 import { CHOICES, type Choice, type Step } from './quality';
-import { isTouchDevice } from '../../toy/sdk';
 
 /** What has been learnt about this computer is kept, and the next time starts with it. So is how whoever plays wants to have it. */
 const CARD = 'train-sandbox:pace';
 const QUALITY = 'train-sandbox:quality';
-
-/** A touch device starts at the sharp setting; it can still be changed in 设置. */
-const touchDevice = isTouchDevice();
 
 /** Some cards say by their name how much is to be expected of them: next to nothing if there is none at all, not much if they are only a corner of the processor, and a lot. */
 const NAMES: [name: RegExp, able: number][] = [
@@ -46,7 +42,9 @@ interface Pacing {
 
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
-  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? (touchDevice ? 'fine' : 'auto');
+  // Phones range from fast to very slow; let the pace learn what this one can draw.
+  // Quality is a hand choice now; old 'auto' settings fall back to the sharp default.
+  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'fine';
   // A middle score until the scene can tell us the real one.
   const pace = new Pace(known ?? undefined, choice, 55);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */

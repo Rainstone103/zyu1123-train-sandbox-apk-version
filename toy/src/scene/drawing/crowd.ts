@@ -124,6 +124,31 @@ export class Crowd {
     this.kinds.set(model, { copies, shown: alike });
   }
 
+  /** Move copies that already stand here; every group settles once. */
+  update(poses: ReadonlyMap<string, { pose: Pose; fit?: THREE.Matrix4 }>): boolean {
+    let any = false;
+    for (const { copies, shown } of this.kinds.values()) {
+      let moved = false;
+      for (let i = 0; i < shown.length; i++) {
+        const next = poses.get(shown[i].id);
+        if (!next) continue;
+        const thing = shown[i];
+        thing.pose = next.pose;
+        thing.fit = next.fit;
+        placeAt(holder, next.pose);
+        holder.updateMatrix();
+        if (next.fit) holder.matrix.multiply(next.fit);
+        copies.put(i, holder.matrix);
+        moved = true;
+      }
+      if (moved) {
+        copies.settle(shown.length);
+        any = true;
+      }
+    }
+    return any;
+  }
+
   /** What a copy drawn by one of the meshes is. */
   owner(mesh: THREE.Object3D, place: number | undefined): string | null {
     if (place === undefined) return null;
