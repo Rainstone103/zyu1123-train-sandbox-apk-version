@@ -131,6 +131,11 @@ export class Driver {
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);
+    // 1.3 sets fov 50 before this, so the old fov-only check left near at the table lens's 40 mm and clipped everything close (tunnel walls, bridge trusses, platform roofs).
+    if (camera.near !== WINDOW.near) {
+      camera.near = WINDOW.near;
+      camera.updateProjectionMatrix();
+    }
     if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
     camera.lookAt(target);
     camera.rotateZ(-0.5 * lean * Math.cos(right));

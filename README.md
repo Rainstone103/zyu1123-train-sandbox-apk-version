@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v045**）
-- 当前源码版本：**1.3.0.v055**（上游 1.3.0；versionCode 10300055）；当前公开 Release 仍是 **1.3.0.v045**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v056**（上游 1.3.0；versionCode 10300056）；当前公开 Release 仍是 **1.3.0.v045**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -146,6 +146,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v053`（内部版）：前方模式的整个逻辑视锥（含上下、近远和深度平面）都后移 0.1 m，不只是 240° 锥；实际镜头位置不变。
 - `v054`（内部版）：隧道内前方镜头恢复 1.2 的原始眼高，并关闭侧向探出，避免镜头钻进山体；普通路段保持现有抬高/转头。
 - `v055`（内部版）：前方视角整体退回 1.2：取消前方抬高，取消 240° 逻辑视锥，恢复实际相机直接按当前视野裁剪；转头旋转保留。
+- `v056`（内部版）：修复隧道/桥/站台近处模型消失的真正原因：1.3 先把 fov 设成 50，旧代码只在 fov 变化时设置近裁剪面，导致近裁剪面一直停在桌面镜头的 40 mm；现在前方每次都会强制恢复 near=2。
 
 ## 致谢
 
