@@ -6,6 +6,7 @@ import { sim } from '../../fleet';
 import { type LayoutFile, type SaveData, type Unreadable, parseFile, tidyName } from '../../../core/save';
 import { language, t } from '../../../lang';
 import { broughtBy, ownOn } from '../../own/known';
+import { logState } from '../../log';
 import { dropCursor } from '../cursor';
 import { moveFolder } from '../folder';
 import { type Kept, freshName, inOrder, newId, surplus } from '../kept';
@@ -91,6 +92,7 @@ export const layouts: Slice<Doings> = (set, get) => {
       view: { preset: 'angled', nonce: s.view.nonce + 1 },
       toast: told,
     });
+    logState('INFO', `加载布局:${name}`);
   };
 
   return {

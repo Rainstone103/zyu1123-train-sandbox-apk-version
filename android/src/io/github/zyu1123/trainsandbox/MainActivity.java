@@ -50,6 +50,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -80,6 +81,10 @@ public class MainActivity extends Activity {
     private static final int REQ_FILES = 9002;
     private static final int REQ_MOVE = 9003;
     private static final long TOO_LARGE = 20_000_000L;
+    /** The instant this process started, used both for the log name and its relative time. */
+    private static final long STARTED_AT = System.currentTimeMillis();
+    private static final Object LOG_LOCK = new Object();
+    private File logFile;
 
     private WebView web;
     private LayoutStore store;
@@ -177,6 +182,7 @@ public class MainActivity extends Activity {
         requestHighRefresh();
         handleIntent(getIntent());
         web.loadUrl(START);
+        writeLog("INFO", "进程启动", 0);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -337,12 +343,63 @@ public class MainActivity extends Activity {
         return StorageFile.root(this);
     }
 
+    /** Android/data/{package}/logs, beside this app's external files folder. */
+    private File logDirectory() {
+        File root = getExternalFilesDir(null);
+        if (root != null) root = root.getParentFile();
+        if (root == null) root = new File(Environment.getExternalStorageDirectory(), "Android/data/" + getPackageName());
+        return new File(root, "logs");
+    }
+
+    private File logFile() {
+        if (logFile != null) return logFile;
+        String stamp = new java.text.SimpleDateFormat("yyyyMMddHHmmss", java.util.Locale.US).format(new java.util.Date(STARTED_AT));
+        logFile = new File(logDirectory(), stamp + ".log");
+        return logFile;
+    }
+
+    /** Write one state line: level, relative time, state, and how long that state has lasted. */
+    private void writeLog(String level, String state, long durationMs) {
+        String safeLevel = level == null ? "INFO" : level.replaceAll("[^A-Za-z]", "").toUpperCase(java.util.Locale.US);
+        if (safeLevel.isEmpty()) safeLevel = "INFO";
+        String safeState = state == null ? "" : state.replaceAll("[\\r\\n]+", " ").trim();
+        long elapsed = Math.max(0, System.currentTimeMillis() - STARTED_AT);
+        long duration = Math.max(0, durationMs);
+        long h = elapsed / 3_600_000L;
+        long m = (elapsed / 60_000L) % 60;
+        long s = (elapsed / 1_000L) % 60;
+        long ms = elapsed % 1_000L;
+        String line = String.format(java.util.Locale.US, "%s +%02d:%02d:%02d.%03d %s (%.3fs)%n", safeLevel, h, m, s, ms, safeState, duration / 1000.0);
+        synchronized (LOG_LOCK) {
+            try {
+                File dir = logDirectory();
+                if (!dir.exists() && !dir.mkdirs()) throw new IOException("cannot make " + dir);
+                File file = logFile();
+                try (FileOutputStream out = new FileOutputStream(file, true)) {
+                    out.write(line.getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "cannot write log: " + e.getMessage());
+            }
+        }
+    }
+
     /** A 0-byte marker that keeps native-only mode on until somebody removes it. */
     private File nativeMarker() {
         return new File(new File(dataRoot(), "test"), "don't load mod.lst");
     }
 
     private final class Bridge {
+        @JavascriptInterface
+        public void log(String level, String state, long durationMs) {
+            writeLog(level, state, durationMs);
+        }
+
+        @JavascriptInterface
+        public void logState(String level, String state, long durationMs) {
+            writeLog(level, state, durationMs);
+        }
+
         @JavascriptInterface
         public void safeArea() {
             main.post(MainActivity.this::sendSafeArea);

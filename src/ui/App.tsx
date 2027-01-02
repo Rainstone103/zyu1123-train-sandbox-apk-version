@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { logState } from '../app/log';
 import { useStore } from '../app/store';
 import { notePlayed, PLAYED_AFTER } from '../app/firstRun';
 import { nativeOnly } from '../app/nativeMode';
@@ -54,12 +55,19 @@ function Panels() {
 
 export function App() {
   const building = useStore((s) => s.mode === 'build');
+  const mode = useStore((s) => s.mode);
   const drawer = useStore((s) => s.drawer);
   const admiring = useStore((s) => s.admiring);
   // the mouse is over something in the scene that a click would act on
   const pointing = useStore((s) => s.hovered !== null);
   const [title, setTitle] = useState(!nativeOnly.on);
   useKeyboard();
+  useEffect(() => {
+    logState('INFO', title ? '标题页' : '沙盘');
+  }, [title]);
+  useEffect(() => {
+    if (!title) logState('INFO', mode === 'run' ? '运转模式' : '搭建模式');
+  }, [title, mode]);
   useEffect(() => {
     if (title || nativeOnly.on) return;
     const timer = window.setTimeout(notePlayed, PLAYED_AFTER);

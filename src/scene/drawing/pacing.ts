@@ -4,6 +4,7 @@ import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
 import { CHOICES, type Choice, type Step } from './quality';
+import { logState } from '../../app/log';
 
 /** What has been learnt about this computer is kept, and the next time starts with it. So is how whoever plays wants to have it. */
 const CARD = 'train-sandbox:pace';
@@ -63,6 +64,7 @@ export const usePace = create<Pacing>()((set, get) => {
       if (remember) jot(QUALITY, wanted);
       pace.choose(wanted);
       set({ choice: wanted, step: pace.step });
+      logState('INFO', `画质:${wanted}`);
     },
     meet: (gl) => {
       const renderer = cardName(gl);

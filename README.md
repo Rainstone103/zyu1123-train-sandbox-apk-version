@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v067**）
-- 当前源码版本：**1.3.0.v068**（上游 1.3.0；versionCode 10300068）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
+- 当前源码版本：**1.3.0.v069**（上游 1.3.0；versionCode 10300069）；当前公开 Release 为 **1.3.0.v067**。每次公开发布提供两个 APK：**完整版**（当前全功能）和**简易版**（无 AI 沙盘、无标题页 iframe，标题页只轮播场景图）。
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 
@@ -122,6 +122,14 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - 原项目 `zyu1123/train-sandbox` 的代码、模型和图片使用 **PolyForm Noncommercial 1.0.0** 授权；允许在非商业目的下使用、修改、转发，转发须附带许可。本移植版的修改同样按该许可提供。**不得商用。**
 - 该许可不是 OSI 认证的开源许可证，仓库按上游要求公开源码（source-available），并非放弃版权。
 - 字体：悠哉字体（Yozai），SIL Open Font License 1.1，见 `desktop/licenses/Yozai-OFL.txt`。
+## APK 日志
+
+启动时会在 `Android/data/io.github.zyu1123.trainsandbox/logs/yyyyMMddHHmmss.log` 写日志，文件名取进程启动时间。格式为：
+
+`INFO +00:00:10.000 状态 (10.000s)`
+
+同一状态持续时，在 10 秒、30 秒、1 分钟、2 分钟、5 分钟、10 分钟各写一次，此后每 5 分钟一次；状态变化立即写一行。JS 日志接口为 `AndroidBridge.logState(level, state, durationMs)` 和 `window.__sandboxLog(level, state)`；原生侧是 `MainActivity` 的 `log` / `logState` 桥接方法。
+
 - 第三方开源库的许可见 `THIRD-PARTY-NOTICES.md`；APK 内也附带 `LICENSE.txt`、`Yozai-OFL.txt` 和 `licenses.md`。
 - 本作品为个人非官方作品，与各铁路公司、车辆厂、模型厂无关；车身上的公司标志、车名和涂装归各自权利人所有，不在上述授权范围内。轨道零件尺寸参考 TOMIX Fine Track 与 KATO ユニトラック，相关商标归各自权利人；购买请支持官方正版。
 - Android 移植、界面调整与打包：Rainstone103。原始项目与作者：zyu1123。
@@ -159,6 +167,7 @@ COPY_TO=/sdcard/Download/DSH-Go SKIP_WEB=1 ./android/build.sh
 - `v066`（内部版）：移除自动画质，改为纯手动“流畅 / 均衡 / 精细”；默认精细，旧版保存的“自动”会回落到精细。
 - `v067`（公开发布）：FPS 在画面完全静止、没有逻辑重绘时显示当前设定的逻辑帧率，不再一直显示 0；活动时仍显示实际逻辑帧率。
 - `v068`（内部版）：“活城市”车辆统一靠右行驶（右车道偏移 4 mm）；道路弯路改走真实圆弧、路口从中心转，不再抄近路穿过房屋/田地。
+- `v069`（内部版）：APK 日志接口：写入 `Android/data/io.github.zyu1123.trainsandbox/logs/yyyyMMddHHmmss.log`；状态变化时立即记录，同一状态在 10s、30s、1min、2min、5min、10min 以及之后每 5min 记录一次，格式为 `INFO +HH:MM:SS.mmm 状态 (持续秒数)`。
 
 ## 致谢
 

@@ -8,6 +8,7 @@ import { useStore } from '../../app/store';
 import { useTaste } from '../../app/taste';
 import { LivingRuntime } from './runtime';
 import { LIVING_LEVELS, type LivingFlags, useLivingState } from './state';
+import { logState } from '../../app/log';
 
 /** The moving copies of cars, boats and people. They live only while the mod is on and the table is being run. */
 function LivingLayer({ moving }: { moving: LivingFlags }) {
@@ -51,6 +52,11 @@ export function LivingCity() {
   const level = base && !slowQuality ? (fine ? paused : 0) : 3;
   const moving = base ? LIVING_LEVELS[level] ?? LIVING_LEVELS[3] : LIVING_LEVELS[3];
   const shown = base ? LIVING_LEVELS[0] : LIVING_LEVELS[3];
+  const status = !on ? '活城市:关闭' : mode !== 'run' ? '活城市:仅运转' : lowEnd !== false ? '活城市:低端机关闭' : slowQuality ? '活城市:质量降帧暂停' : fine && paused >= 3 ? '活城市:全部暂停' : paused === 0 ? '活城市:全部运行' : paused === 1 ? '活城市:行人暂停' : '活城市:船暂停';
+
+  useEffect(() => {
+    logState('INFO', status);
+  }, [status]);
 
   useEffect(() => {
     setPaused(0);
