@@ -101,7 +101,7 @@ export class Driver {
     const { at, facing, turning, lean, half, back } = front;
     const { gaze, last } = this;
     // The real lens stays the same; only the logical front view is 240° wide.
-    camera.userData.wideView = true;
+    camera.userData.wideView = false;
     const headTurn = useTaste.getState().headTurn;
     if (headTurn && course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
     // at the other end of the train they look out on the same side of the table as before
@@ -126,7 +126,8 @@ export class Driver {
     const aside = tunnel ? 0 : (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
     const [cos, sin] = [Math.cos(facing), Math.sin(facing)];
     // The front window sits a quarter higher above the rails than the original driver's eye height.
-    const lift = !tunnel && useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
+    // The 1.3-only lift is what puts the lens into the hillside; keep the 1.2 eye height.
+    const lift = 0;
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);
