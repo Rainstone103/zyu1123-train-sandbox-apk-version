@@ -14,6 +14,7 @@ const VIEW_LIFT = 'train-sandbox:view-lift';
 const RAIL_SOUND = 'train-sandbox:rail-sound';
 const DOPPLER = 'train-sandbox:doppler';
 const LIVING_CITY = 'train-sandbox:living-city';
+const DISPATCHER = 'train-sandbox:dispatcher';
 
 interface Taste {
   /** The way that points are set is marked so boldly that it can be told from the other end of the table. */
@@ -36,6 +37,8 @@ interface Taste {
   doppler: boolean;
   /** Cars, boats and people in the scenery come alive while running. */
   livingCity: boolean;
+  /** The dispatcher plans timetables and drives trains automatically (GOA4). */
+  dispatcher: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
@@ -46,6 +49,7 @@ interface Taste {
   setRailSound(on: boolean): void;
   setDoppler(on: boolean): void;
   setLivingCity(on: boolean): void;
+  setDispatcher(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
@@ -59,6 +63,7 @@ export const useTaste = create<Taste>()((set) => ({
   railSound: !nativeOnly.on && recall(RAIL_SOUND) !== 'off',
   doppler: !nativeOnly.on && recall(DOPPLER) !== 'off',
   livingCity: !nativeOnly.on && recall(LIVING_CITY) !== 'off',
+  dispatcher: !nativeOnly.on && recall(DISPATCHER) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -98,5 +103,9 @@ export const useTaste = create<Taste>()((set) => ({
   setLivingCity: (on) => {
     jot(LIVING_CITY, on ? 'on' : 'off');
     set({ livingCity: on });
+  },
+  setDispatcher: (on) => {
+    jot(DISPATCHER, on ? 'on' : 'off');
+    set({ dispatcher: on });
   },
 }));

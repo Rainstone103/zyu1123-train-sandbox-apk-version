@@ -17,11 +17,13 @@ export function Mods() {
   const noCollision = useTaste((s) => s.noCollision);
   const wallpaper = useTaste((s) => s.wallpaper);
   const livingCity = useTaste((s) => s.livingCity);
+  const dispatcher = useTaste((s) => s.dispatcher);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
   const setLivingCity = useTaste((s) => s.setLivingCity);
+  const setDispatcher = useTaste((s) => s.setDispatcher);
   return (
-    <Slip name="模组" title="无碰撞、自动吸附、活城市、实时壁纸">
+    <Slip name="模组" title="无碰撞、自动吸附、活城市、调度员、实时壁纸" closeOnBlank>
       <section className="setting">
         <h3>高级设置</h3>
         <div className="segmented wide" role="group" aria-label="高级设置">
@@ -38,6 +40,13 @@ export function Mods() {
           <Toggle label="活城市" on={livingCity} set={setLivingCity} />
         </div>
         <p>{livingCity ? '造景里的车、船和行人会在运转模式中活动；低端机不启用，精细画质掉帧时依次暂停行人、船、车。' : '车、船和行人保持原样。'}</p>
+      </section>
+      <section className="setting">
+        <h3>调度员</h3>
+        <div className="segmented wide" role="group" aria-label="调度员">
+          <Toggle label="调度员" on={dispatcher} set={setDispatcher} />
+        </div>
+        <p>{dispatcher ? '时刻表按停站顺序、停站时间和折返/入库动作自动运行车辆（GOA4）。关闭后立即交回手动（GOA2）。' : '不启用调度员；车辆保持原生手动控制。'}</p>
       </section>
       {wallpaper && (
         <section className="setting">

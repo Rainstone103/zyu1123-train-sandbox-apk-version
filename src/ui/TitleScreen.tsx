@@ -46,6 +46,7 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const railSound = useTaste((s) => s.railSound);
   const doppler = useTaste((s) => s.doppler);
   const livingCity = useTaste((s) => s.livingCity);
+  const dispatcher = useTaste((s) => s.dispatcher);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
   const setAiSandbox = useTaste((s) => s.setAiSandbox);
@@ -55,6 +56,7 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const setRailSound = useTaste((s) => s.setRailSound);
   const setDoppler = useTaste((s) => s.setDoppler);
   const setLivingCity = useTaste((s) => s.setLivingCity);
+  const setDispatcher = useTaste((s) => s.setDispatcher);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -120,6 +122,7 @@ function TitleSettings({ onClose }: { onClose(): void }) {
         {row('前方视角抬高', viewLift ? '前方/驾驶舱视角比官方 1.3 高 0.25 倍。' : '使用官方 1.3 的驾驶舱视角高度。', viewLift, setViewLift)}
         {row('轮轨声', railSound ? '以常见的轨缝“咣当”声为主，不持续滚轮声。' : '使用官方 1.3 的连续轮轨滚动声。', railSound, setRailSound)}
         {row('鸣笛多普勒', doppler ? '鸣笛按列车相对听者的速度变调。' : '鸣笛保持官方 1.3 的固定音高。', doppler, setDoppler)}
+        {row('调度员', dispatcher ? '给站台/股道起名编号，按时刻表自动调速、运行、折返和出入库；假设所有车支持 GOA4。关闭后立即交回原生手动（GOA2）。' : '不启用调度员：车辆保持原生手动控制。', dispatcher, setDispatcher)}
         {row('活城市', livingCity ? '造景里的车、船和行人按各自 AI 活动；低端机不启用；精细画质掉到 60fps 以下时依次暂停行人、船、车；只在运转模式生效，进入搭建或退出即还原。' : '不使用活城市：车、船和行人保持原样。', livingCity, setLivingCity)}
         <section className="title-setting">
           <div className="title-setting-head">

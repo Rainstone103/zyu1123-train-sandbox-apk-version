@@ -1,5 +1,5 @@
 import { BOARD, type Board, LEAST, MOST, depthOf, widthOf } from './board';
-import { type PlacedPiece, type SceneryItem, isSignal } from './layout';
+import { type DispatchAction, type DispatchPlanData, type DispatchStoredData, type DispatcherData, type PlacedPiece, type SceneryItem, isSignal } from './layout';
 import { getDef, isPieceId } from './pieces';
 import { contentsOf } from './resize';
 import type { WaySpot } from './roads/course';
@@ -61,6 +61,8 @@ export interface SaveData {
   chosen: number | null;
   /** The train in the box. */
   boxed: SavedSpec;
+  /** Dispatcher names and timetable; old files simply have none. */
+  dispatcher?: DispatcherData;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -171,6 +173,40 @@ export function parseSave(text: string): SaveData | null {
   return raw && readData(raw);
 }
 
+function readDispatcher(v: unknown): DispatcherData | undefined {
+  if (!isObj(v)) return undefined;
+  const names: DispatcherData['names'] = {};
+  if (isObj(v.names)) for (const [id, value] of Object.entries(v.names)) {
+    if (!isObj(value)) continue;
+    names[id] = {
+      station: typeof value.station === 'string' ? value.station : '',
+      code: typeof value.code === 'string' ? value.code : '',
+      track: typeof value.track === 'string' ? value.track : '',
+    };
+  }
+  const readPlan = (p: unknown): DispatchPlanData | null => {
+    if (!isObj(p) || !Array.isArray(p.stops)) return null;
+    const stops = p.stops.flatMap((s) => {
+      if (!isObj(s) || typeof s.platformId !== 'string' || !isNum(s.dwell)) return [];
+      const action: DispatchAction = s.action === 'turnback' || s.action === 'shed' ? s.action : 'stop';
+      return [{ platformId: s.platformId, dwell: Math.max(0, s.dwell), action }];
+    });
+    return { stops };
+  };
+  const plans: DispatcherData['plans'] = {};
+  if (isObj(v.plans)) for (const [id, p] of Object.entries(v.plans)) {
+    const plan = readPlan(p);
+    if (plan) plans[id] = plan;
+  }
+  const stored: DispatchStoredData[] = [];
+  if (Array.isArray(v.stored)) for (const item of v.stored) {
+    if (!isObj(item) || typeof item.id !== 'string' || typeof item.type !== 'string') continue;
+    const plan = readPlan(item.plan);
+    if (plan) stored.push({ id: item.id, type: item.type, plan });
+  }
+  return { names, plans, stored };
+}
+
 function readData(raw: Record<string, unknown> & { version: number }): SaveData | null {
   if (raw.version > SAVE_VERSION || !Array.isArray(raw.pieces)) return null;
 
@@ -212,6 +248,7 @@ function readData(raw: Record<string, unknown> & { version: number }): SaveData 
   }
   const board = readBoard(raw.board);
   const terrain = readTerrain(raw.terrain, board);
+  const dispatcher = readDispatcher(raw.dispatcher);
   return {
     board,
     pieces,
@@ -222,6 +259,7 @@ function readData(raw: Record<string, unknown> & { version: number }): SaveData 
     trains,
     chosen: (trains.find(({ id }) => id === raw.chosen) ?? trains[0])?.id ?? null,
     boxed: readSpec(single ? raw.trainSpec : raw.boxed),
+    ...(dispatcher && { dispatcher }),
   };
 }
 

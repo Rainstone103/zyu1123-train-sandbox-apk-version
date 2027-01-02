@@ -10,3 +10,63 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Dispatcher timetable */
+.slip:has(.dispatch) {
+  width: min(380px, calc(100vw - 24px));
+}
+
+.dispatch {
+  display: grid;
+  gap: 9px;
+}
+
+.dispatch-list,
+.dispatch-stops,
+.dispatch-stored {
+  display: grid;
+  gap: 4px;
+  max-height: 170px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dispatch-name {
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  gap: 4px;
+}
+
+.dispatch-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 64px 26px;
+  gap: 3px;
+  align-items: center;
+}
+
+.dispatch input,
+.dispatch select {
+  min-width: 0;
+  height: 27px;
+  padding: 0 4px;
+  border: var(--line);
+  border-radius: var(--corner);
+  background: var(--paper-light);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dispatch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dispatch-stored-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}

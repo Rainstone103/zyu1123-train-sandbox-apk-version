@@ -375,12 +375,49 @@ public class MainActivity extends Activity {
                 File dir = logDirectory();
                 if (!dir.exists() && !dir.mkdirs()) throw new IOException("cannot make " + dir);
                 File file = logFile();
+                pruneLogs(dir, file);
                 try (FileOutputStream out = new FileOutputStream(file, true)) {
                     out.write(line.getBytes(StandardCharsets.UTF_8));
                 }
             } catch (IOException e) {
                 Log.w(TAG, "cannot write log: " + e.getMessage());
             }
+        }
+    }
+
+    /** Keep only the five newest launch logs. */
+    private void pruneLogs(File dir, File keep) {
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".log"));
+        if (files == null) return;
+        java.util.ArrayList<File> all = new java.util.ArrayList<>(java.util.Arrays.asList(files));
+        boolean hasKeep = false;
+        for (File file : all) if (file.getName().equals(keep.getName())) hasKeep = true;
+        if (!hasKeep) all.add(keep);
+        all.sort((a, b) -> b.getName().compareTo(a.getName()));
+        for (int i = 5; i < all.size(); i++) {
+            File file = all.get(i);
+            if (!file.getName().equals(keep.getName())) file.delete();
+        }
+    }
+
+    /** All logs that are kept, oldest first, with a header before each file. */
+    private String readLogs() {
+        synchronized (LOG_LOCK) {
+            File dir = logDirectory();
+            File[] files = dir.listFiles((d, n) -> n.endsWith(".log"));
+            if (files == null) return "";
+            java.util.Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
+            StringBuilder text = new StringBuilder();
+            for (File file : files) {
+                text.append("===== ").append(file.getName()).append(" =====\n");
+                try {
+                    text.append(new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    text.append("(cannot read: ").append(e.getMessage()).append(")\n");
+                }
+                text.append("\n");
+            }
+            return text.toString();
         }
     }
 
@@ -398,6 +435,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void logState(String level, String state, long durationMs) {
             writeLog(level, state, durationMs);
+        }
+
+        @JavascriptInterface
+        public String readLogs() {
+            return MainActivity.this.readLogs();
         }
 
         @JavascriptInterface

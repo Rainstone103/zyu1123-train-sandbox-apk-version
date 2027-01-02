@@ -9,6 +9,7 @@ import { titleRender } from './app/titleRender';
 import { loadTitleSample, setTitleAir, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { startAiTables } from './app/aiTables';
+import { useDispatcher } from './app/dispatcher';
 import { wallpaperRun } from './app/wallpaperRun';
 import { FPS_OPTIONS, installFrameCap, setWallpaperQuality, type WallpaperFps } from './app/wallpaperOptions';
 import { Scene } from './scene/Scene';
@@ -17,6 +18,9 @@ import { InkFilters } from './ui/InkFilters';
 import { App } from './ui/App';
 import { NoPicture } from './ui/NoPicture';
 import './ui/styles/index.css';
+
+// The timetable belongs to the layout that was restored at startup.
+useDispatcher.getState().load(useStore.getState().layout.dispatcher);
 
 const show = (what: ReactNode): void => createRoot(document.getElementById('root')!).render(<StrictMode>{what}</StrictMode>);
 

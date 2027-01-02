@@ -1,5 +1,6 @@
 import { useTaste } from '../app/taste';
-import { LANGUAGES, language, nameOfLanguage, setLanguage, t, translator } from '../lang';
+import { useState } from 'react';
+import { t } from '../lang';
 import { usePace } from '../scene/drawing/pacing';
 import { performanceLabel } from '../app/device';
 import { CHOICES, type Choice } from '../scene/drawing/quality';
@@ -55,23 +56,32 @@ function Points() {
   );
 }
 
-/** In what language everything is said, if there is any besides Chinese. Its heading can be read by those who do not know the one that is spoken now. */
-function Language() {
-  if (LANGUAGES.length < 2) return null;
+
+/** Export the recent APK logs through the system save dialog. */
+function Logs() {
+  const [status, setStatus] = useState('');
+  const exportLogs = (): void => {
+    const bridge = (globalThis as { AndroidBridge?: { readLogs?: () => string; saveFile?: (name: string, mime: string, text: string) => boolean } }).AndroidBridge;
+    if (!bridge?.readLogs || !bridge.saveFile) {
+      setStatus('日志文件只在 Android APK 中存在。');
+      return;
+    }
+    try {
+      const text = bridge.readLogs();
+      const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      bridge.saveFile(`train-sandbox-logs-${stamp}.txt`, 'text/plain', text);
+      setStatus('已打开系统保存对话框。');
+    } catch {
+      setStatus('读取日志失败。');
+    }
+  };
   return (
     <section className="setting">
-      <h3>{[...new Set([t('语言'), 'Language'])].join(' · ')}</h3>
-      <div className="chips" role="group" aria-label={t('语言')}>
-        {LANGUAGES.map((one) => (
-          <button key={one} className="chip" lang={one} aria-pressed={one === language} onClick={() => one === language || setLanguage(one)}>
-            {nameOfLanguage(one)}
-          </button>
-        ))}
-      </div>
-      <p>
-        {t('换了会重新打开，桌上的东西都还在')}
-        {translator && ` · ${t('翻译：{name}', { name: translator })}`}
-      </p>
+      <h3>{t('日志')}</h3>
+      <button className="btn quiet" onClick={exportLogs}>
+        {t('导出日志')}
+      </button>
+      <p>{status || t('只保留最近 5 次打开；可导出为文本文件。')}</p>
     </section>
   );
 }
@@ -79,10 +89,10 @@ function Language() {
 /** What can be had another way, and is kept for the next time. */
 export function Settings() {
   return (
-    <Slip name={t('设置')} title={LANGUAGES.length > 1 ? t('画质、道岔指示、语言') : t('画质、道岔指示')}>
+    <Slip name={t('设置')} title={t('画质、道岔指示')}>
       <Quality />
       <Points />
-      <Language />
+      <Logs />
     </Slip>
   );
 }

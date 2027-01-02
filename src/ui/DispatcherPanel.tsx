@@ -1,0 +1,170 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatcher, type DispatchStop } from '../app/dispatcher';
+import { useStore } from '../app/store';
+import { useTaste } from '../app/taste';
+import { sortOf } from '../core/scenery';
+import { Slip } from './Slip';
+
+const blank = (index: number) => ({ station: `站台 ${index + 1}`, code: String(index + 1), track: `股道 ${index + 1}` });
+
+/** Names for every platform and its track, and the timetable that drives each train. */
+function DispatcherPanel() {
+  const scenery = useStore((s) => s.layout.scenery);
+  const trains = useStore((s) => s.trains);
+  const names = useDispatcher((s) => s.names);
+  const plans = useDispatcher((s) => s.plans);
+  const stored = useDispatcher((s) => s.stored);
+  const running = useDispatcher((s) => s.running);
+  const platforms = useMemo(
+    () =>
+      scenery.flatMap((item) => {
+        try {
+          return sortOf(item.kind) === 'platform' ? [item] : [];
+        } catch {
+          return [];
+        }
+      }),
+    [scenery],
+  );
+  const [selected, setSelected] = useState<number | null>(null);
+  useEffect(() => {
+    if (selected !== null && !trains.some(({ id }) => id === selected)) setSelected(trains[0]?.id ?? null);
+    else if (selected === null && trains.length) setSelected(trains[0].id);
+  }, [trains, selected]);
+  const plan = selected === null ? undefined : plans[selected];
+  const stops = plan?.stops ?? [];
+  const edit = (next: DispatchStop[]): void => {
+    if (selected !== null) useDispatcher.getState().setPlan(selected, { stops: next });
+  };
+  const addStop = (): void => {
+    const platform = platforms[0];
+    if (!platform) return;
+    edit([...stops, { platformId: platform.id, dwell: 15, action: 'stop' }]);
+  };
+  const out = (id: string): void => {
+    const item = useDispatcher.getState().stored.find((one) => one.id === id);
+    if (!item) return;
+    const before = new Set(useStore.getState().trains.map(({ id: train }) => train));
+    useStore.getState().addTrain(item.type);
+    const after = useStore.getState().trains.find(({ id: train }) => !before.has(train));
+    if (after) {
+      useDispatcher.getState().takeFromShed(item.id);
+      useDispatcher.getState().setPlan(after.id, item.plan);
+      setSelected(after.id);
+    }
+  };
+  return (
+    <div className="dispatch">
+      <section className="setting">
+        <h3>站台 / 股道</h3>
+        <div className="dispatch-list">
+          {platforms.map((platform, i) => {
+            const name = { ...blank(i), ...(names[platform.id] ?? {}) };
+            const change = (patch: Partial<typeof name>): void => useDispatcher.getState().setName(platform.id, patch);
+            return (
+              <div className="dispatch-name" key={platform.id}>
+                <input value={name.station} placeholder={`站台 ${i + 1}`} onChange={(e) => change({ station: e.target.value })} />
+                <input value={name.code} placeholder="编号" onChange={(e) => change({ code: e.target.value })} />
+                <input value={name.track} placeholder={`股道 ${i + 1}`} onChange={(e) => change({ track: e.target.value })} />
+              </div>
+            );
+          })}
+          {!platforms.length && <p>桌上还没有站台。</p>}
+        </div>
+      </section>
+
+      <section className="setting">
+        <h3>时刻表</h3>
+        {trains.length > 0 ? (
+          <>
+            <select value={selected ?? ''} onChange={(e) => setSelected(Number(e.target.value))}>
+              {trains.map(({ id }) => (
+                <option key={id} value={id}>
+                  列车 {id}
+                </option>
+              ))}
+            </select>
+            <div className="dispatch-stops">
+              {stops.map((stop, i) => (
+                <div className="dispatch-stop" key={i}>
+                  <select
+                    value={stop.platformId}
+                    onChange={(e) => edit(stops.map((one, j) => (j === i ? { ...one, platformId: e.target.value } : one)))}
+                  >
+                    {platforms.map((platform, j) => (
+                      <option key={platform.id} value={platform.id}>
+                        {names[platform.id]?.station || `站台 ${j + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    title="停站秒数"
+                    value={stop.dwell}
+                    onChange={(e) => edit(stops.map((one, j) => (j === i ? { ...one, dwell: Math.max(0, Number(e.target.value) || 0) } : one)))}
+                  />
+                  <select
+                    value={stop.action}
+                    onChange={(e) => edit(stops.map((one, j) => (j === i ? { ...one, action: e.target.value as DispatchStop['action'] } : one)))}
+                  >
+                    <option value="stop">停</option>
+                    <option value="turnback">折返</option>
+                    <option value="shed">入库</option>
+                  </select>
+                  <button className="btn quiet small" title="删除这一站" onClick={() => edit(stops.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </div>
+              ))}
+              {!stops.length && <p>还没有停站。</p>}
+            </div>
+            <div className="dispatch-tools">
+              <button className="btn quiet small" onClick={addStop} disabled={!platforms.length}>
+                + 停站
+              </button>
+              <button className="btn small" aria-pressed={running} onClick={() => useDispatcher.getState().setRunning(!running)} disabled={!stops.length}>
+                {running ? '停止调度' : '开始调度'}
+              </button>
+            </div>
+            <p>按顺序到站、停站；停站秒数后继续。折返会把方向反过来，入库会把列车收进车库。运行中所有车按 GOA4 自动控制。</p>
+          </>
+        ) : (
+          <p>先往桌上放一列车。</p>
+        )}
+      </section>
+
+      {stored.length > 0 && (
+        <section className="setting">
+          <h3>车库里的调度</h3>
+          <div className="dispatch-stored">
+            {stored.map((item) => (
+              <div key={item.id} className="dispatch-stored-row">
+                <span>{item.type} · {item.plan.stops.length} 站</span>
+                <button className="btn quiet small" onClick={() => out(item.id)}>
+                  出库
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="dispatch-tools">
+        <button className="btn quiet small" onClick={() => useDispatcher.getState().clear()}>
+          删除调度表
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function DispatcherSlip() {
+  const on = useTaste((s) => s.dispatcher);
+  if (!on) return null;
+  return (
+    <Slip name="调度" title="站台股道、时刻表与自动运行（GOA4）" closeOnBlank>
+      <DispatcherPanel />
+    </Slip>
+  );
+}
