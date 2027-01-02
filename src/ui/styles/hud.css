@@ -104,3 +104,18 @@
   padding: 0;
   font-size: 20px;
 }
+
+/* Station name shown after a double-click on a platform. */
+.station-label {
+  position: fixed;
+  z-index: 9500;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border: var(--line);
+  border-radius: var(--corner);
+  background: var(--paper-light);
+  color: var(--ink);
+  font-size: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -6,6 +6,35 @@ import { stationsOf } from '../app/dispatchPlatforms';
 
 const blank = (index: number) => ({ station: `车站 ${index + 1}`, code: String(index + 1), track: `股道 ${index + 1}` });
 
+/** A dwell field that can be emptied while typing; an empty field means zero when it is left. */
+function Dwell({ value, onChange }: { value: number; onChange: (seconds: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      title="停站秒数"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value.trim() !== '' && Number.isFinite(n)) onChange(Math.max(0, n));
+      }}
+      onBlur={() => {
+        if (text.trim() === '') {
+          onChange(0);
+          setText('0');
+        } else {
+          const n = Math.max(0, Number(text) || 0);
+          onChange(n);
+          setText(String(n));
+        }
+      }}
+    />
+  );
+}
+
 /** Names for every platform and its track, and the timetable that drives each train. */
 export function DispatcherPanel() {
   const scenery = useStore((s) => s.layout.scenery);
@@ -87,12 +116,9 @@ export function DispatcherPanel() {
                       </option>
                     ))}
                   </select>
-                  <input
-                    type="number"
-                    min={0}
-                    title="停站秒数"
+                  <Dwell
                     value={stop.dwell}
-                    onChange={(e) => edit(stops.map((one, j) => (j === i ? { ...one, dwell: Math.max(0, Number(e.target.value) || 0) } : one)))}
+                    onChange={(dwell) => edit(stops.map((one, j) => (j === i ? { ...one, dwell } : one)))}
                   />
                   <select
                     value={stop.action}
@@ -117,7 +143,7 @@ export function DispatcherPanel() {
                 {running ? '停止调度' : '开始调度'}
               </button>
             </div>
-            <p>按顺序到站、停站；停站秒数后继续。折返会把方向反过来，入库会把列车收进车库。运行中所有车按 GOA4 自动控制；下一站若在反方向，请在前一站设置折返，自动运行不会反复掉头。{mode !== 'run' && ' 先切到“运转”再开始调度。'}</p>
+            <p>按顺序到站、停站；停站秒数后继续。折返会把方向反过来，入库会把列车开进空着的存车线或车房（自动扳道岔、自动转车台），不会再收回车辆。运行中所有车按 GOA4 自动控制；下一站若在反方向，请在前一站设置折返，自动运行不会反复掉头。{mode !== 'run' && ' 先切到“运转”再开始调度。'}</p>
           </>
         ) : (
           <p>先往桌上放一列车。</p>
