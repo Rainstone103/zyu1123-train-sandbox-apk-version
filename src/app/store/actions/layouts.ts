@@ -1,6 +1,8 @@
 import { isBare } from '../../../core/layout';
 import { sampleById } from '../../../core/samples';
 import { aiLayoutById } from '../../../data/aiLayouts';
+import { takeAiTable } from '../../aiTables';
+import { sim } from '../../fleet';
 import { type LayoutFile, type SaveData, type Unreadable, parseFile, tidyName } from '../../../core/save';
 import { language, t } from '../../../lang';
 import { broughtBy, ownOn } from '../../own/known';
@@ -111,7 +113,15 @@ export const layouts: Slice<Doings> = (set, get) => {
 
     loadAi: (id) => {
       const one = aiLayoutById(id);
-      if (one) putUp(id, one.name, () => tableFrom(one.data, true));
+      if (one) {
+        const prepared = takeAiTable(id);
+        putUp(id, one.name, () => {
+          if (!prepared) return tableFrom(one.data, true);
+          sim.clear();
+          for (const [train, at] of prepared.at) sim.set(train, at);
+          return prepared.table;
+        });
+      }
     },
 
     keep: (anew = false) => {

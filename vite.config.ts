@@ -13,6 +13,7 @@ export default defineConfig({
     : {}),
   // the page lies on the computer that shows it: there is nothing to gain by splitting its code
   build: { chunkSizeWarningLimit: 3000, license: { fileName: 'licenses.md' } },
+  worker: { format: 'es' },
   test: {
     environment: 'node',
     include: ['{src,desktop}/**/*.test.ts'],

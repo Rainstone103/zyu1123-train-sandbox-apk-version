@@ -99,6 +99,8 @@ export class Driver {
     if (!front) return false;
     const { at, facing, turning, lean, half, back } = front;
     const { gaze, last } = this;
+    // The real lens stays the same; only the logical front view is 240° wide.
+    camera.userData.wideView = true;
     const headTurn = useTaste.getState().headTurn;
     if (headTurn && course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
     // at the other end of the train they look out on the same side of the table as before

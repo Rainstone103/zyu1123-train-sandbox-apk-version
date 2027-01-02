@@ -8,6 +8,7 @@ import { startAutosave } from './app/store/autosave';
 import { titleRender } from './app/titleRender';
 import { loadTitleSample, setTitleAir, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
+import { startAiTables } from './app/aiTables';
 import { wallpaperRun } from './app/wallpaperRun';
 import { FPS_OPTIONS, installFrameCap, setWallpaperQuality, type WallpaperFps } from './app/wallpaperOptions';
 import { Scene } from './scene/Scene';
@@ -160,6 +161,7 @@ if (document.createElement('canvas').getContext('webgl2')) {
       (globalThis as { __trainSandbox?: { useStore: typeof useStore; sim: typeof sim; usePace: typeof usePace } }).__trainSandbox = { useStore, sim, usePace };
     }
     show(<App />);
+    startAiTables();
   }
 } else {
   show(<NoPicture />);

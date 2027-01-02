@@ -367,6 +367,7 @@ export function CameraRig() {
       invalidate();
       return () => {
         getUp();
+        delete camera.userData.wideView;
         controls.enabled = true;
         Object.assign(camera, LENS).updateProjectionMatrix();
         camera.position.copy(before.from);
