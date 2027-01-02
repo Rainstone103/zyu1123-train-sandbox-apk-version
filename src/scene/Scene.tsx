@@ -28,6 +28,8 @@ import { Roads } from './roads/Roads';
 import { Crossings } from './scenery/Crossings';
 import { Scenery } from './scenery/Scenery';
 import { LivingCity } from './living/LivingCity';
+import { DispatcherRuntime } from './dispatcher/DispatcherRuntime';
+import { StationNames } from './dispatcher/StationNames';
 import { signSheet } from './scenery/kit/sheet';
 import { Signals } from './signals/Signals';
 import { SymbolMover } from './signals/SymbolMover';
@@ -120,6 +122,8 @@ export function Scene() {
           <Turntables />
           <Scenery />
           <LivingCity />
+          <DispatcherRuntime />
+          <StationNames />
           <Roads />
           <Crossings />
           <Signals />

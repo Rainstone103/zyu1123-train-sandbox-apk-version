@@ -27,6 +27,17 @@ export interface SceneryItem {
 /** Does it stand beside the track and tell the trains whether they may go on? */
 export const isSignal = ({ kind }: Pick<SceneryItem, 'kind'>): boolean => kind === 'signal' || kind === 'signal-home';
 
+export type DispatchAction = 'stop' | 'turnback' | 'shed';
+export interface DispatchStopData { platformId: string; dwell: number; action: DispatchAction; }
+export interface DispatchPlanData { stops: DispatchStopData[]; }
+export interface DispatchNameData { station: string; code: string; track: string; }
+export interface DispatchStoredData { id: string; type: string; plan: DispatchPlanData; }
+export interface DispatcherData {
+  names: Record<string, DispatchNameData>;
+  plans: Record<string, DispatchPlanData>;
+  stored: DispatchStoredData[];
+}
+
 export interface Layout {
   /** The table that all of it stands on. */
   board: Board;
@@ -34,6 +45,8 @@ export interface Layout {
   scenery: SceneryItem[];
   /** What somebody has made of its ground. Not there as long as that is level. */
   terrain?: Terrain;
+  /** Timetable and names that belong to this layout. */
+  dispatcher?: DispatcherData;
 }
 
 /** Is there nothing at all on a table, and its ground as it came? */
