@@ -27,11 +27,17 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const aiSandbox = useTaste((s) => s.aiSandbox);
   const wallpaper = useTaste((s) => s.wallpaper);
   const headTurn = useTaste((s) => s.headTurn);
+  const viewLift = useTaste((s) => s.viewLift);
+  const railSound = useTaste((s) => s.railSound);
+  const doppler = useTaste((s) => s.doppler);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
   const setAiSandbox = useTaste((s) => s.setAiSandbox);
   const setWallpaper = useTaste((s) => s.setWallpaper);
   const setHeadTurn = useTaste((s) => s.setHeadTurn);
+  const setViewLift = useTaste((s) => s.setViewLift);
+  const setRailSound = useTaste((s) => s.setRailSound);
+  const setDoppler = useTaste((s) => s.setDoppler);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -94,6 +100,9 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           headTurn,
           setHeadTurn,
         )}
+        {row('前方视角抬高', viewLift ? '前方/驾驶舱视角比官方 1.3 高 0.25 倍。' : '使用官方 1.3 的驾驶舱视角高度。', viewLift, setViewLift)}
+        {row('轮轨声', railSound ? '以常见的轨缝“咣当”声为主，不持续滚轮声。' : '使用官方 1.3 的连续轮轨滚动声。', railSound, setRailSound)}
+        {row('鸣笛多普勒', doppler ? '鸣笛按列车相对听者的速度变调。' : '鸣笛保持官方 1.3 的固定音高。', doppler, setDoppler)}
         <section className="title-setting">
           <div className="title-setting-head">
             <h3>标题页面</h3>

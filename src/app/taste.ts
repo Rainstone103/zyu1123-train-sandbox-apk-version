@@ -10,6 +10,9 @@ const NO_COLLISION = 'train-sandbox:no-collision';
 const AI_SANDBOX = 'train-sandbox:ai-sandbox';
 const WALLPAPER = 'train-sandbox:wallpaper';
 const HEAD_TURN = 'train-sandbox:head-turn';
+const VIEW_LIFT = 'train-sandbox:view-lift';
+const RAIL_SOUND = 'train-sandbox:rail-sound';
+const DOPPLER = 'train-sandbox:doppler';
 
 interface Taste {
   /** The way that points are set is marked so boldly that it can be told from the other end of the table. */
@@ -24,12 +27,21 @@ interface Taste {
   wallpaper: boolean;
   /** The official 1.3 cab view may turn its head; off restores the fixed 1.2 forward view. */
   headTurn: boolean;
+  /** The front camera is a quarter higher than 1.3's official height. */
+  viewLift: boolean;
+  /** The common joint knock is heard instead of the continuous rail roll. */
+  railSound: boolean;
+  /** The horn changes pitch with relative speed. */
+  doppler: boolean;
   setBoldPoints(on: boolean): void;
   setAutoSnap(on: boolean): void;
   setNoCollision(on: boolean): void;
   setAiSandbox(on: boolean): void;
   setWallpaper(on: boolean): void;
   setHeadTurn(on: boolean): void;
+  setViewLift(on: boolean): void;
+  setRailSound(on: boolean): void;
+  setDoppler(on: boolean): void;
 }
 
 export const useTaste = create<Taste>()((set) => ({
@@ -39,6 +51,9 @@ export const useTaste = create<Taste>()((set) => ({
   aiSandbox: !nativeOnly.on && recall(AI_SANDBOX) !== 'off',
   wallpaper: !nativeOnly.on && recall(WALLPAPER) !== 'off',
   headTurn: nativeOnly.on || recall(HEAD_TURN) !== 'off',
+  viewLift: !nativeOnly.on && recall(VIEW_LIFT) !== 'off',
+  railSound: !nativeOnly.on && recall(RAIL_SOUND) !== 'off',
+  doppler: !nativeOnly.on && recall(DOPPLER) !== 'off',
   setBoldPoints: (on) => {
     jot(POINTS, on ? 'bold' : 'faint');
     set({ boldPoints: on });
@@ -62,5 +77,17 @@ export const useTaste = create<Taste>()((set) => ({
   setHeadTurn: (on) => {
     jot(HEAD_TURN, on ? 'on' : 'off');
     set({ headTurn: on });
+  },
+  setViewLift: (on) => {
+    jot(VIEW_LIFT, on ? 'on' : 'off');
+    set({ viewLift: on });
+  },
+  setRailSound: (on) => {
+    jot(RAIL_SOUND, on ? 'on' : 'off');
+    set({ railSound: on });
+  },
+  setDoppler: (on) => {
+    jot(DOPPLER, on ? 'on' : 'off');
+    set({ doppler: on });
   },
 }));

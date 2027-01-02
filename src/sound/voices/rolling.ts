@@ -1,4 +1,5 @@
 import { clamp } from '../../core/math';
+import { useTaste } from '../../app/taste';
 import type { Doing } from './doing';
 import { Bank, Hiss, type Noise, type Part, type Tone, type Way } from './nodes';
 
@@ -72,7 +73,8 @@ export class Rolling implements Part {
 
   step(doing: Doing, now: number): void {
     const rolling = rollingOf(doing);
-    this.roll.play(rolling, now);
+    // The common sound is the joint knocking; the continuous roll is the official 1.3 sound.
+    this.roll.play(useTaste.getState().railSound ? { loud: 0, bright: rolling.bright } : rolling, now);
     this.boom.play({ loud: 1.7 * rolling.loud * this.steel, bright: 165 }, now);
     this.wind.play(windOf(doing), now);
     this.fans.play(fansOf(doing, this.cooling), now);

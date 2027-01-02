@@ -121,7 +121,7 @@ export class Driver {
     const aside = (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
     const [cos, sin] = [Math.cos(facing), Math.sin(facing)];
     // The front window sits a quarter higher above the rails than the original driver's eye height.
-    const lift = (TRACK.railTop + EYES) * 0.25;
+    const lift = useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);

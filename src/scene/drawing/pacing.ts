@@ -8,8 +8,7 @@ import { CHOICES, type Choice, type Step } from './quality';
 const CARD = 'train-sandbox:pace';
 const QUALITY = 'train-sandbox:quality';
 
-/** A phone starts at the sharp setting; it can still be changed in 设置. */
-const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+/** A phone starts on automatic, so a slow graphics card can choose fewer pixels. It can still be changed in 设置. */
 
 /** Some cards say by their name how much is to be expected of them: next to nothing if there is none at all, not much if they are only a corner of the processor, and a lot. */
 const NAMES: [name: RegExp, able: number][] = [
@@ -40,7 +39,8 @@ interface Pacing {
 
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
-  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? (androidShell ? 'fine' : 'auto');
+  // Phones range from fast to very slow; let the pace learn what this one can draw.
+  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'auto';
   const pace = new Pace(known ?? undefined, choice);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */
   const remember = (): void => {

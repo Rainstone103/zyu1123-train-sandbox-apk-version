@@ -1,5 +1,6 @@
 import { type Train, type TrainSpec, powerOf, sim } from '../../app/fleet';
 import { tableSeen, useStore } from '../../app/store';
+import { useTaste } from '../../app/taste';
 import type { SceneryItem } from '../../core/layout';
 import { clamp } from '../../core/math';
 import { type PieceDef, isSteel } from '../../core/pieces';
@@ -139,6 +140,8 @@ export class TrainVoice {
   private readonly stops: Stops;
   private readonly whistles: boolean;
   private blast: Blast | null = null;
+  /** The horns that are sounding now, including timed steam whistles; they follow the Doppler shift. */
+  private blasts: { blast: Blast; until: number }[] = [];
 
   constructor(
     mixer: Mixer,
@@ -228,7 +231,23 @@ export class TrainVoice {
     if (doing.going && stood > LONG && this.whistles) this.blow(true, WHISTLE);
     for (const part of this.parts) part.step(doing, now);
 
-    const hard = knocking(doing);
+    // The horn heard from outside the train follows the relative speed; inside it has no Doppler of its own.
+    if (this.blasts.length) {
+      const { x, y, z } = cars[front].spot;
+      const { at } = ears;
+      let rate = 1;
+      if (useTaste.getState().doppler && aboard === null) {
+        const h = poses[front].body.h;
+        const [vx, vz] = [Math.cos(h) * moving.v, -Math.sin(h) * moving.v];
+        const [dx, dy, dz] = [x - at.x, y - at.y, z - at.z];
+        const far = Math.hypot(dx, dy, dz);
+        if (far > 1) rate = Math.min(1.5, Math.max(0.65, 343000 / (343000 + (vx * dx + vz * dz) / far)));
+      }
+      this.blasts = this.blasts.filter(({ until }) => now < until);
+      for (const { blast } of this.blasts) blast.doppler(rate, now);
+    }
+
+    const hard = knocking(doing) * (useTaste.getState().railSound ? 1.35 : 1);
     return knocksOf(topo, moving.at, doing.moved, axles).map((knock): Strike => {
       const { route, front } = moving.at;
       const spot = poseOnRoute(topo, route, front - axles[knock.axle]);
@@ -257,14 +276,23 @@ export class TrainVoice {
     if (on === !!this.blast) return;
     const { horn } = this;
     if (!on) {
-      if (this.blast) horn.lasts(this.blast.end());
-      this.blast = null;
+      if (this.blast) {
+        horn.lasts(this.blast.end());
+        this.blasts = this.blasts.filter(({ blast }) => blast !== this.blast);
+        this.blast = null;
+      }
       return;
     }
     horn.lasts(Infinity);
     const blast = new Blast(driveOf(this.type).horn, horn, seconds ? SOFTLY * HORN : HORN);
-    if (seconds) horn.lasts(blast.end(horn.mixer.now + seconds));
-    else this.blast = blast;
+    if (seconds) {
+      const until = blast.end(horn.mixer.now + seconds);
+      horn.lasts(until);
+      this.blasts.push({ blast, until });
+    } else {
+      this.blast = blast;
+      this.blasts.push({ blast, until: Infinity });
+    }
   }
 
   /** It is to be closed in a moment. */
