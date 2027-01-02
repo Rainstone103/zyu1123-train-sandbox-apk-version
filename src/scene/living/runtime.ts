@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Layout, SceneryItem } from '../../core/layout';
 import { compose, type Pose } from '../../core/math';
-import { getSceneryDef, sortOf } from '../../core/scenery';
+import { ROAD_BEND, getSceneryDef, sortOf } from '../../core/scenery';
 import { isDrawn, spotsOf } from '../../core/roads/drawn';
 import type { Ground } from '../../core/terrain/ground';
 import { CELL } from '../../core/terrain/field';
@@ -132,13 +132,30 @@ function loopOf(item: SceneryItem): Route | null {
   return route.length > 3 ? route : null;
 }
 
+function bendPoints(item: SceneryItem): Point[] {
+  // A road-bend is a quarter circle of ROAD_BEND radius; use the curve, not a chord through the houses.
+  const radius = ROAD_BEND;
+  const half = 25;
+  const points: Point[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const angle = Math.PI + (Math.PI / 2) * (i / 12);
+    const at = compose(item.pose, { x: radius - half + radius * Math.cos(angle), y: radius - half + radius * Math.sin(angle), z: 0, h: 0 });
+    points.push({ x: at.x, y: at.y });
+  }
+  return points;
+}
+
 function buildGraph(items: readonly SceneryItem[], accept: (item: SceneryItem) => boolean): Graph {
   const graph: Graph = { nodes: [], edges: [], adj: [] };
   for (const item of items) {
     if (!accept(item)) continue;
     const points = endsOf(item);
-    if (points.length === 2) addEdge(graph, points);
-    else if (points.length > 2) for (let i = 1; i < points.length; i++) addEdge(graph, [points[0], points[i]]);
+    if (item.kind === 'road-bend' && points.length === 2) addEdge(graph, bendPoints(item));
+    else if (points.length === 2) addEdge(graph, points);
+    else if (points.length > 2) {
+      const center = compose(item.pose, { x: 0, y: 0, z: 0, h: 0 });
+      for (const end of points) addEdge(graph, [{ x: center.x, y: center.y }, end]);
+    }
   }
   return graph;
 }
@@ -190,13 +207,18 @@ function segmentAt(route: Route, distance: number, hint = 0): number {
   return i;
 }
 
-function pointAt(route: Route, distance: number, segment = 0): { x: number; y: number; h: number } {
+function pointAt(route: Route, distance: number, segment = 0, lane = 0): { x: number; y: number; h: number } {
   const d = route.loop ? ((distance % route.length) + route.length) % route.length : Math.min(Math.max(distance, 0), route.length);
   const i = Math.min(Math.max(segment, 0), route.points.length - 2);
   const [a, b] = [route.points[i], route.points[i + 1]];
   const span = route.cum[i + 1] - route.cum[i];
   const t = span > 0 ? Math.min(Math.max((d - route.cum[i]) / span, 0), 1) : 0;
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(-(b.x - a.x), b.y - a.y) };
+  const x = a.x + (b.x - a.x) * t;
+  const y = a.y + (b.y - a.y) * t;
+  const fx = span > 0 ? (b.x - a.x) / span : 0;
+  const fy = span > 0 ? (b.y - a.y) / span : 0;
+  // Vehicles keep to the right of the direction of travel.
+  return { x: x + fy * lane, y: y - fx * lane, h: Math.atan2(-(b.x - a.x), b.y - a.y) };
 }
 
 function routeAt(route: Route, distance: number): { x: number; y: number; h: number } {
@@ -424,7 +446,7 @@ export class LivingRuntime {
         }
       }
       if (entity.route) entity.seg = segmentAt(entity.route, entity.dist, entity.seg);
-      const at = entity.route ? pointAt(entity.route, entity.dist, entity.seg) : { x: entity.base.x, y: entity.base.y, h: entity.base.h };
+      const at = entity.route ? pointAt(entity.route, entity.dist, entity.seg, entity.sort === 'vehicle' ? 4 : 0) : { x: entity.base.x, y: entity.base.y, h: entity.base.h };
       const boat = entity.sort === 'boat';
       const bob = boat ? Math.sin(this.simulation * 1.55 + entity.phase) * 0.7 : 0;
       const yaw = boat ? Math.sin(this.simulation * 1.1 + entity.phase) * 0.035 : 0;
