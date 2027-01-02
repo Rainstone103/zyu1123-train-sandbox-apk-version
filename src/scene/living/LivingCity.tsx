@@ -7,10 +7,10 @@ import { useGround } from '../terrain/useGround';
 import { useStore } from '../../app/store';
 import { useTaste } from '../../app/taste';
 import { LivingRuntime } from './runtime';
-import { useLivingState } from './state';
+import { LIVING_LEVELS, type LivingFlags, useLivingState } from './state';
 
 /** The moving copies of cars, boats and people. They live only while the mod is on and the table is being run. */
-function LivingLayer() {
+function LivingLayer({ enabled }: { enabled: LivingFlags }) {
   const layout = useStore((s) => s.layout);
   const ground = useGround();
   const invalidate = useThree((s) => s.invalidate);
@@ -19,11 +19,11 @@ function LivingLayer() {
   const crowd = useCrowd(placed);
 
   useEffect(() => {
-    const live = new LivingRuntime(layout, ground);
+    const live = new LivingRuntime(layout, ground, enabled);
     runtime.current = live;
     setPlaced(live.list());
     return () => { runtime.current = null; };
-  }, [layout, ground]);
+  }, [layout, ground, enabled]);
 
   useFrame((_, dt) => {
     const live = runtime.current;
@@ -43,18 +43,21 @@ export function LivingCity() {
   const mode = useStore((s) => s.mode);
   const lowEnd = usePace((s) => s.lowEnd);
   const step = usePace((s) => s.step);
-  const [suspended, setSuspended] = useState(false);
+  const [paused, setPaused] = useState(0);
   const timing = useRef<{ last: number; gaps: number[] }>({ last: 0, gaps: [] });
   const fine = step.grade === 'fine';
-  const can = on && mode === 'run' && lowEnd === false && !(fine && step.rate < 60);
+  const base = on && mode === 'run' && lowEnd === false;
+  const slowQuality = fine && step.rate < 60;
+  const level = base && !slowQuality ? (fine ? paused : 0) : 3;
+  const enabled = LIVING_LEVELS[level] ?? LIVING_LEVELS[3];
 
   useEffect(() => {
-    setSuspended(false);
+    setPaused(0);
     timing.current = { last: 0, gaps: [] };
-  }, [step.grade, step.rate, on]);
+  }, [step.grade, step.rate, on, mode, lowEnd]);
 
   useFrame(() => {
-    if (!can || suspended || !fine) {
+    if (!base || slowQuality || !fine || paused >= 3) {
       timing.current = { last: 0, gaps: [] };
       return;
     }
@@ -66,17 +69,17 @@ export function LivingCity() {
       if (gaps.length >= 45) {
         const mean = gaps.reduce((sum, one) => sum + one, 0) / gaps.length;
         gaps.length = 0;
-        if (mean > 1000 / 58) setSuspended(true);
+        // Fine quality: people sleep first, then boats, and the cars are the last to go.
+        if (mean > 1000 / 58) setPaused((old) => Math.min(3, old + 1));
       }
     }
     timing.current.last = now;
   });
 
-  const active = can && !suspended;
   useEffect(() => {
-    useLivingState.setState({ active });
-    return () => { useLivingState.setState({ active: false }); };
-  }, [active]);
+    useLivingState.setState({ enabled });
+    return () => { useLivingState.setState({ enabled: LIVING_LEVELS[3] }); };
+  }, [enabled]);
 
-  return active ? <LivingLayer /> : null;
+  return level < 3 ? <LivingLayer enabled={enabled} /> : null;
 }

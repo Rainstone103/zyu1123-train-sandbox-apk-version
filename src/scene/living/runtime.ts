@@ -7,6 +7,7 @@ import type { Ground } from '../../core/terrain/ground';
 import { CELL } from '../../core/terrain/field';
 import type { Placed } from '../drawing/crowd';
 import { sceneryLook } from '../scenery/looks';
+import type { LivingFlags } from './state';
 
 /** The living city mod: scenery cars, boats and people move in memory; the layout is never changed. */
 
@@ -56,7 +57,7 @@ export function isLivingItem(item: Pick<SceneryItem, 'kind'>): boolean {
   }
 }
 
-const itemSort = (item: Pick<SceneryItem, 'kind'>): LivingSort | null => {
+export const livingSortOf = (item: Pick<SceneryItem, 'kind'>): LivingSort | null => {
   try {
     const sort = sortOf(item.kind);
     return sort === 'vehicle' || sort === 'boat' || sort === 'person' ? sort : null;
@@ -231,6 +232,7 @@ export class LivingRuntime {
   constructor(
     private readonly layout: Layout,
     private readonly ground: Ground,
+    private readonly enabled: LivingFlags,
   ) {
     const scenery = layout.scenery;
     this.vehicleGraph = buildGraph(scenery, (item) => {
@@ -254,8 +256,9 @@ export class LivingRuntime {
     }
     let active = 0;
     for (const kind of ['vehicle', 'boat', 'person'] as const) {
+      if (!this.enabled[kind]) continue;
       for (const item of scenery) {
-        if (itemSort(item) !== kind) continue;
+        if (livingSortOf(item) !== kind) continue;
         // Cars and boats come first; when there are too many things to animate, people stay at their original places.
         const allowed = kind !== 'person' || active < MAX_ACTIVE;
         const route = allowed ? this.initialRoute(item, kind) : null;

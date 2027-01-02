@@ -1,6 +1,21 @@
 import { create } from 'zustand';
 
-/** Whether the living city layer is actually handling the movable scenery right now. */
-export const useLivingState = create<{ active: boolean }>(() => ({ active: false }));
+/** Which kinds of movable scenery are being handled right now. */
+export interface LivingFlags {
+  vehicle: boolean;
+  boat: boolean;
+  person: boolean;
+}
 
-export const useLivingActive = (): boolean => useLivingState((s) => s.active);
+export const LIVING_ALL: LivingFlags = { vehicle: true, boat: true, person: true };
+export const LIVING_NONE: LivingFlags = { vehicle: false, boat: false, person: false };
+export const LIVING_LEVELS: readonly LivingFlags[] = [
+  LIVING_ALL,
+  { vehicle: true, boat: true, person: false }, // people sleep first
+  { vehicle: true, boat: false, person: false }, // then boats
+  LIVING_NONE, // and the cars last
+];
+
+/** The living city layer is handling exactly these kinds of scenery. */
+export const useLivingState = create<{ enabled: LivingFlags }>(() => ({ enabled: LIVING_NONE }));
+
