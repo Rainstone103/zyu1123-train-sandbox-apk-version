@@ -45,7 +45,8 @@ interface Pacing {
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
   // Phones range from fast to very slow; let the pace learn what this one can draw.
-  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'auto';
+  // Quality is a hand choice now; old 'auto' settings fall back to the sharp default.
+  const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'fine';
   // A middle score until the scene can tell us the real one.
   const pace = new Pace(known ?? undefined, choice, 55);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */

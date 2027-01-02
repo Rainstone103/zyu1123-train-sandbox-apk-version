@@ -149,6 +149,9 @@
 /* The bar, its menus and its dialogs all keep the same 0.9x type scale. */
 .topbar .slip {
   font-size: 13.05px;
+  max-height: calc(100dvh - 108px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .topbar .slip .setting h3 {

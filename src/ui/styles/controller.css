@@ -198,7 +198,8 @@
 
 .handling {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 /* with all that can be done with a train that an engine pulls there is less room for each */

@@ -19,6 +19,7 @@ import { SignalSymbols } from './SignalSymbols';
 import { TitleScreen } from './TitleScreen';
 import { Measures, TableSize } from './TableSize';
 import { Toast } from './Toast';
+import { Fps } from './Fps';
 import { TopBar } from './TopBar';
 import { TouchKeys } from './TouchKeys';
 import { TrainNumbers } from './TrainNumbers';
@@ -77,6 +78,7 @@ export function App() {
         </>
       )}
       <DropFiles />
+      <Fps />
     </div>
   );
 }

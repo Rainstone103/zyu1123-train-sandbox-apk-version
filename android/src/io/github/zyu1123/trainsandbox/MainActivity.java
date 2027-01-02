@@ -124,6 +124,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ask the display system for its high (usually 120 Hz) refresh mode. */
+    private void requestHighRefresh() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            attrs.preferredRefreshRate = 120f;
+            getWindow().setAttributes(attrs);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -165,6 +174,7 @@ public class MainActivity extends Activity {
         web = createWebView();
         setContentView(web);
         goFullBleed();
+        requestHighRefresh();
         handleIntent(getIntent());
         web.loadUrl(START);
     }
@@ -779,6 +789,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        requestHighRefresh();
         paused = false;
         if (web != null) {
             web.onResume();
