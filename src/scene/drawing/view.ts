@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /** Half of the logical front-view field: 240° across, ±120° from straight ahead. */
 const WIDE = (2 * Math.PI) / 3;
 const WIDE_COS = Math.cos(WIDE);
+/** The logical front camera stands this many millimetres behind the real one. */
+const WIDE_BACK = 100;
 
 /** Left, right, bottom, top, near and far: what is behind any of them is not in the picture. And how far off something is. */
 const SIDES = 6;
@@ -22,6 +24,7 @@ export class View {
   private grain = 1;
   private readonly eye = new THREE.Vector3();
   private readonly forward = new THREE.Vector3();
+  private readonly logicalEye = new THREE.Vector3();
   private wide = false;
 
   /** Look through this camera, at a picture so many pixels high, where things as large as so many of these pixels make a difference. */
@@ -35,6 +38,8 @@ export class View {
     const { elements: w } = camera.matrixWorld;
     // The camera really looks forward as it always did; only what the picture logic counts as in view is wider.
     this.forward.set(-w[8], -w[9], -w[10]);
+    // The logical camera is 0.1 m behind the real one; only the logical view uses this point.
+    this.logicalEye.copy(this.eye).addScaledVector(this.forward, -WIDE_BACK);
     this.wide = camera.userData.wideView === true;
     this.near = camera.near;
     this.grain = (speck * 2) / camera.projectionMatrix.elements[5] / height;
@@ -58,7 +63,7 @@ export class View {
       if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3] < -radius) return -1;
     }
     if (wide) {
-      const [dx, dy, dz] = [x - this.eye.x, y - this.eye.y, z - this.eye.z];
+      const [dx, dy, dz] = [x - this.logicalEye.x, y - this.logicalEye.y, z - this.logicalEye.z];
       const far = Math.hypot(dx, dy, dz);
       if (far > 0 && (dx * this.forward.x + dy * this.forward.y + dz * this.forward.z) / far < WIDE_COS - radius / far) return -1;
     }
