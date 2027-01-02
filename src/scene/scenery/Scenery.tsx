@@ -13,6 +13,8 @@ import type { Placed } from '../drawing/crowd';
 import { MAT } from '../drawing/look';
 import { plateOf } from '../shown/marks';
 import { useGround } from '../terrain/useGround';
+import { isLivingItem } from '../living/runtime';
+import { useLivingActive } from '../living/state';
 import { type Look, sceneryLook, wholeLook } from './looks';
 
 const placed = new WeakMap<SceneryItem, Placed>();
@@ -96,7 +98,8 @@ export function Scenery() {
   const ground = useGround();
   // what somebody has brought along looks different when they have changed it
   const brought = useOwn((s) => s.all);
-  const candidates = useMemo(() => items.filter((item) => !isSignal(item) && !isDrawn(item) && !ground.covers(item)), [items, ground, brought]);
+  const living = useLivingActive();
+  const candidates = useMemo(() => items.filter((item) => !isSignal(item) && !isDrawn(item) && !ground.covers(item) && !(living && isLivingItem(item))), [items, ground, brought, living]);
   // A big layout is put on the table a few hundred pieces at a time, so the controls and the view stay usable while it arrives.
   const start = Math.min(candidates.length, SCENERY_AT_ONCE);
   const [shown, setShown] = useState({ list: candidates, count: start });
