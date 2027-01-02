@@ -27,6 +27,8 @@ import { TouchKeys } from './TouchKeys';
 import { TrainNumbers } from './TrainNumbers';
 import { useKeyboard } from './useKeyboard';
 
+const androidShell = typeof (globalThis as { AndroidBridge?: unknown }).AndroidBridge !== 'undefined';
+
 /** Everything that lies over the table and round it. */
 function Panels() {
   const building = useStore((s) => s.mode === 'build');
@@ -42,7 +44,7 @@ function Panels() {
       {building && !drawer && <PartsBox />}
       <div className="desk">
         <Controller />
-        {(!drawer || drawer === 'size') && <HintBar />}
+        {(!drawer || drawer === 'size') && !androidShell && <HintBar />}
       </div>
       {drawer === 'shed' && <TrainShed />}
       {drawer === 'own' && <OwnModels />}

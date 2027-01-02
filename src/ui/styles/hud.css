@@ -119,3 +119,35 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* On a narrow phone the options bar must not run off the edge: wrap its buttons and let
+   what hangs below the bar follow its real height. */
+.topbar {
+  anchor-name: --bar;
+}
+
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.brand {
+  flex: 0 0 auto;
+}
+
+:is(.parts, .drawer, .size-slip, .monitor) {
+  top: calc(anchor(--bar bottom) + 7px);
+}
+
+:is(.parts, .drawer) {
+  max-height: calc(100% - anchor-size(--bar height) - 35px);
+}
+
+.toast {
+  top: calc(anchor(--bar bottom) + 9px);
+}
+
+.touch-keys {
+  top: calc(anchor(--bar bottom) + 12px);
+}
