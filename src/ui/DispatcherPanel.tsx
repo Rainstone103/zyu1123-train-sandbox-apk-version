@@ -3,12 +3,11 @@ import { useDispatcher, type DispatchStop } from '../app/dispatcher';
 import { useStore } from '../app/store';
 import { useTaste } from '../app/taste';
 import { sortOf } from '../core/scenery';
-import { Slip } from './Slip';
 
 const blank = (index: number) => ({ station: `站台 ${index + 1}`, code: String(index + 1), track: `股道 ${index + 1}` });
 
 /** Names for every platform and its track, and the timetable that drives each train. */
-function DispatcherPanel() {
+export function DispatcherPanel() {
   const scenery = useStore((s) => s.layout.scenery);
   const trains = useStore((s) => s.trains);
   const names = useDispatcher((s) => s.names);
@@ -159,12 +158,37 @@ function DispatcherPanel() {
   );
 }
 
-export function DispatcherSlip() {
+/** A top-bar button that opens the dispatcher editor. */
+export function DispatcherButton() {
   const on = useTaste((s) => s.dispatcher);
   if (!on) return null;
   return (
-    <Slip name="调度" title="站台股道、时刻表与自动运行（GOA4）" closeOnBlank>
-      <DispatcherPanel />
-    </Slip>
+    <button className="btn" onClick={() => useDispatcher.getState().setOpen(true)} title="站台股道、时刻表与自动运行（GOA4）">
+      调度员
+    </button>
+  );
+}
+
+/** The same editor as a panel that is never hidden behind the top bar or the controller. */
+export function DispatcherWindow() {
+  const open = useDispatcher((s) => s.open);
+  if (!open) return null;
+  return (
+    <div
+      className="dispatch-modal"
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) useDispatcher.getState().setOpen(false);
+      }}
+    >
+      <section className="panel dispatch-window" aria-label="调度员">
+        <div className="dispatch-head">
+          <h2>调度员</h2>
+          <button className="btn quiet small" onClick={() => useDispatcher.getState().setOpen(false)}>
+            关闭
+          </button>
+        </div>
+        <DispatcherPanel />
+      </section>
+    </div>
   );
 }

@@ -34,10 +34,12 @@ interface DispatcherState {
   plans: Record<number, DispatchPlan>;
   stored: DispatchStored[];
   running: boolean;
+  open: boolean;
   setName(id: string, patch: Partial<DispatchName>): void;
   setPlan(id: number, plan: DispatchPlan): void;
   removePlan(id: number): void;
   setRunning(running: boolean): void;
+  setOpen(open: boolean): void;
   putInShed(id: number, type: string): void;
   takeFromShed(id: string): DispatchStored | null;
   snapshot(): DispatcherData;
@@ -52,6 +54,7 @@ export const useDispatcher = create<DispatcherState>()((set, get) => ({
   plans: {},
   stored: [],
   running: false,
+  open: false,
   setName: (id, patch) => set((s) => {
     const old = s.names[id] ?? { station: '', code: '', track: '' };
     return { names: { ...s.names, [id]: { station: patch.station ?? old.station, code: patch.code ?? old.code, track: patch.track ?? old.track } } };
@@ -64,6 +67,7 @@ export const useDispatcher = create<DispatcherState>()((set, get) => ({
       return { plans };
     }),
   setRunning: (running) => set({ running }),
+  setOpen: (open) => set({ open }),
   putInShed: (id, type) => {
     const plan = get().plans[id];
     if (!plan) return;

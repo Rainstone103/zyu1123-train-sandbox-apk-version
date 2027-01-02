@@ -1,4 +1,5 @@
 import { useTaste } from '../app/taste';
+import { useDispatcher } from '../app/dispatcher';
 import { Slip } from './Slip';
 import { LiveWallpaperButtons } from './LiveWallpaperButtons';
 
@@ -47,6 +48,7 @@ export function Mods() {
           <Toggle label="调度员" on={dispatcher} set={setDispatcher} />
         </div>
         <p>{dispatcher ? '时刻表按停站顺序、停站时间和折返/入库动作自动运行车辆（GOA4）。关闭后立即交回手动（GOA2）。' : '不启用调度员；车辆保持原生手动控制。'}</p>
+        {dispatcher && <button className="btn quiet small" onClick={() => useDispatcher.getState().setOpen(true)}>打开调度员面板</button>}
       </section>
       {wallpaper && (
         <section className="setting">
