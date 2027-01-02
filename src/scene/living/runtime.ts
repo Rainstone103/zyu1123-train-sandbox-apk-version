@@ -4,6 +4,7 @@ import { compose, type Pose } from '../../core/math';
 import { getSceneryDef, sortOf } from '../../core/scenery';
 import { isDrawn, spotsOf } from '../../core/roads/drawn';
 import type { Ground } from '../../core/terrain/ground';
+import { CELL } from '../../core/terrain/field';
 import type { Placed } from '../drawing/crowd';
 import { sceneryLook } from '../scenery/looks';
 
@@ -12,7 +13,7 @@ import { sceneryLook } from '../scenery/looks';
 export type LivingSort = 'vehicle' | 'boat' | 'person';
 
 interface Point { x: number; y: number; }
-interface Route { points: Point[]; length: number; loop: boolean; }
+interface Route { points: Point[]; length: number; loop: boolean; deadEnd: boolean; }
 interface Edge { a: number; b: number; points: Point[]; length: number; }
 interface Graph { nodes: Point[]; edges: Edge[]; adj: number[][]; }
 
@@ -44,7 +45,7 @@ const BOAT_AI: readonly Profile[] = [
   { speed: [4, 9], every: [5, 10], pause: [2.0, 6.0], chance: 0.8 },
 ];
 const SPECIAL_KINDS = new Set(['bus', 'school-bus-west', 'truck', 'trailer', 'fire-engine', 'tractor', 'digger', 'army-tank', 'army-carrier', 'army-truck', 'army-jeep', 'howitzer']);
-const TAKES_PART = Number.POSITIVE_INFINITY;
+const MAX_ACTIVE = 160;
 
 export function isLivingItem(item: Pick<SceneryItem, 'kind'>): boolean {
   try {
@@ -121,7 +122,7 @@ function loopOf(item: SceneryItem): Route | null {
   if (!points.length) return null;
   points.push(points[0]);
   const length = lengthOf(points);
-  return length > 3 ? { points, length, loop: true } : null;
+  return length > 3 ? { points, length, loop: true, deadEnd: false } : null;
 }
 
 function buildGraph(items: readonly SceneryItem[], accept: (item: SceneryItem) => boolean): Graph {
@@ -154,9 +155,13 @@ function routeFrom(graph: Graph, start: number): Route | null {
   const points: Point[] = [graph.nodes[start]];
   let at = start;
   let previous = -1;
+  let deadEnd = false;
   for (let step = 0; step < 30; step++) {
     const options = graph.adj[at].filter((edge) => edge !== previous);
-    if (!options.length) break;
+    if (!options.length) {
+      deadEnd = true;
+      break;
+    }
     const edge = graph.edges[options[Math.floor(Math.random() * options.length)]];
     if (!edge) break;
     const forward = edge.a === at;
@@ -167,7 +172,7 @@ function routeFrom(graph: Graph, start: number): Route | null {
   }
   if (points.length < 2) return null;
   const length = lengthOf(points);
-  return length > 1 ? { points, length, loop: false } : null;
+  return length > 1 ? { points, length, loop: false, deadEnd } : null;
 }
 
 function routeAt(route: Route, distance: number): { x: number; y: number; h: number } {
@@ -183,6 +188,10 @@ function routeAt(route: Route, distance: number): { x: number; y: number; h: num
     gone += length;
   }
   return { x: route.points[0].x, y: route.points[0].y, h: 0 };
+}
+
+function reverseRoute(route: Route): Route {
+  return { points: route.points.slice().reverse(), length: route.length, loop: false, deadEnd: route.deadEnd };
 }
 
 interface Entity {
@@ -220,7 +229,7 @@ export class LivingRuntime {
   readonly tally: Tally = { vehicle: { permanent: 0, temporary: 0 }, boat: { permanent: 0, temporary: 0 } };
 
   constructor(
-    layout: Layout,
+    private readonly layout: Layout,
     private readonly ground: Ground,
   ) {
     const scenery = layout.scenery;
@@ -243,12 +252,13 @@ export class LivingRuntime {
       const loop = loopOf(item);
       if (loop) this.boatLoops.push(loop);
     }
-    let taken = 0;
+    let active = 0;
     for (const kind of ['vehicle', 'boat', 'person'] as const) {
       for (const item of scenery) {
-        if (taken >= TAKES_PART) break;
         if (itemSort(item) !== kind) continue;
-        const route = this.initialRoute(item, kind);
+        // Cars and boats come first; when there are too many things to animate, people stay at their original places.
+        const allowed = kind !== 'person' || active < MAX_ACTIVE;
+        const route = allowed ? this.initialRoute(item, kind) : null;
         const base = this.basePose(item, route);
         const placed = this.makePlaced(item, base);
         const profile = this.profileFor(kind, item.kind);
@@ -258,7 +268,7 @@ export class LivingRuntime {
           profile, phase: Math.random() * Math.PI * 2, z: base.z, temporary: false, base,
         };
         this.add(entity);
-        taken++;
+        if (allowed) active++;
       }
     }
   }
@@ -329,6 +339,12 @@ export class LivingRuntime {
     return true;
   }
 
+  /** Is this end of a route a dead end within 100 grid cells of the world's edge? */
+  private atEdge(x: number, y: number): boolean {
+    const { west, east, south, north } = this.layout.board;
+    return Math.min(x - west, east - x, y - south, north - y) <= 100 * CELL;
+  }
+
   apply(crowd: { update(poses: ReadonlyMap<string, { pose: Pose; fit?: THREE.Matrix4 }>): boolean }): boolean {
     const poses = new Map<string, { pose: Pose; fit?: THREE.Matrix4 }>();
     for (const entity of this.entities) poses.set(entity.id, { pose: entity.placed.pose, fit: entity.placed.fit });
@@ -352,12 +368,16 @@ export class LivingRuntime {
             entity.dist += entity.speed * dt;
             if (entity.dist >= entity.route.length) {
               if (entity.route.loop) entity.dist %= entity.route.length;
-              else if (entity.sort === 'person') {
-                entity.route = this.routeFor('person');
+              else {
+                const end = routeAt(entity.route, entity.route.length);
+                const edge = entity.route.deadEnd && this.atEdge(end.x, end.y);
+                if (entity.sort !== 'person' && edge) {
+                  exits.push(entity);
+                  continue;
+                }
+                // A dead end inside the table is not a way out: turn round and go back.
+                entity.route = reverseRoute(entity.route);
                 entity.dist = 0;
-              } else {
-                exits.push(entity);
-                continue;
               }
             }
           }
