@@ -6,7 +6,7 @@ import { sim } from './app/fleet';
 import { useStore } from './app/store';
 import { startAutosave } from './app/store/autosave';
 import { titleRender } from './app/titleRender';
-import { loadTitleSample, setTitleSeat, startTitleDemo } from './app/title';
+import { loadTitleSample, setTitleAir, setTitleSeat, startTitleDemo } from './app/title';
 import { startSound } from './sound';
 import { wallpaperRun } from './app/wallpaperRun';
 import { FPS_OPTIONS, installFrameCap, setWallpaperQuality, type WallpaperFps } from './app/wallpaperOptions';
@@ -30,8 +30,9 @@ if (document.createElement('canvas').getContext('webgl2')) {
     titleRender.on = false;
     startTitleDemo();
     window.addEventListener('message', (event: MessageEvent) => {
-      if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id);
+      if (event.data?.type === 'title-sample' && typeof event.data.id === 'string') loadTitleSample(event.data.id, event.data.air);
       else if (event.data?.type === 'title-render' && typeof event.data.on === 'boolean') titleRender.on = event.data.on;
+      else if (event.data?.type === 'title-air' && event.data.air) setTitleAir(event.data.air);
       else if (event.data?.type === 'title-scene-hello') window.parent.postMessage({ type: 'title-scene-ready' }, '*');
     });
     createRoot(document.getElementById('root')!).render(

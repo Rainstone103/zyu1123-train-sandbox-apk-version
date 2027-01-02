@@ -1,6 +1,9 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { measureDevice } from '../app/device';
+import { differentAir, randomAir } from '../app/air';
+import type { Air } from '../core/air';
 import { hasPlayed } from '../app/firstRun';
 import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
@@ -9,6 +12,17 @@ import type { Seat } from '../app/store/state';
 import { Logo } from './TopBar';
 import { LiveWallpaperButtons } from './LiveWallpaperButtons';
 import { NativeOnlyButton } from './NativeOnlyButton';
+import title1 from './assets/title/title-1.webp';
+import title2 from './assets/title/title-2.webp';
+import title3 from './assets/title/title-3.webp';
+import title4 from './assets/title/title-4.webp';
+import title5 from './assets/title/title-5.webp';
+import title6 from './assets/title/title-6.webp';
+import title7 from './assets/title/title-7.webp';
+import title8 from './assets/title/title-8.webp';
+
+/** The title stills: 1, 5 and 7 were chosen by the maintainer; the other five are scenes from this version. */
+const TITLE_SLIDES = [title1, title2, title3, title4, title5, title6, title7, title8];
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
 function Choice({ name, about, primary, quit, onClick }: { name: string; about: string; primary?: boolean; quit?: boolean; onClick(): void }) {
@@ -142,14 +156,23 @@ function PortNotice() {
   );
 }
 
-/** The page before the table: two live scenes run behind the title; they crossfade every 20 seconds. */
-export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; bare?: boolean; view?: Seat; hold?: number }) {
+/** The page before the table. It starts with eight scene stills, three seconds each.
+ *  The first loaded scene replaces them: high gets v40's two live iframes, medium v24's one scene.
+ *  Low stays on the stills forever, so it never starts a title WebGL scene. */
+export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: boolean; view?: Seat }) {
+  const performance = useMemo(() => measureDevice(), []);
+  const mode = performance.tier === 'high' ? 'dual' : performance.tier === 'medium' ? 'single' : 'carousel';
   const [settings, setSettings] = useState(false);
   const [front, setFront] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [slide, setSlide] = useState(0);
   const [loaded, setLoaded] = useState<[boolean, boolean]>([false, false]);
   const [initialIds] = useState<[string, string]>(() => twoTitleSamples());
+  const [initialAirs] = useState<[Air, Air]>(() => {
+    const first = randomAir();
+    return [first, differentAir(first)];
+  });
   const ids = useRef<[string, string]>(initialIds);
+  const airs = useRef<[Air, Air]>(initialAirs);
   const frontRef = useRef(0);
   const frames = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
   const frameParams = new URLSearchParams({ 'title-scene': '1' });
@@ -160,7 +183,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
   // Each iframe has its own store and simulation; tell it which official sample to play.
   useEffect(() => {
     const send = (slot: number, id: string): void => {
-      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id, air: airs.current[slot] }, '*');
     };
     const show = (slot: number, on: boolean): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
@@ -180,21 +203,34 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // The loaders stay for 20 seconds after both scenes are ready.
-  useEffect(() => {
-    if (!loaded[0] || !loaded[1]) return;
-    const timer = window.setTimeout(() => setReady(true), hold ?? (bare ? 1500 : 20_000));
-    return () => window.clearTimeout(timer);
-  }, [loaded, hold, bare]);
+  const live = mode !== 'carousel' && loaded[0];
 
-  // Alternate the two live scenes. The hidden one gets its next sample 20 seconds before it is shown.
+  // While the live title is not ready, the eight stills cycle every three seconds.
   useEffect(() => {
-    if (!ready) return;
+    if (live) return;
+    const timer = window.setInterval(() => setSlide((one) => (one + 1) % TITLE_SLIDES.length), 3000);
+    return () => window.clearInterval(timer);
+  }, [live]);
+
+  // The single v24 scene gets a new weather and hour every 20 seconds; the dual v40 scenes already change with each sample.
+  useEffect(() => {
+    if (mode !== 'single' || !live) return;
+    const timer = window.setInterval(() => {
+      const next = differentAir(airs.current[0]);
+      airs.current[0] = next;
+      frames[0].current?.contentWindow?.postMessage({ type: 'title-air', air: next }, '*');
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [mode, live]);
+
+  // Alternate the two live scenes of v40. The hidden one gets its next sample 20 seconds before it is shown.
+  useEffect(() => {
+    if (mode !== 'dual' || !loaded[0] || !loaded[1]) return;
     let cancelled = false;
     let timer = 0;
     let after = 0;
     const send = (slot: number, id: string): void => {
-      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id, air: airs.current[slot] }, '*');
     };
     const show = (slot: number, on: boolean): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
@@ -215,6 +251,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
           const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
           if (!pick) return;
           ids.current[old] = pick.id;
+          airs.current[old] = differentAir(airs.current[next]);
           send(old, pick.id);
           timer = window.setTimeout(nextScene, 20_000);
         }, 800);
@@ -226,7 +263,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
       window.clearTimeout(timer);
       window.clearTimeout(after);
     };
-  }, [ready]);
+  }, [mode, loaded]);
 
   const exit = (): void => {
     const bridge = (globalThis as { AndroidBridge?: { exitApp?(): void } }).AndroidBridge;
@@ -236,23 +273,24 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
 
   return (
     <div className="title-screen" role="dialog" aria-label="标题页">
-      {!ready && (
-        <div className="title-prelude">
-          <p className="laying">正在摆桌子……</p>
-        </div>
-      )}
       <div className="title-backdrop">
-        {[0, 1].map((slot) => (
-          <iframe
-            key={slot}
-            ref={frames[slot]}
-            className="title-frame"
-            data-front={front === slot || undefined}
-            src={frameUrl}
-            title="标题页沙盘"
-            onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
-          />
-        ))}
+        {mode !== 'carousel' &&
+          (mode === 'dual' ? [0, 1] : [0]).map((slot) => (
+            <iframe
+              key={slot}
+              ref={frames[slot]}
+              className="title-frame"
+              data-front={live && (mode === 'single' || front === slot) || undefined}
+              src={frameUrl}
+              title="标题页沙盘"
+              onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
+            />
+          ))}
+        {!live && (
+          <div className="title-carousel" aria-hidden>
+            <img key={slide} src={TITLE_SLIDES[slide]} alt="" />
+          </div>
+        )}
       </div>
       {!bare && (
         <>

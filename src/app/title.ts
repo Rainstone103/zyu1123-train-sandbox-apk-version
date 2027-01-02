@@ -1,3 +1,5 @@
+import type { Air } from '../core/air';
+import { useAir, differentAir } from './air';
 import { type SaveData } from '../core/save';
 import { type Sample, SAMPLES, laidOut } from '../core/samples';
 import { type Moving, sim, topSpeedOf } from './fleet';
@@ -17,7 +19,7 @@ let active = false;
 /** Which sample is on the table now, so the next one is another. */
 let current = '';
 /** The next sample, built before it is shown. */
-let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: Seat } | null = null;
+let pending: { sample: Sample; table: Table; moving: [number, Moving][]; chosen: number | null; seat: Seat; air: Air | null } | null = null;
 /** The title wallpaper fixes its running viewpoint instead of taking the title page's random one. */
 let fixedSeat: Seat | null = null;
 
@@ -39,7 +41,7 @@ export const titleViewOffset = (): number => (active && !wallpaperScene ? 0.05 :
 export const titleSnap = (): boolean => active;
 
 /** Another official layout, with all its trains and where they stand, but not applied yet. */
-function buildSample(sample: Sample): typeof pending {
+function buildSample(sample: Sample, chosenAir?: Air): typeof pending {
   const backup = [...sim];
   const table = setTable(sample);
   const moving = [...sim];
@@ -54,7 +56,9 @@ function buildSample(sample: Sample): typeof pending {
   });
   const chosen = trains.length ? trains[Math.floor(Math.random() * trains.length)].id : table.chosen;
   const seat = fixedSeat ?? (Math.random() < 0.5 ? 'cab' : 'beside');
-  return { sample, table: { ...table, trains }, moving, chosen, seat };
+  // The title page varies its weather and hour; the live wallpaper keeps the one that was chosen.
+  const air = chosenAir ?? (wallpaperScene ? null : differentAir(useAir.getState()));
+  return { sample, table: { ...table, trains }, moving, chosen, seat, air };
 }
 
 /** Pick an official layout that has trains, different from the one that is showing. */
@@ -74,6 +78,8 @@ function showSample(next: NonNullable<typeof pending>): void {
   sim.clear();
   for (const [id, at] of next.moving) sim.set(id, at);
   current = next.sample.id;
+  // Only this title scene's copy; the table's own weather, in the main page, is never touched.
+  if (next.air) useAir.setState(next.air);
   useStore.setState({
     ...next.table,
     chosen: next.chosen,
@@ -120,12 +126,18 @@ export function prepareNextTitleDemo(): void {
   pending = buildSample(chooseSample());
 }
 
-/** Put a named official sample on this title scene (used by the preloaded iframe scenes). */
-export function loadTitleSample(id: string): void {
+/** Change only the weather and the hour of this title scene, keeping the sample. */
+export function setTitleAir(air: Air): void {
+  if (wallpaperScene) return;
+  useAir.setState(air);
+}
+
+/** Put a named official sample on this title scene (used by the preloaded iframe scenes), with the weather chosen for it. */
+export function loadTitleSample(id: string, air?: Air): void {
   if (!active) return;
   const sample = SAMPLES.find((one) => one.id === id);
   if (!sample) return;
-  pending = buildSample(sample);
+  pending = buildSample(sample, air);
   showSample(pending!);
 }
 

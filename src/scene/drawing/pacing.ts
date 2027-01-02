@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { scoreDevice } from '../../app/device';
 import { jot, recall } from '../../app/memo';
 import { Card } from './card';
 import { Pace } from './pace';
@@ -27,6 +28,8 @@ interface Pacing {
   pace: Pace;
   /** Whether this device looks like a low-end phone; null until the context has been met. */
   lowEnd: boolean | null;
+  /** Its performance score, zero to one hundred; null until the context has been met. */
+  score: number | null;
   /** How the scene is drawn at the moment. */
   step: Step;
   choice: Choice;
@@ -39,25 +42,12 @@ interface Pacing {
   renew(): void;
 }
 
-export function lowEndDevice(gl: WebGLRenderingContext | WebGL2RenderingContext, name: string): boolean {
-  const renderer = name.toLowerCase();
-  if (/swiftshader|llvmpipe|basic render|softpipe/.test(renderer)) return true;
-  const nav = typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { deviceMemory?: number });
-  const cores = nav?.hardwareConcurrency ?? 0;
-  const memory = nav?.deviceMemory ?? 0;
-  if (cores && cores <= 4) return true;
-  if (memory && memory <= 3) return true;
-  const texture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 0;
-  const weakGpu = /adreno.*\b(3\d\d|4\d\d|5\d\d|6[0-3]\d)\b|mali-(4|5|t|g3\d|g5[0-7])\b|powervr|videocore/i.test(name);
-  if (weakGpu) return true;
-  return texture <= 4096 && cores > 0 && cores <= 6;
-}
-
 export const usePace = create<Pacing>()((set, get) => {
   const known = Card.from(recall(CARD));
   // Phones range from fast to very slow; let the pace learn what this one can draw.
   const choice = CHOICES.find((one) => one === recall(QUALITY)) ?? 'auto';
-  const pace = new Pace(known ?? undefined, choice);
+  // A middle score until the scene can tell us the real one.
+  const pace = new Pace(known ?? undefined, choice, 55);
   /** While something else keeps the card from its work, nothing is learnt about the card itself. */
   const remember = (): void => {
     if (!pace.card.isHeldUp) jot(CARD, String(pace.card));
@@ -65,6 +55,7 @@ export const usePace = create<Pacing>()((set, get) => {
   return {
     pace,
     lowEnd: null,
+    score: null,
     step: pace.step,
     choice,
     choose: (wanted, remember = true) => {
@@ -73,12 +64,14 @@ export const usePace = create<Pacing>()((set, get) => {
       set({ choice: wanted, step: pace.step });
     },
     meet: (gl) => {
-      const own = known ? '' : cardName(gl);
+      const renderer = cardName(gl);
+      const own = known ? '' : renderer;
       const able = NAMES.find(([name]) => name.test(own))?.[1];
       if (able) pace.card = new Card(able);
-      const low = lowEndDevice(gl, own || cardName(gl));
-      if (low && !recall(QUALITY)) get().choose('smooth', false);
-      if (get().lowEnd !== low) set({ lowEnd: low });
+      const score = scoreDevice(gl, renderer);
+      pace.setScore(score);
+      const low = score < 45;
+      if (get().score !== score || get().lowEnd !== low) set({ score, lowEnd: low });
     },
     settle: () => {
       if (get().step === pace.step) return;
