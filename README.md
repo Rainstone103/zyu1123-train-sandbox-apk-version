@@ -5,7 +5,7 @@
 **当前移植的上游版本是 1.3.0**（原版第 1.3 版；上游用 Electron 跑在 Windows / macOS 上，这里把同一套页面装进 Android System WebView）。界面字体是 **悠哉字体（Yozai）**，后备为 Kaiti SC / KaiTi；随包附 SIL OFL 许可。
 
 - 最新公开 Release：[Releases](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/releases)（当前公开 **1.3.0.v040**）
-- 当前源码版本：**1.3.0.v043**（上游 1.3.0，第 043 号内部修改版；versionCode 10300043）；当前公开 Release 仍是 **1.3.0.v040**
+- 当前源码版本：**1.3.0.v044**（上游 1.3.0，第 044 号内部修改版；versionCode 10300044）；当前公开 Release 仍是 **1.3.0.v040**
 - 包名：`io.github.zyu1123.trainsandbox`
 - 源代码许可：[PolyForm Noncommercial 1.0.0](LICENSE)。这是 source-available 许可，**不是 OSI 认证的开源许可证**，禁止商用。
 

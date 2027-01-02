@@ -166,6 +166,7 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
   const [front, setFront] = useState(0);
   const [slide, setSlide] = useState(0);
   const [loaded, setLoaded] = useState<[boolean, boolean]>([false, false]);
+  const [settled, setSettled] = useState<[boolean, boolean]>([false, false]);
   const [initialIds] = useState<[string, string]>(() => twoTitleSamples());
   const [initialAirs] = useState<[Air, Air]>(() => {
     const first = randomAir();
@@ -189,9 +190,16 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
     };
     const onMessage = (event: MessageEvent): void => {
-      if (event.data?.type !== 'title-scene-ready') return;
+      if (event.data?.type !== 'title-scene-ready' && event.data?.type !== 'title-scene-settled') return;
       const slot = frames.findIndex((frame) => frame.current?.contentWindow === event.source);
       if (slot < 0) return;
+      if (event.data.type === 'title-scene-settled') {
+        setSettled(([first, second]) => {
+          const next: [boolean, boolean] = slot === 0 ? [true, second] : [first, true];
+          return next[0] === first && next[1] === second ? [first, second] : next;
+        });
+        return;
+      }
       send(slot, ids.current[slot]);
       show(slot, slot === 0);
       setLoaded(([first, second]) => {
@@ -203,7 +211,8 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  const live = mode !== 'carousel' && loaded[0];
+  // The first scene must be loaded, drawn and back at 60 frames before it replaces the stills.
+  const live = mode !== 'carousel' && loaded[0] && settled[0];
 
   // While the live title is not ready, the eight stills cycle every three seconds.
   useEffect(() => {
@@ -225,7 +234,7 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
 
   // Alternate the two live scenes of v40. The hidden one gets its next sample 20 seconds before it is shown.
   useEffect(() => {
-    if (mode !== 'dual' || !loaded[0] || !loaded[1]) return;
+    if (mode !== 'dual' || !loaded[0] || !loaded[1] || !settled[0]) return;
     let cancelled = false;
     let timer = 0;
     let after = 0;
@@ -263,7 +272,7 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
       window.clearTimeout(timer);
       window.clearTimeout(after);
     };
-  }, [mode, loaded]);
+  }, [mode, loaded, settled]);
 
   const exit = (): void => {
     const bridge = (globalThis as { AndroidBridge?: { exitApp?(): void } }).AndroidBridge;
@@ -286,11 +295,11 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
               onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
             />
           ))}
-        {!live && (
-          <div className="title-carousel" aria-hidden>
-            <img key={slide} src={TITLE_SLIDES[slide]} alt="" />
-          </div>
-        )}
+        <div className="title-carousel" data-live={live || undefined} aria-hidden>
+          {TITLE_SLIDES.map((still, at) => (
+            <img key={at} src={still} data-on={at === slide || undefined} alt="" />
+          ))}
+        </div>
       </div>
       {!bare && (
         <>

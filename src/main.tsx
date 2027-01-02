@@ -44,6 +44,39 @@ if (document.createElement('canvas').getContext('webgl2')) {
       </StrictMode>,
     );
     requestAnimationFrame(() => window.parent.postMessage({ type: 'title-scene-ready' }, '*'));
+    // Wait until the first picture is made, and then until this title scene has actually held 60 fps.
+    let settled = false;
+    const watch = (): void => {
+      if (settled) return;
+      if (!titleRender.on || !document.querySelector('.scene[data-drawn]')) {
+        requestAnimationFrame(watch);
+        return;
+      }
+      let started = 0;
+      let frames = 0;
+      const measure = (now: number): void => {
+        if (settled) return;
+        if (!titleRender.on) {
+          requestAnimationFrame(watch);
+          return;
+        }
+        if (!started) started = now;
+        frames++;
+        if (now - started >= 1200) {
+          const fps = (frames - 1) * 1000 / (now - started);
+          if (fps >= 55) {
+            settled = true;
+            window.parent.postMessage({ type: 'title-scene-settled' }, '*');
+          } else {
+            requestAnimationFrame(watch);
+          }
+        } else {
+          requestAnimationFrame(measure);
+        }
+      };
+      requestAnimationFrame(measure);
+    };
+    requestAnimationFrame(watch);
   } else if (params.has('wallpaper')) {
     // With the live-wallpaper mod switched off the service shows only blank paper.
     let wallpaperOff = false;
