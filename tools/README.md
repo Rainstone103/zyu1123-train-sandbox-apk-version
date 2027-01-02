@@ -7,7 +7,7 @@ python tools/validate_layout.py layouts
 ```
 
 检查 JSON 结构、路径、桌面尺寸、pose 字段、ID 唯一性和列车路线引用。  
-它不能替代在 `1.2.0.v016` 中实际导入运行。
+它不能替代在 `1.3.0` 中实际导入运行。
 
 ## 打包
 

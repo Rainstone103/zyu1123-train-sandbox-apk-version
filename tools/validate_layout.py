@@ -4,7 +4,7 @@
 Usage:
     python tools/validate_layout.py layouts
 
-This does not replace importing each file in 1.2.0.v016, but catches broken JSON,
+This does not replace importing each file in 1.3.0, but catches broken JSON,
 bad paths, missing fields, and obviously invalid pose/board/route data.
 """
 from __future__ import annotations
@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 MIN_SIDE = 300
-MAX_SIDE = 9600
-MAX_VERSION = 7
+MAX_SIDE = 4800
+MAX_VERSION = 8
 
 
 def finite_number(value: object) -> bool:

@@ -1,6 +1,6 @@
 {
   "app": "train-sandbox",
-  "version": 7,
+  "version": 8,
   "name": "我的布局",
   "time": 1790000000000,
   "board": { "west": -1800, "east": 1800, "south": -1300, "north": 1300 },
