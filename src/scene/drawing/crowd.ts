@@ -62,6 +62,7 @@ export class Crowd {
 
   /** Show these things, as far as their models are there. The others wait for `more`. */
   show(things: readonly Placed[]): void {
+    this.group.userData.version = ((this.group.userData.version as number | undefined) ?? 0) + 1;
     this.all = things;
     lamplight.add(this.lamps);
     const kinds = new Map<Model, Placed[]>();
@@ -121,6 +122,7 @@ export class Crowd {
       copies.put(i, holder.matrix);
     }
     copies.settle(alike.length);
+    this.group.userData.version = ((this.group.userData.version as number | undefined) ?? 0) + 1;
     this.kinds.set(model, { copies, shown: alike });
   }
 

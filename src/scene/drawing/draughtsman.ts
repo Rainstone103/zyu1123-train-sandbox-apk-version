@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PRINT } from '../scenery/kit/sheet';
+import { useAir } from '../../app/air';
 import { AIR } from './air';
 import { uPage, uRatio } from './ink';
 import { Lamplight } from './lamplight';
@@ -7,6 +8,7 @@ import { Pass } from './pass';
 import { oneOfEach } from './oneOfEach';
 import { SETTLED, isNear } from './quality';
 import { Shades } from './shades';
+import { CROWD_SHADE } from './sun';
 import { SHRINK } from './sheets';
 import { BLOCK, SPREAD, SURVEY } from './survey';
 import { View, Watched } from './view';
@@ -304,6 +306,13 @@ function notebook(): THREE.WebGLRenderTarget {
 /** Draws a scene in pen and wash. */
 export class InkRenderer {
   private readonly written = notebook();
+  /** The static scenery at this camera and weather: one picture kept, while trains are redrawn on top. */
+  private readonly cache = notebook();
+  private cacheKey = '';
+  private cacheGroup: THREE.Object3D | null = null;
+  private depthCopy: THREE.Scene | null = null;
+  private depthMaterial: THREE.ShaderMaterial | null = null;
+  private readonly depthCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly found = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, format: THREE.RGFormat });
   private readonly busy = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   private readonly known = {
@@ -398,13 +407,41 @@ export class InkRenderer {
     // everything is where it belongs, for all that is drawn from here on
     scene.matrixWorldAutoUpdate = false;
     this.view.through(camera, this.written.height, speck);
+    this.cacheGroup = null;
+    scene.traverse((thing) => {
+      if (!this.cacheGroup && thing.userData.cacheable) this.cacheGroup = thing;
+    });
     const shaded: THREE.Mesh[] = [];
     const light = this.lookAt(scene, shaded);
+    // Watched groups may have made new level meshes just now; they get the cache layer after that.
+    if (this.cacheGroup) this.prepareCache(this.cacheGroup, scene);
     // three.js has a way of its own to draw shadows, which is to draw all of them every time
     gl.shadowMap.autoUpdate = gl.shadowMap.needsUpdate = false;
     if (light) this.shades.draw(gl, scene, light, shaded);
-    gl.setRenderTarget(this.written);
-    gl.render(scene, camera);
+    if (this.cacheGroup) {
+      const key = this.cacheOf(camera, page, fineness, speck);
+      if (key !== this.cacheKey) {
+        gl.setRenderTarget(this.cache);
+        gl.autoClear = true;
+        camera.layers.set(2);
+        gl.render(scene, camera);
+        camera.layers.set(0);
+        gl.autoClear = true;
+        this.cacheKey = key;
+      }
+      // The working target must have been set up once before textures can be copied into it.
+      gl.setRenderTarget(this.written);
+      gl.clear(true, true, true);
+      for (const i of [0, 1, 2]) gl.copyTextureToTexture(this.cache.textures[i], this.written.textures[i]);
+      this.restoreDepth(gl);
+      gl.autoClear = false;
+      camera.layers.set(0);
+      gl.render(scene, camera);
+      gl.autoClear = true;
+    } else {
+      gl.setRenderTarget(this.written);
+      gl.render(scene, camera);
+    }
     this.calls = gl.info.render.calls + this.shades.calls;
     this.triangles = gl.info.render.triangles + this.shades.triangles;
     this.lasting = this.triangles - this.shades.passing;
@@ -421,6 +458,69 @@ export class InkRenderer {
     else this.lamplight.rest();
     this.draw.draw(gl, onto);
     gl.setRenderTarget(null);
+  }
+
+  /** Put the cached scenery's depth back into the working target; the rest of the scene draws over it. */
+  private restoreDepth(gl: THREE.WebGLRenderer): void {
+    if (!this.depthCopy) {
+      const material = new THREE.ShaderMaterial({
+        uniforms: { tDepth: { value: null } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: 'uniform sampler2D tDepth; varying vec2 vUv; void main() { gl_FragDepth = texture2D(tDepth, vUv).x; }',
+        depthTest: false,
+        depthWrite: true,
+        colorWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+      mesh.frustumCulled = false;
+      this.depthMaterial = material;
+      this.depthCopy = new THREE.Scene().add(mesh);
+    }
+    this.depthMaterial!.uniforms.tDepth.value = this.cache.depthTexture;
+    gl.setRenderTarget(this.written);
+    const { autoClear } = gl;
+    gl.autoClear = false;
+    gl.render(this.depthCopy, this.depthCamera);
+    gl.autoClear = autoClear;
+  }
+
+  /** Make the cached scenery's layer one that the main camera does not draw, but shadows still do. */
+  private prepareCache(group: THREE.Object3D, scene: THREE.Scene): void {
+    group.traverse((thing) => {
+      const mesh = thing as THREE.Mesh;
+      if (mesh.material === CROWD_SHADE) return;
+      if (mesh.layers.mask !== 0) mesh.layers.set(2);
+    });
+    scene.traverse((thing) => {
+      const light = thing as THREE.Light & { shadow?: { camera: THREE.Camera } };
+      if (!light.isLight) return;
+      light.layers.enable(2);
+      light.shadow?.camera.layers.enable(2);
+    });
+  }
+
+  /** What the cached scenery depends on: the camera, the lens, the air and what has been put on the table. */
+  private cacheOf(camera: THREE.PerspectiveCamera, page: Page, fineness: number, speck: number): string {
+    const chosen = useAir.getState();
+    const group = this.cacheGroup;
+    return [
+      camera.matrixWorld.elements.join(','),
+      camera.projectionMatrix.elements.join(','),
+      camera.near,
+      camera.far,
+      page.width,
+      page.height,
+      fineness,
+      speck,
+      this.written.width,
+      this.written.height,
+      group?.uuid,
+      group?.userData.version,
+      chosen.season,
+      chosen.hour,
+      chosen.weather,
+      camera.userData.wideView ? 1 : 0,
+    ].join('|');
   }
 
   /** The pixels that are worked out for a picture. */
@@ -454,6 +554,8 @@ export class InkRenderer {
     if ((fits || this.isMakeshift) && drawing.uFine.value.x === fineX && drawing.uFine.value.y === fineY) return;
     if (!fits && !this.isMakeshift) {
       written.setSize(across, up);
+      this.cache.setSize(across, up);
+      this.cacheKey = '';
       this.found.setSize(Math.ceil(across / BLOCK), Math.ceil(up / BLOCK));
       this.busy.setSize(Math.ceil(across / BLOCK), Math.ceil(up / BLOCK));
     }
@@ -471,6 +573,10 @@ export class InkRenderer {
   dispose(): void {
     this.written.dispose();
     this.written.depthTexture?.dispose();
+    this.cache.dispose();
+    this.cache.depthTexture?.dispose();
+    this.depthMaterial?.dispose();
+    this.depthCopy?.traverse((thing) => (thing as THREE.Mesh).geometry?.dispose?.());
     this.found.dispose();
     this.busy.dispose();
     this.lamplight.dispose();
