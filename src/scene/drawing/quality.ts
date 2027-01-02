@@ -7,7 +7,7 @@
 export type Grade = 'smooth' | 'balanced' | 'fine';
 export type Choice = 'auto' | Grade | 'rough';
 
-export const CHOICES: readonly Choice[] = ['auto', 'smooth', 'balanced', 'fine'];
+export const CHOICES: readonly Choice[] = ['smooth', 'balanced', 'fine'];
 
 /** What a picture may take. */
 export interface Means {

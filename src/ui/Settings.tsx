@@ -17,9 +17,7 @@ const ABOUT: Record<Choice, string> = {
 /** How finely everything is drawn: as whoever plays wants it, or as the computer can do it. */
 function Quality() {
   const choice = usePace((s) => s.choice);
-  const grade = usePace((s) => s.step.grade);
   const choose = usePace((s) => s.choose);
-  const lowEnd = usePace((s) => s.lowEnd);
   const score = usePace((s) => s.score);
   return (
     <section className="setting">
@@ -31,8 +29,8 @@ function Quality() {
           </button>
         ))}
       </div>
-      <p>{choice === 'auto' ? t('按电脑快慢自己调，现在是{grade}', { grade: QUALITIES[grade] }) : ABOUT[choice]}</p>
-      <p>{score === null ? '正在检测本机性能……' : `本机性能评分：${score}/100（${performanceLabel(score)}）。${lowEnd ? '自动模式使用流畅画质、30 帧；标题页只轮播场景图。' : score < 65 ? '自动模式使用平衡/流畅画质、60/30 帧；标题页使用单画框。' : '自动模式优先高画质、60 帧；标题页保留双画框。'}`}</p>
+      <p>{ABOUT[choice]}</p>
+      <p>{score === null ? '正在检测本机性能……' : `本机性能评分：${score}/100（${performanceLabel(score)}）。画质现在是手动选择，自动画质已移除。`}</p>
     </section>
   );
 }
