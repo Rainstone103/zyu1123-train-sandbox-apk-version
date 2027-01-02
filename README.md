@@ -9,7 +9,7 @@
 
 - **在线地址**：<https://www.bilibili.com/toy/train-sandbox-toy/index.html>（仅链接可见）
 - **网页版试玩**：<https://火车沙盘.rainstone103.top/>（我的 Cloudflare Pages 镜像）
-- **当前版本**：`1.3.0.v021`（上游 Windows 版 `1.3.0`，Toy 移植第 21 次迭代；对标上游 exe 1.3）
+- **当前版本**：`1.3.0.v022`（上游 Windows 版 `1.3.0`，Toy 移植第 22 次迭代；对标上游 exe 1.3）
 - **源码分支**：[Rainstone103/zyu1123-train-sandbox-apk-version · `Btoy-version`](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version/tree/Btoy-version)
 - **触屏 / Android 适配**：[Rainstone103/zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version)
 - **许可**：[PolyForm Noncommercial 1.0.0](toy/LICENSE)，source-available，**不是** OSI 认证的开源许可，禁止商业使用
@@ -18,7 +18,12 @@
 > **说明**：本版由 AI 搬运并适配，不是原作者发布或背书的官方版本。
 > 原作者为 B站 UID **175974006**，原版源码和资产版权归原作者所有。
 
-## 最近更新：v021
+## 最近更新：v022
+
+- **同步上游 APK v036 修复**：带文字招牌绘制后主动刷新一帧，修复“新干线大车站”等场景招牌漆黑。
+- **AI 沙盘 / 布局卡片**：地图 SVG 裁剪在卡片内，不再溢出卡片和抽屉。
+
+## 之前：v021
 
 - **同步上游 APK v035**：标题页左下角新增 15 秒作者署名浮窗，毛玻璃面板，`<>` 内名字天蓝色，`免费` 红色；进入游戏后不显示。
 - **版本统一**：Btoy 与 CF 统一为 `1.3.0.v021`。
@@ -132,13 +137,13 @@ npm run build:toy    # 产物在 dist/
 cd toy
 npm run typecheck
 npm run build:toy
-python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.3.0.v021.zip
+python tools/pack_toy.py     # 生成 train-sandbox-toy-v1.3.0.v022.zip
 ```
 
 在 `toy/` 目录向 B站 Toy 提交（Toy ID 已存在时使用 `update`）：
 
 ```bash
-toy update 71807046542336 train-sandbox-toy-v1.3.0.v021.zip \
+toy update 71807046542336 train-sandbox-toy-v1.3.0.v022.zip \
   --title "火车沙盘 Toy版" \
   --category GAME \
   --visibility link-only \
@@ -150,7 +155,7 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v021.zip \
 
 - 发布后 slug 不可修改。
 - 审核中的版本不能再次 update（会返回 `307013`），需等审核结束。
-- 发布前用 `toy_doctor.py` 做静态预检；当前 v021 zip 为 0 error / 0 warning。
+- 发布前用 `toy_doctor.py` 做静态预检；当前 v022 zip 为 0 error / 0 warning。
 
 ## 版本规则与发布记录
 
@@ -160,7 +165,7 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v021.zip \
 - **标题**：火车沙盘 Toy版
 - **可见性**：仅链接可见（`LINK_ONLY`）
 - **水印**：开启
-- **状态**：`v001`–`v008`、`v010`–`v021` 均已审核通过并上线（`v009` 跳过）
+- **状态**：`v001`–`v008`、`v010`–`v022` 均已审核通过并上线（`v009` 跳过）
 - **v004**：标题栏单独缩到 90% 并上移，避开 B站气泡
 - **v005**：同步上游 1.2（地形、KATO 轨道、编组、观景模式等），修复双指旋转 / 平移不跟手
 - **v006**：触屏默认精细画质、精细档保持屏幕分辨率，合入触屏「退出观景」
@@ -178,8 +183,9 @@ toy update 71807046542336 train-sandbox-toy-v1.3.0.v021.zip \
 - **v019**：同步 APK v033 触屏修正：搭建时单指拖拽恢复移动视角，框选仍用按钮/B，三指平移保留
 - **v020**：同步 APK v034：驾驶室摄像机抬高 0.25 倍，3:1 / 4:1 超宽屏标题页两列布局
 - **v021**：同步 APK v035：标题页左下角 15 秒作者署名浮窗
+- **v022**：同步 APK v036：修复招牌漆黑与 AI 布局地图溢出
 
-官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v021.log`（v009 跳过），可在已登录的 B站浏览器中打开。
+官方预览链接分别记录在 `publish.log`、`publish-v002.log` … `publish-v008.log`，以及 `publish-v010.log` … `publish-v022.log`（v009 跳过），可在已登录的 B站浏览器中打开。
 
 本分支的 `toy/` 目录包含完整 Btoy 源码与构建产物；分支根目录保留随 APK 主线同步的 Android 代码，说明见 [`README-APK.md`](README-APK.md)。首个 Toy 提交为 `9b13ba0`。
 

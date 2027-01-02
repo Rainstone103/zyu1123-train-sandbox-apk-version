@@ -3,8 +3,8 @@
 本分支是 [zyu1123-train-sandbox-apk-version](https://github.com/Rainstone103/zyu1123-train-sandbox-apk-version) 的 Toy 渠道分支。
 `main` 继续维护 Android APK；本分支在 `toy/` 下放 B站 Toy 的完整源码和已构建的 `toy/dist/`，不改动 Android 主线的构建。
 
-- 当前 Toy 版本：**1.3.0.v021**（基于上游 Windows 版 1.3.0；Btoy 与 CF 版本统一；同步上游 APK v032–v035，不含实时壁纸）
-- 发布状态：v001–v008、v010–v021 均已审核通过并上线（v009 跳过）；v021 同步手机版 v035
+- 当前 Toy 版本：**1.3.0.v022**（基于上游 Windows 版 1.3.0；Btoy 与 CF 版本统一；同步上游 APK v032–v036，不含实时壁纸）
+- 发布状态：v001–v008、v010–v022 均已审核通过并上线（v009 跳过）；v022 同步手机版 v036
 - 原版：zyu1123 / train-sandbox，B站 UID **175974006**
 - Android / 触屏适配：Rainstone103
 - Toy 移植：AI 搬运与适配，非官方版本
