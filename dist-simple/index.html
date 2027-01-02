@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1040, user-scalable=no, viewport-fit=cover" />
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (params.has('wallpaper')) {
+          meta.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+          return;
+        }
+        // On an ultra-wide screen the normal 1040 layout width would leave too little height.
+        // Keep at least 390 pixels of height; the extra width becomes extra room for the scene.
+        var w = screen.width;
+        var h = screen.height;
+        if (!w || !h) return;
+        var aspect = Math.max(w, h) / Math.min(w, h);
+        if (aspect > 1040 / 390) {
+          var width = Math.min(2000, Math.round(390 * aspect));
+          meta.setAttribute('content', 'width=' + width + ', user-scalable=no, viewport-fit=cover');
+        }
+      })();
+    </script>
+    <meta name="theme-color" content="#e2d6b8" />
+    <title>火车沙盘</title>
+    <script src="/android-bridge.js"></script>
+    <script type="module" crossorigin src="/assets/index-Bd7Qf4O-.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/three.core-BYoksY3U.js">
+    <link rel="modulepreload" crossorigin href="/assets/BufferGeometryUtils-DvgL6GDf.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-D9TulrQg.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

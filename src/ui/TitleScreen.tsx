@@ -5,6 +5,7 @@ import { measureDevice } from '../app/device';
 import { differentAir, randomAir } from '../app/air';
 import type { Air } from '../core/air';
 import { hasPlayed } from '../app/firstRun';
+import { SIMPLE_BUILD } from '../app/variant';
 import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
 import { SAMPLES } from '../core/samples';
@@ -98,7 +99,7 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap,
           setAutoSnap,
         )}
-        {row('AI沙盘', aiSandbox ? '布局里显示 AI 模型设计的沙盘页签。' : '布局里不显示 AI 沙盘页签。', aiSandbox, setAiSandbox)}
+        {!SIMPLE_BUILD && row('AI沙盘', aiSandbox ? '布局里显示 AI 模型设计的沙盘页签。' : '布局里不显示 AI 沙盘页签。', aiSandbox, setAiSandbox)}
         {row('壁纸', wallpaper ? '实时壁纸可用，并显示视角、帧率、画质和安装按钮。' : '实时壁纸停用，不显示安装按钮；实时壁纸页也不再画桌面。', wallpaper, setWallpaper)}
         {wallpaper && (
           <section className="title-setting">
@@ -161,7 +162,7 @@ function PortNotice() {
  *  Low stays on the stills forever, so it never starts a title WebGL scene. */
 export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: boolean; view?: Seat }) {
   const performance = useMemo(() => measureDevice(), []);
-  const mode = performance.tier === 'high' ? 'dual' : performance.tier === 'medium' ? 'single' : 'carousel';
+  const mode = SIMPLE_BUILD ? 'carousel' : performance.tier === 'high' ? 'dual' : performance.tier === 'medium' ? 'single' : 'carousel';
   const [settings, setSettings] = useState(false);
   const [front, setFront] = useState(0);
   const [slide, setSlide] = useState(0);
@@ -310,7 +311,7 @@ export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: b
               <div className="title-brand">
                 <div>
                   <h1>火车沙盘</h1>
-                  <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}</p>
+                  <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}{SIMPLE_BUILD ? ' · 简易版' : ''}</p>
                 </div>
                 <Logo />
               </div>

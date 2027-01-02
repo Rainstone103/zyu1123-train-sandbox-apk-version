@@ -54,25 +54,42 @@ LAST_CODE="$(tr -d '[:space:]' < "$VERSION_CODE_FILE")"
 case "$LAST_CODE" in
   ''|*[!0-9]*) echo "$VERSION_CODE_FILE 里只能写一个非负整数" >&2; exit 1 ;;
 esac
-if [ "$CANDIDATE_CODE" -gt "$LAST_CODE" ]; then
+if [ -n "${VERSION_CODE_OVERRIDE:-}" ]; then
+  VERSION_CODE="$VERSION_CODE_OVERRIDE"
+elif [ "$CANDIDATE_CODE" -gt "$LAST_CODE" ]; then
   VERSION_CODE="$CANDIDATE_CODE"
 else
   VERSION_CODE=$((LAST_CODE + 1))
 fi
 OUTDIR="$ROOT/dist-android"
-OUT="$OUTDIR/火车沙盘-${VERSION_NAME}.apk"
+VARIANT="${VARIANT:-full}"
+case "$VARIANT" in
+  full|simple) ;;
+  *) echo "VARIANT 只能是 full 或 simple" >&2; exit 1 ;;
+esac
+WEB_DIR="dist"
+SUFFIX=""
+if [ "$VARIANT" = "simple" ]; then
+  WEB_DIR="dist-simple"
+  SUFFIX="-简易版"
+fi
+OUT="$OUTDIR/火车沙盘${SUFFIX}-${VERSION_NAME}.apk"
 
 cd "$ROOT"
 
 echo "==> 1/8 build the page"
-if [ "${SKIP_WEB:-0}" != "1" ] || [ ! -f dist/index.html ]; then
-  npx vite build
+if [ "${SKIP_WEB:-0}" != "1" ] || [ ! -f "$WEB_DIR/index.html" ]; then
+  if [ "$VARIANT" = "simple" ]; then
+    VITE_SIMPLE=1 npx vite build --outDir "$WEB_DIR"
+  else
+    npx vite build
+  fi
 fi
 
 echo "==> 2/8 copy the page and its licences into the APK"
 rm -rf "$AND/assets/www"
 mkdir -p "$AND/assets/www"
-cp -a dist/. "$AND/assets/www/"
+cp -a "$WEB_DIR/." "$AND/assets/www/"
 cp LICENSE "$AND/assets/www/LICENSE.txt"
 cp desktop/licenses/Yozai-OFL.txt "$AND/assets/www/Yozai-OFL.txt"
 
@@ -123,6 +140,6 @@ ls -lh "$OUT"
 
 printf '%s\n' "$VERSION_CODE" > "$VERSION_CODE_FILE"
 if [ -n "${COPY_TO:-}" ] && [ -d "$COPY_TO" ]; then
-  cp -f "$OUT" "$COPY_TO/火车沙盘-${VERSION_NAME}.apk"
-  echo "copied to $COPY_TO/火车沙盘-${VERSION_NAME}.apk"
+  cp -f "$OUT" "$COPY_TO/火车沙盘${SUFFIX}-${VERSION_NAME}.apk"
+  echo "copied to $COPY_TO/火车沙盘${SUFFIX}-${VERSION_NAME}.apk"
 fi
