@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PRINT } from '../scenery/kit/sheet';
 import { useAir } from '../../app/air';
+import { useStore } from '../../app/store';
 import { AIR } from './air';
 import { uPage, uRatio } from './ink';
 import { Lamplight } from './lamplight';
@@ -408,9 +409,8 @@ export class InkRenderer {
     scene.matrixWorldAutoUpdate = false;
     this.view.through(camera, this.written.height, speck);
     this.cacheGroup = null;
-    scene.traverse((thing) => {
-      if (!this.cacheGroup && thing.userData.cacheable) this.cacheGroup = thing;
-    });
+    this.cacheOnlyInRun(scene);
+    if (!this.cacheGroup) this.forgetCacheLayers(scene);
     const shaded: THREE.Mesh[] = [];
     const light = this.lookAt(scene, shaded);
     // Watched groups may have made new level meshes just now; they get the cache layer after that.
@@ -458,6 +458,26 @@ export class InkRenderer {
     else this.lamplight.rest();
     this.draw.draw(gl, onto);
     gl.setRenderTarget(null);
+  }
+
+  /** The editable table is never cached: every change to it must show at once. */
+  private cacheOnlyInRun(scene: THREE.Scene): void {
+    if (useStore.getState().mode !== 'run') return;
+    scene.traverse((thing) => {
+      if (!this.cacheGroup && thing.userData.cacheable) this.cacheGroup = thing;
+    });
+  }
+
+  /** After leaving play, put every cached scenery layer back on the normal one. */
+  private forgetCacheLayers(scene: THREE.Scene): void {
+    scene.traverse((thing) => {
+      if (!thing.userData.cacheable) return;
+      thing.traverse((part) => {
+        const mesh = part as THREE.Mesh;
+        if (mesh.material !== CROWD_SHADE && mesh.layers.mask !== 0) mesh.layers.set(0);
+      });
+    });
+    if (this.cacheKey) this.cacheKey = '';
   }
 
   /** Put the cached scenery's depth back into the working target; the rest of the scene draws over it. */
