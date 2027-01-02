@@ -1,68 +1,28 @@
 /**
- * The table is a wide thing. Ask the Heybox mini-program container for landscape and fullscreen
- * as soon as the page starts, and ask again when the page comes back to the front. The host
- * remembers the display target for the container, but returning from a game page restores
- * portrait, so the show event is important.
+ * The forced landscape is applied by CSS rotation in heybox/container.ts (the same approach as
+ * the billiards mini-program). There is no host orientation request to wait for; these helpers
+ * only re-run the stage fit after the page comes back to the front or from the settings button.
  */
 
-import hbSDK from '@heybox/hb-sdk';
+import { refreshHeyboxStage } from './container';
 
 let started = false;
-let forcing = false;
-let queued = false;
-
-async function askHost(): Promise<boolean> {
-  try {
-    const result = (await hbSDK.viewport.setDisplay({ orientation: 'landscape', fullscreen: true })) as
-      | { supported?: boolean }
-      | undefined;
-    return result?.supported !== false;
-  } catch {
-    // Browser previews and older hosts do not support the display request.
-    return false;
-  }
-}
-
-async function forceLandscape(): Promise<void> {
-  if (forcing) {
-    queued = true;
-    return;
-  }
-  forcing = true;
-  await askHost();
-  forcing = false;
-  if (queued) {
-    queued = false;
-    void forceLandscape();
-  }
-}
 
 /** Call once before rendering. */
 export function startHeyboxOrientation(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
-
-  void forceLandscape();
-  // The SDK channel can still be coming up on the first frame. Two bounded retries cover that.
-  window.setTimeout(() => void forceLandscape(), 1300);
-  window.setTimeout(() => void forceLandscape(), 2800);
-
-  try {
-    hbSDK.on('show', () => {
-      void forceLandscape();
-    });
-  } catch {
-    // The lifecycle event is optional in a plain browser.
-  }
+  window.setTimeout(refreshHeyboxStage, 250);
+  window.setTimeout(refreshHeyboxStage, 1200);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void forceLandscape();
+    if (!document.hidden) refreshHeyboxStage();
   });
   window.addEventListener('orientationchange', () => {
-    window.setTimeout(() => void forceLandscape(), 350);
+    window.setTimeout(refreshHeyboxStage, 250);
   });
 }
 
-/** A fresh request from the settings button. */
+/** Re-run the stage fit from the settings button. */
 export function turnLandscape(): void {
-  void forceLandscape();
+  refreshHeyboxStage();
 }

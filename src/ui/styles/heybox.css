@@ -3,8 +3,8 @@
  * host safe area reported by container.ts becomes these four variables.
  */
 :root {
-  --toy-stage-w: 100vw;
-  --toy-stage-h: 100vh;
+  --toy-stage-w: 100cqw;
+  --toy-stage-h: 100cqh;
   --toy-stage-scale: 1;
   --toy-safe-top: 0px;
   --toy-safe-right: 0px;
@@ -19,8 +19,14 @@
  */
 #root {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
+  transform-origin: center center;
+  container-type: size;
+  container-name: toyroot;
 }
 
 .app {
@@ -153,4 +159,10 @@ html[data-toy-page='1'] .topbar {
 .toy-notice-go:active {
   transform: translateY(1px);
   box-shadow: 1px 1px 0 rgba(48, 39, 30, 0.22);
+}
+
+/* The rotated view keeps a portrait media query, so the short-screen rules in android.css do not
+   fire. Hide the mouse hint bar here just as they do on a phone held sideways. */
+html[data-toy-rotated='1'] .hint {
+  display: none;
 }

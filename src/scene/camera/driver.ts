@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { sim } from '../../app/fleet';
 import { chosenTrain, useStore } from '../../app/store';
+import { useTaste } from '../../app/taste';
+import { useCabLook } from '../../app/cabLook';
 import { clamp, normAngle } from '../../core/math';
 import { isEngine } from '../../data/trains';
 import { TRACK } from '../drawing/look';
@@ -68,11 +70,27 @@ export class Driver {
   private readonly gaze = new Gaze();
   /** Which way they faced in the last picture, whatever they looked at, and whether that was at the other end of the train. */
   private last: { heading: number; back: boolean } | null = null;
+  /** Who asks for another picture when the button brings the head back. */
+  private moved: (() => void) | null = null;
 
   /** They sit down, and look straight ahead. Returns what has them get up again. */
   sit(page: HTMLElement, moved: () => void): () => void {
     this.last = null;
-    return this.gaze.listen(page, moved);
+    this.moved = moved;
+    useCabLook.setState({
+      turned: false,
+      recenter: () => {
+        this.gaze.snap();
+        useCabLook.setState({ turned: false });
+        this.moved?.();
+      },
+    });
+    const leave = this.gaze.listen(page, moved);
+    return () => {
+      leave();
+      this.moved = null;
+      useCabLook.setState({ turned: false });
+    };
   }
 
   /** Shows what they see after `dt` seconds more, with somebody holding the keys for that `course` or none of them. Returns whether the picture goes on changing even if the train stands. */
@@ -81,11 +99,15 @@ export class Driver {
     if (!front) return false;
     const { at, facing, turning, lean, half, back } = front;
     const { gaze, last } = this;
-    if (course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
+    const headTurn = useTaste.getState().headTurn;
+    if (headTurn && course) gaze.turn(clamp(course.aside + course.round, -1, 1) * TURN * dt, course.ahead * NOD * dt);
     // at the other end of the train they look out on the same side of the table as before
     if (last && last.back !== back) gaze.mirror();
-    const isTurning = gaze.step(dt, !!course);
-    const { right, up } = gaze.now;
+    // with the mod off there is no turning; the head goes back to straight ahead
+    if (!headTurn) gaze.ahead();
+    const isTurning = gaze.step(dt, headTurn && !!course);
+    const right = headTurn ? gaze.now.right : 0;
+    const up = headTurn ? gaze.now.up : 0;
 
     // the driver looks where the track goes, but out at the side everything goes by as the train turns
     const wanted = facing + 1.4 * turning * Math.max(Math.cos(right), 0);
@@ -99,13 +121,15 @@ export class Driver {
     const aside = (Math.sign(right) * (half + OUT) * (1 - Math.cos(right))) / (1 - Math.cos(ROUND));
     const [cos, sin] = [Math.cos(facing), Math.sin(facing)];
     // The front window sits a quarter higher above the rails than the original driver's eye height.
-    const lift = (TRACK.railTop + EYES) * 0.25;
+    const lift = useTaste.getState().viewLift ? (TRACK.railTop + EYES) * 0.25 : 0;
     camera.position.set(at.x + cos * on + sin * aside, at.y + lift, at.z - sin * on + cos * aside);
     const [way, tilt] = [heading - right, up - DOWN - 0.5 * lean * Math.sin(right)];
     target.set(Math.cos(way), Math.tan(tilt), -Math.sin(way)).multiplyScalar(AHEAD).add(camera.position);
     if (camera.fov !== WINDOW.fov) Object.assign(camera, WINDOW).updateProjectionMatrix();
     camera.lookAt(target);
     camera.rotateZ(-0.5 * lean * Math.cos(right));
+    const turned = headTurn && (Math.abs(right) > 0.01 || Math.abs(up) > 0.01);
+    if (useCabLook.getState().turned !== turned) useCabLook.setState({ turned });
     // a key that has been let go is heard of in the pictures after that
     return !!course || isTurning || Math.abs(rest) > 1e-3;
   }

@@ -86,7 +86,7 @@
 }
 
 /* the narrower the window, the closer its buttons stand together */
-@media (max-width: 1350px) {
+@container (max-width: 1350px) {
   .actions .btn {
     padding: 0 4px;
   }
@@ -96,7 +96,7 @@
   }
 }
 
-@media (max-width: 1180px) {
+@container (max-width: 1180px) {
   .actions .btn {
     padding: 0 3px;
   }
@@ -110,7 +110,7 @@
   }
 }
 
-@media (max-width: 1110px) {
+@container (max-width: 1110px) {
   .topbar {
     gap: 6px;
   }

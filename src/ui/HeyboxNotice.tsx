@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { isLandscapeView } from '../heybox/container';
 
 /** Shown once per browser session, and only after the page is actually lying on its side. */
 const SEEN_KEY = 'train-sandbox:heybox-notice:v1';
 
 function lyingSideways(): boolean {
-  const w = window.innerWidth || document.documentElement.clientWidth || 0;
-  const h = window.innerHeight || document.documentElement.clientHeight || 0;
-  return w > 0 && h > 0 && w >= h;
+  return isLandscapeView();
 }
 
 /**

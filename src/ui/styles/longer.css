@@ -22,7 +22,7 @@
     margin: 0 3px;
   }
 
-  @media (min-width: 1600px) {
+  @container (min-width: 1600px) {
     .actions .btn {
       padding: 0 7px;
     }

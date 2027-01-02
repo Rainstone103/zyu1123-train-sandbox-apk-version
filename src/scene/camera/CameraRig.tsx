@@ -266,6 +266,8 @@ export function CameraRig() {
     };
     const down = (event: PointerEvent): void => {
       if (event.pointerType !== 'touch') return;
+      // Direct tracking while the fingers move; no damping/inertia on touch.
+      controls.enableDamping = false;
       active.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (!forcedPan.active) {
         if (active.size >= 3) {
@@ -294,12 +296,14 @@ export function CameraRig() {
     };
     const up = (event: PointerEvent): void => {
       if (!active.delete(event.pointerId)) return;
+      if (!active.size) controls.enableDamping = true;
       if (!forcedPan.active) return;
       if (!active.size) finish();
       else last = active.size >= 3 ? middle() : null;
     };
     const blur = (): void => {
       active.clear();
+      controls.enableDamping = true;
       if (forcedPan.active) finish();
     };
     canvas.addEventListener('pointerdown', down, true);
@@ -313,6 +317,7 @@ export function CameraRig() {
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', up, true);
       window.removeEventListener('blur', blur);
+      controls.enableDamping = true;
       if (forcedPan.active) finish();
     };
   }, [camera, canvas, controls, get, invalidate, setEvents]);

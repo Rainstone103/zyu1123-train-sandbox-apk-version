@@ -3,10 +3,11 @@
 ## 版本
 
 - 上游：`zyu1123/train-sandbox` 1.3.0（exe 版）
-- 起点：`Rainstone103/zyu1123-train-sandbox-apk-version` 的 `main` 分支 `1.3.0.v036`
+- 起点：`Rainstone103/zyu1123-train-sandbox-apk-version` 的 `main` 分支 `1.3.0.v040`
 - 手机版 v033：去掉搭建模式单指框选（`TouchArea`），单指拖拽改回移动视角；框选仍用顶部按钮 / `B` 键，三指平移保留。
 - 手机版 v034–v036：前方/驾驶室摄像机抬高 0.25 倍；招牌贴图绘制后补一帧刷新；AI 布局地图 SVG 裁切在卡片内；标题页 15 秒作者署名浮窗（文本改为「小黑盒小程序版本」）；超宽屏标题菜单两列。v034 的 `index.html` 超宽 viewport JS 不适用于本移植的设备宽度 + CSS 舞台缩放方案，超宽屏适配由 `heybox/container.ts` 完成。
-- 本分支：`小黑盒toy-version`，当前版本 `1.3.0.v002`（清单 SemVer `1.3.1`）
+- 手机版 v037–v040：标题页「模组设置」逐项启用/禁用（无碰撞、自动吸附、AI 沙盘、驾驶舱转头、前方视角抬高、轮轨声、鸣笛多普勒；壁纸/仅原生两项不移植）；AI 沙盘更新到 `ai-layouts-20270102-022220`（新增赤岩矿谷、移除云岬茶港，四张更新）；布局地图按全部内容等比缩放；点按蓝闪与文字选择关闭；低端机默认自动画质；触摸缩放/旋转关闭阻尼；驾驶舱转头后可回正；轮轨声与鸣笛多普勒可关闭。
+- 本分支：`小黑盒toy-version`，当前版本 `1.3.0.v003`（清单 SemVer `1.3.2`）
 - 小程序 ID：`01a2d1c8-c251-7025-b381-af3671422eda`
 
 ## 为什么没有双 iframe 标题页
@@ -22,7 +23,7 @@ default-src 'none'; connect-src 'none'; frame-src 'none'; child-src 'none'; work
 
 ## 平台能力适配
 
-- `hbSDK.viewport.setDisplay({ orientation: 'landscape', fullscreen: true })`：全屏横屏，`show` 事件后重新请求。
+- **强制横屏**：不再调用 `hbSDK.viewport.setDisplay`。宿主窗口竖屏时，`#root` 交换宽高并 `rotate(90deg)`（与一杆清台相同）；宿主已是横屏时不旋转。旋转时通过输入适配把 pointer 的 clientX/clientY/offsetX/offsetY、`getBoundingClientRect`、`elementFromPoint` 映射回未旋转的逻辑坐标。
 - `hbSDK.viewport.getWindowInfo()`：读取安全区，写入 `--toy-safe-*`（沿用 Btoy 的舞台 CSS 变量名）。
 - 1040 设计宽度的 CSS 缩放舞台：`src/heybox/container.ts`，实际视口小于 1040 时等比缩小。
 - 触摸判定：`isTouchDevice()`，不再依赖 `AndroidBridge`。

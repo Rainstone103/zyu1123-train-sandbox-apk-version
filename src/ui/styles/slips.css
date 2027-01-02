@@ -162,7 +162,7 @@
 }
 
 .settings-slip {
-  max-height: calc(100vh - 72px);
+  max-height: calc(100cqh - 72px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

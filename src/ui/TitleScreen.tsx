@@ -25,6 +25,16 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   const noCollision = useTaste((s) => s.noCollision);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const aiSandbox = useTaste((s) => s.aiSandbox);
+  const headTurn = useTaste((s) => s.headTurn);
+  const viewLift = useTaste((s) => s.viewLift);
+  const railSound = useTaste((s) => s.railSound);
+  const doppler = useTaste((s) => s.doppler);
+  const setAiSandbox = useTaste((s) => s.setAiSandbox);
+  const setHeadTurn = useTaste((s) => s.setHeadTurn);
+  const setViewLift = useTaste((s) => s.setViewLift);
+  const setRailSound = useTaste((s) => s.setRailSound);
+  const setDoppler = useTaste((s) => s.setDoppler);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -40,10 +50,10 @@ function TitleSettings({ onClose }: { onClose(): void }) {
         <h3>{name}</h3>
         <div className="segmented" role="group" aria-label={name}>
           <button aria-pressed={!on} onClick={() => set(false)}>
-            关
+            禁用
           </button>
           <button aria-pressed={on} onClick={() => set(true)}>
-            开
+            启用
           </button>
         </div>
       </div>
@@ -52,9 +62,9 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   );
   return (
     <div className="title-modal" role="presentation">
-      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="创意工坊">
+      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="模组设置">
         <header className="title-settings-head">
-          <h2>创意工坊</h2>
+          <h2>模组设置</h2>
           <button className="btn small quiet" onClick={onClose}>
             关闭
           </button>
@@ -75,6 +85,11 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap,
           setAutoSnap,
         )}
+        {row('AI沙盘', aiSandbox ? '布局里显示 AI 模型设计的沙盘页签。' : '布局里不显示 AI 沙盘页签。', aiSandbox, setAiSandbox)}
+        {row('驾驶舱转头', headTurn ? '官方 1.3 的驾驶舱转头：拖动、WASD 或双击可转头回正。' : '关掉后恢复 1.2 的固定前方视角，不能转头。', headTurn, setHeadTurn)}
+        {row('前方视角抬高', viewLift ? '前方/驾驶舱视角比官方 1.3 高 0.25 倍。' : '使用官方 1.3 的驾驶舱视角高度。', viewLift, setViewLift)}
+        {row('轮轨声', railSound ? '以常见的轨缝“咣当”声为主，不持续滚轮声。' : '使用官方 1.3 的连续轮轨滚动声。', railSound, setRailSound)}
+        {row('鸣笛多普勒', doppler ? '鸣笛按列车相对听者的速度变调。' : '鸣笛保持官方 1.3 的固定音高。', doppler, setDoppler)}
       </section>
     </div>
   );
@@ -200,7 +215,7 @@ export function TitleScreen({ onEnter }: { onEnter(): void }) {
             onEnter();
           }}
         />
-        <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 高级设置" onClick={() => setSettings(true)} />
+        <Choice name="创意工坊" about="模组开关 / 高级设置" onClick={() => setSettings(true)} />
         </nav>
       </div>
       {settings && <TitleSettings onClose={() => setSettings(false)} />}

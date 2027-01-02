@@ -1,4 +1,5 @@
 import { useStore } from '../app/store';
+import { useCabLook } from '../app/cabLook';
 import { isTouchDevice } from '../heybox/sdk';
 
 /** A phone or tablet with no keyboard to do these with. */
@@ -12,12 +13,21 @@ export function TouchKeys() {
   const tool = useStore((s) => s.tool);
   const selected = useStore((s) => s.selected);
   const placing = useStore((s) => s.placingTrain);
+  const seat = useStore((s) => s.seat);
+  const turned = useCabLook((s) => s.turned);
+  const recenter = useCabLook((s) => s.recenter);
   if (!touch) return null;
   const holding = tool.type === 'place' || tool.type === 'scenery';
-  if (!holding && !selected && !placing) return null;
+  const cabTurned = seat === 'cab' && turned;
+  if (!holding && !selected && !placing && !cabTurned) return null;
   const { turn, flip, cancel, deleteSelected } = useStore.getState();
   return (
     <div className="touch-keys panel" role="toolbar" aria-label="操作">
+      {cabTurned && (
+        <button className="btn quiet" onClick={recenter} title="把视线转回正前方">
+          回正
+        </button>
+      )}
       {holding && (
         <button className="btn quiet" onClick={() => turn(1)} title="旋转手里的零件（R）">
           旋转
@@ -33,9 +43,11 @@ export function TouchKeys() {
           删除
         </button>
       )}
-      <button className="btn quiet" onClick={cancel} title="放下手里的零件，或取消选择（Esc）">
-        放下
-      </button>
+      {(holding || selected || placing) && (
+        <button className="btn quiet" onClick={cancel} title="放下手里的零件，或取消选择（Esc）">
+          放下
+        </button>
+      )}
     </div>
   );
 }

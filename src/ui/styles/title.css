@@ -53,7 +53,7 @@
   right: 24px;
   display: grid;
   gap: 10px;
-  width: min(330px, 44vw);
+  width: min(330px, 44cqw);
   transform: translateY(-50%);
 }
 
@@ -186,7 +186,7 @@
 .title-settings {
   display: grid;
   gap: 7px;
-  width: min(370px, calc(100vw - 32px));
+  width: min(370px, calc(100cqw - 32px));
   max-height: calc(100% - 12px);
   padding: 10px 14px 12px;
   overflow: hidden auto;
@@ -236,7 +236,7 @@
   font-size: 12.5px;
 }
 
-@media (max-height: 390px) {
+@container (max-height: 390px) {
   .title-side {
     gap: 6px;
   }
@@ -262,9 +262,9 @@
 }
 
 /* On a 3:1 or 4:1 ultra-wide screen the height is precious and the width is plentiful. */
-@media (min-aspect-ratio: 2.7/1) {
+@container (min-aspect-ratio: 2.7/1) {
   .title-side {
-    width: min(440px, 48vw);
+    width: min(440px, 48cqw);
   }
 
   .title-menu {
@@ -278,7 +278,7 @@
   z-index: 3;
   left: calc(22px + var(--safe-left));
   bottom: calc(44px + var(--safe-bottom));
-  width: min(440px, 50vw);
+  width: min(440px, 50cqw);
   padding: 9px 12px;
   border: 1px solid rgba(48, 39, 30, 0.28);
   border-radius: 10px;

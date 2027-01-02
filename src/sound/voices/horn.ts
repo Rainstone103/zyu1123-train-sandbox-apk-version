@@ -14,6 +14,9 @@ export class Blast {
   private readonly fading: AudioParam[];
   private readonly running: Endless[] = [];
   private readonly pitches: AudioParam[] = [];
+  /** The oscillators with the pitch they were tuned to, for the Doppler shift. */
+  private readonly voices: { osc: OscillatorNode; hz: number }[] = [];
+  private tuned = 1;
   private readonly horn;
 
   constructor(
@@ -37,6 +40,7 @@ export class Blast {
       const osc = ctx.createOscillator();
       osc.setPeriodicWave(wave);
       osc.frequency.value = hz;
+      this.voices.push({ osc, hz });
       osc.detune.setValueAtTime(cents(1 - below), now);
       osc.detune.setTargetAtTime(0, now, warm);
       const part = ctx.createGain();
@@ -68,6 +72,14 @@ export class Blast {
       shake.start(now);
       this.running.push(shake);
     }
+  }
+
+  /** Changes the pitch by the Doppler factor `rate`; unlike the warm-up it stays there. */
+  doppler(rate: number, now = this.way.mixer.now): void {
+    const tuned = Math.min(1.5, Math.max(0.65, rate));
+    if (Math.abs(tuned - this.tuned) < 0.0005) return;
+    this.tuned = tuned;
+    for (const { osc, hz } of this.voices) osc.frequency.setTargetAtTime(hz * tuned, now, 0.08);
   }
 
   /** Let it go, now or at some time later. Returns when nothing is left of it. */

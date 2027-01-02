@@ -123,13 +123,13 @@ function Author() {
   );
 }
 
-/** One tap to ask the browser for fullscreen landscape again. */
+/** Re-run the forced-landscape fit (useful if the host window changed size). */
 function Screen() {
   return (
     <section className="setting">
       <h3>屏幕</h3>
       <button className="btn quiet screen-turn" type="button" onClick={turnLandscape}>
-        转横屏
+        刷新横屏
       </button>
     </section>
   );
