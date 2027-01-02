@@ -33,10 +33,11 @@ function gapsIn(def: PieceDef, path: number): number[] {
 }
 
 /** The gaps that the axles of a train have gone over in its last `moved` millimetres. `axles` are their distances behind its front. */
-export function knocksOf(topo: Topology, { route, front }: TrainState, moved: number, axles: readonly number[]): Knock[] {
+export function knocksOf(topo: Topology, { route, front }: TrainState, moved: number, axles: readonly number[], jointSpace = 0): Knock[] {
   const knocks: Knock[] = [];
   if (!moved) return knocks;
   let start = 0;
+  let lastJoint = -Infinity;
   route.forEach(({ piece: id, path, dir }, i) => {
     const piece = topo.pieces.get(id);
     if (!piece) return;
@@ -50,7 +51,13 @@ export function knocksOf(topo: Topology, { route, front }: TrainState, moved: nu
         if (when > 0 && when <= 1) knocks.push({ gap, axle: k, when, frame: def.frame });
       });
     };
-    if (i) over('joint', 0);
+    if (i) {
+      // The optional rail-sound mod lets joints be heard only once per train length, so the bogies stay in clear pairs.
+      if (!jointSpace || start - lastJoint >= jointSpace) {
+        over('joint', 0);
+        lastJoint = start;
+      }
+    }
     for (const s of gapsIn(def, path)) over(def.kind === 'turnout' ? 'frog' : 'cross', dir > 0 ? s : len - s);
     start += len;
   });

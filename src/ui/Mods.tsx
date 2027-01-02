@@ -15,6 +15,7 @@ function Toggle({ label, on, set }: { label: string; on: boolean; set(on: boolea
 export function Mods() {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
+  const wallpaper = useTaste((s) => s.wallpaper);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
   return (
@@ -29,10 +30,12 @@ export function Mods() {
           {noCollision ? '组件可以重叠放下' : '组件会避开别的东西'}；{autoSnap ? '额外的同长宽组件对齐已打开' : '只保留原有的轨道端口、道路端头与贴边吸附，额外的同长宽对齐已关闭'}
         </p>
       </section>
-      <section className="setting">
-        <h3>实时壁纸</h3>
-        <LiveWallpaperButtons />
-      </section>
+      {wallpaper && (
+        <section className="setting">
+          <h3>实时壁纸</h3>
+          <LiveWallpaperButtons />
+        </section>
+      )}
     </Slip>
   );
 }

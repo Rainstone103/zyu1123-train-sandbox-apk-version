@@ -1,7 +1,11 @@
 import iteration from '../../android/iteration.txt?raw';
 import { version } from '../../package.json';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { measureDevice } from '../app/device';
+import { differentAir, randomAir } from '../app/air';
+import type { Air } from '../core/air';
 import { hasPlayed } from '../app/firstRun';
+import { SIMPLE_BUILD } from '../app/variant';
 import { continueSandbox, newSandbox } from '../app/title';
 import { useTaste } from '../app/taste';
 import { SAMPLES } from '../core/samples';
@@ -9,6 +13,17 @@ import type { Seat } from '../app/store/state';
 import { Logo } from './TopBar';
 import { LiveWallpaperButtons } from './LiveWallpaperButtons';
 import { NativeOnlyButton } from './NativeOnlyButton';
+import title1 from './assets/title/title-1.webp';
+import title2 from './assets/title/title-2.webp';
+import title3 from './assets/title/title-3.webp';
+import title4 from './assets/title/title-4.webp';
+import title5 from './assets/title/title-5.webp';
+import title6 from './assets/title/title-6.webp';
+import title7 from './assets/title/title-7.webp';
+import title8 from './assets/title/title-8.webp';
+
+/** The title stills: 1, 5 and 7 were chosen by the maintainer; the other five are scenes from this version. */
+const TITLE_SLIDES = [title1, title2, title3, title4, title5, title6, title7, title8];
 
 /** The four ways off the title page: a new empty table, the table in the cache, the few settings that belong to the table, and out. */
 function Choice({ name, about, primary, quit, onClick }: { name: string; about: string; primary?: boolean; quit?: boolean; onClick(): void }) {
@@ -24,8 +39,20 @@ function Choice({ name, about, primary, quit, onClick }: { name: string; about: 
 function TitleSettings({ onClose }: { onClose(): void }) {
   const autoSnap = useTaste((s) => s.autoSnap);
   const noCollision = useTaste((s) => s.noCollision);
+  const aiSandbox = useTaste((s) => s.aiSandbox);
+  const wallpaper = useTaste((s) => s.wallpaper);
+  const headTurn = useTaste((s) => s.headTurn);
+  const viewLift = useTaste((s) => s.viewLift);
+  const railSound = useTaste((s) => s.railSound);
+  const doppler = useTaste((s) => s.doppler);
   const setAutoSnap = useTaste((s) => s.setAutoSnap);
   const setNoCollision = useTaste((s) => s.setNoCollision);
+  const setAiSandbox = useTaste((s) => s.setAiSandbox);
+  const setWallpaper = useTaste((s) => s.setWallpaper);
+  const setHeadTurn = useTaste((s) => s.setHeadTurn);
+  const setViewLift = useTaste((s) => s.setViewLift);
+  const setRailSound = useTaste((s) => s.setRailSound);
+  const setDoppler = useTaste((s) => s.setDoppler);
   useEffect(() => {
     const escape = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
@@ -41,10 +68,10 @@ function TitleSettings({ onClose }: { onClose(): void }) {
         <h3>{name}</h3>
         <div className="segmented" role="group" aria-label={name}>
           <button aria-pressed={!on} onClick={() => set(false)}>
-            关
+            禁用
           </button>
           <button aria-pressed={on} onClick={() => set(true)}>
-            开
+            启用
           </button>
         </div>
       </div>
@@ -53,9 +80,9 @@ function TitleSettings({ onClose }: { onClose(): void }) {
   );
   return (
     <div className="title-modal" role="presentation">
-      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="创意工坊">
+      <section className="panel title-settings" role="dialog" aria-modal="true" aria-label="模组设置">
         <header className="title-settings-head">
-          <h2>创意工坊</h2>
+          <h2>模组设置</h2>
           <button className="btn small quiet" onClick={onClose}>
             关闭
           </button>
@@ -72,15 +99,28 @@ function TitleSettings({ onClose }: { onClose(): void }) {
           autoSnap,
           setAutoSnap,
         )}
+        {!SIMPLE_BUILD && row('AI沙盘', aiSandbox ? '布局里显示 AI 模型设计的沙盘页签。' : '布局里不显示 AI 沙盘页签。', aiSandbox, setAiSandbox)}
+        {row('壁纸', wallpaper ? '实时壁纸可用，并显示视角、帧率、画质和安装按钮。' : '实时壁纸停用，不显示安装按钮；实时壁纸页也不再画桌面。', wallpaper, setWallpaper)}
+        {wallpaper && (
+          <section className="title-setting">
+            <div className="title-setting-head">
+              <h3>实时壁纸</h3>
+            </div>
+            <LiveWallpaperButtons configure />
+          </section>
+        )}
+        {row(
+          '驾驶舱转头',
+          headTurn ? '官方 1.3 的驾驶舱转头：拖动、WASD 或双击可转头回正。' : '关掉后恢复 1.2 的固定前方视角，不能转头。',
+          headTurn,
+          setHeadTurn,
+        )}
+        {row('前方视角抬高', viewLift ? '前方/驾驶舱视角比官方 1.3 高 0.25 倍。' : '使用官方 1.3 的驾驶舱视角高度。', viewLift, setViewLift)}
+        {row('轮轨声', railSound ? '以常见的轨缝“咣当”声为主，不持续滚轮声。' : '使用官方 1.3 的连续轮轨滚动声。', railSound, setRailSound)}
+        {row('鸣笛多普勒', doppler ? '鸣笛按列车相对听者的速度变调。' : '鸣笛保持官方 1.3 的固定音高。', doppler, setDoppler)}
         <section className="title-setting">
           <div className="title-setting-head">
-            <h3>实时壁纸</h3>
-          </div>
-          <LiveWallpaperButtons configure />
-        </section>
-        <section className="title-setting">
-          <div className="title-setting-head">
-            <h3>仅原生</h3>
+            <h3>标题页面</h3>
           </div>
           <NativeOnlyButton />
         </section>
@@ -117,14 +157,24 @@ function PortNotice() {
   );
 }
 
-/** The page before the table: two live scenes run behind the title; they crossfade every 20 seconds. */
-export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; bare?: boolean; view?: Seat; hold?: number }) {
+/** The page before the table. It starts with eight scene stills, three seconds each.
+ *  The first loaded scene replaces them: high gets v40's two live iframes, medium v24's one scene.
+ *  Low stays on the stills forever, so it never starts a title WebGL scene. */
+export function TitleScreen({ onEnter, bare, view }: { onEnter(): void; bare?: boolean; view?: Seat }) {
+  const performance = useMemo(() => measureDevice(), []);
+  const mode = SIMPLE_BUILD ? 'carousel' : performance.tier === 'high' ? 'dual' : performance.tier === 'medium' ? 'single' : 'carousel';
   const [settings, setSettings] = useState(false);
   const [front, setFront] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [slide, setSlide] = useState(0);
   const [loaded, setLoaded] = useState<[boolean, boolean]>([false, false]);
+  const [settled, setSettled] = useState<[boolean, boolean]>([false, false]);
   const [initialIds] = useState<[string, string]>(() => twoTitleSamples());
+  const [initialAirs] = useState<[Air, Air]>(() => {
+    const first = randomAir();
+    return [first, differentAir(first)];
+  });
   const ids = useRef<[string, string]>(initialIds);
+  const airs = useRef<[Air, Air]>(initialAirs);
   const frontRef = useRef(0);
   const frames = [useRef<HTMLIFrameElement>(null), useRef<HTMLIFrameElement>(null)];
   const frameParams = new URLSearchParams({ 'title-scene': '1' });
@@ -135,15 +185,22 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
   // Each iframe has its own store and simulation; tell it which official sample to play.
   useEffect(() => {
     const send = (slot: number, id: string): void => {
-      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id, air: airs.current[slot] }, '*');
     };
     const show = (slot: number, on: boolean): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
     };
     const onMessage = (event: MessageEvent): void => {
-      if (event.data?.type !== 'title-scene-ready') return;
+      if (event.data?.type !== 'title-scene-ready' && event.data?.type !== 'title-scene-settled') return;
       const slot = frames.findIndex((frame) => frame.current?.contentWindow === event.source);
       if (slot < 0) return;
+      if (event.data.type === 'title-scene-settled') {
+        setSettled(([first, second]) => {
+          const next: [boolean, boolean] = slot === 0 ? [true, second] : [first, true];
+          return next[0] === first && next[1] === second ? [first, second] : next;
+        });
+        return;
+      }
       send(slot, ids.current[slot]);
       show(slot, slot === 0);
       setLoaded(([first, second]) => {
@@ -155,21 +212,35 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // The loaders stay for 20 seconds after both scenes are ready.
-  useEffect(() => {
-    if (!loaded[0] || !loaded[1]) return;
-    const timer = window.setTimeout(() => setReady(true), hold ?? (bare ? 1500 : 20_000));
-    return () => window.clearTimeout(timer);
-  }, [loaded, hold, bare]);
+  // The first scene must be loaded, drawn and back at 60 frames before it replaces the stills.
+  const live = mode !== 'carousel' && loaded[0] && settled[0];
 
-  // Alternate the two live scenes. The hidden one gets its next sample 20 seconds before it is shown.
+  // While the live title is not ready, the eight stills cycle every three seconds.
   useEffect(() => {
-    if (!ready) return;
+    if (live) return;
+    const timer = window.setInterval(() => setSlide((one) => (one + 1) % TITLE_SLIDES.length), 3000);
+    return () => window.clearInterval(timer);
+  }, [live]);
+
+  // The single v24 scene gets a new weather and hour every 20 seconds; the dual v40 scenes already change with each sample.
+  useEffect(() => {
+    if (mode !== 'single' || !live) return;
+    const timer = window.setInterval(() => {
+      const next = differentAir(airs.current[0]);
+      airs.current[0] = next;
+      frames[0].current?.contentWindow?.postMessage({ type: 'title-air', air: next }, '*');
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, [mode, live]);
+
+  // Alternate the two live scenes of v40. The hidden one gets its next sample 20 seconds before it is shown.
+  useEffect(() => {
+    if (mode !== 'dual' || !loaded[0] || !loaded[1] || !settled[0]) return;
     let cancelled = false;
     let timer = 0;
     let after = 0;
     const send = (slot: number, id: string): void => {
-      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id }, '*');
+      frames[slot].current?.contentWindow?.postMessage({ type: 'title-sample', id, air: airs.current[slot] }, '*');
     };
     const show = (slot: number, on: boolean): void => {
       frames[slot].current?.contentWindow?.postMessage({ type: 'title-render', on }, '*');
@@ -190,6 +261,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
           const pick = pool[Math.floor(Math.random() * pool.length)] ?? SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
           if (!pick) return;
           ids.current[old] = pick.id;
+          airs.current[old] = differentAir(airs.current[next]);
           send(old, pick.id);
           timer = window.setTimeout(nextScene, 20_000);
         }, 800);
@@ -201,7 +273,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
       window.clearTimeout(timer);
       window.clearTimeout(after);
     };
-  }, [ready]);
+  }, [mode, loaded, settled]);
 
   const exit = (): void => {
     const bridge = (globalThis as { AndroidBridge?: { exitApp?(): void } }).AndroidBridge;
@@ -211,23 +283,24 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
 
   return (
     <div className="title-screen" role="dialog" aria-label="标题页">
-      {!ready && (
-        <div className="title-prelude">
-          <p className="laying">正在摆桌子……</p>
-        </div>
-      )}
       <div className="title-backdrop">
-        {[0, 1].map((slot) => (
-          <iframe
-            key={slot}
-            ref={frames[slot]}
-            className="title-frame"
-            data-front={front === slot || undefined}
-            src={frameUrl}
-            title="标题页沙盘"
-            onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
-          />
-        ))}
+        {mode !== 'carousel' &&
+          (mode === 'dual' ? [0, 1] : [0]).map((slot) => (
+            <iframe
+              key={slot}
+              ref={frames[slot]}
+              className="title-frame"
+              data-front={live && (mode === 'single' || front === slot) || undefined}
+              src={frameUrl}
+              title="标题页沙盘"
+              onLoad={() => frames[slot].current?.contentWindow?.postMessage({ type: 'title-scene-hello' }, '*')}
+            />
+          ))}
+        <div className="title-carousel" data-live={live || undefined} aria-hidden>
+          {TITLE_SLIDES.map((still, at) => (
+            <img key={at} src={still} data-on={at === slide || undefined} alt="" />
+          ))}
+        </div>
       </div>
       {!bare && (
         <>
@@ -238,7 +311,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
               <div className="title-brand">
                 <div>
                   <h1>火车沙盘</h1>
-                  <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}</p>
+                  <p className="title-version">APK {version}.v{iteration.trim().padStart(3, '0')}{SIMPLE_BUILD ? ' · 简易版' : ''}</p>
                 </div>
                 <Logo />
               </div>
@@ -261,7 +334,7 @@ export function TitleScreen({ onEnter, bare, view, hold }: { onEnter(): void; ba
                 onEnter();
               }}
             />
-            <Choice name="创意工坊" about="无碰撞 / 自动吸附 / 实时壁纸" onClick={() => setSettings(true)} />
+            <Choice name="创意工坊" about="模组开关 / 实时壁纸 / 标题页面" onClick={() => setSettings(true)} />
             <Choice name="结束模拟" about="退出游戏" quit onClick={exit} />
             </nav>
           </div>
