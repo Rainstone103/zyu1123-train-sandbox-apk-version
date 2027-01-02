@@ -196,7 +196,7 @@ function pointAt(route: Route, distance: number, segment = 0): { x: number; y: n
   const [a, b] = [route.points[i], route.points[i + 1]];
   const span = route.cum[i + 1] - route.cum[i];
   const t = span > 0 ? Math.min(Math.max((d - route.cum[i]) / span, 0), 1) : 0;
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(-(b.y - a.y), b.x - a.x) };
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(-(b.x - a.x), b.y - a.y) };
 }
 
 function routeAt(route: Route, distance: number): { x: number; y: number; h: number } {
@@ -245,8 +245,7 @@ export class LivingRuntime {
   constructor(
     private readonly layout: Layout,
     private readonly ground: Ground,
-    private readonly enabled: LivingFlags,
-  ) {
+    ) {
     const scenery = layout.scenery;
     this.vehicleGraph = buildGraph(scenery, (item) => {
       try {
@@ -269,7 +268,6 @@ export class LivingRuntime {
     }
     let active = 0;
     for (const kind of ['vehicle', 'boat', 'person'] as const) {
-      if (!this.enabled[kind]) continue;
       for (const item of scenery) {
         if (livingSortOf(item) !== kind) continue;
         // Cars and boats come first; when there are too many things to animate, people stay at their original places.
@@ -361,9 +359,9 @@ export class LivingRuntime {
     return Math.min(x - west, east - x, y - south, north - y) <= 100 * CELL;
   }
 
-  apply(crowd: { update(poses: ReadonlyMap<string, { pose: Pose; fit?: THREE.Matrix4 }>): boolean }): boolean {
+  apply(crowd: { update(poses: ReadonlyMap<string, { pose: Pose; fit?: THREE.Matrix4 }>): boolean }, moving: LivingFlags): boolean {
     const poses = new Map<string, { pose: Pose; fit?: THREE.Matrix4 }>();
-    for (const entity of this.entities) poses.set(entity.id, { pose: entity.placed.pose, fit: entity.placed.fit });
+    for (const entity of this.entities) if (moving[entity.sort]) poses.set(entity.id, { pose: entity.placed.pose, fit: entity.placed.fit });
     return crowd.update(poses);
   }
 
@@ -374,22 +372,27 @@ export class LivingRuntime {
   private simulation = 0;
 
   /** Step the whole city at a fixed 20 Hz, so a 60 fps picture only redraws it every third frame. */
-  tick(dt: number): { advanced: boolean; changed: boolean } {
+  tick(dt: number, moving: LivingFlags): { advanced: boolean; changed: boolean } {
+    if (!moving.vehicle && !moving.boat && !moving.person) {
+      this.accumulator = 0;
+      return { advanced: false, changed: false };
+    }
     this.accumulator += Math.min(dt, 0.1);
     let advanced = false;
     let changed = false;
     while (this.accumulator >= this.stepTime) {
       this.accumulator -= this.stepTime;
       this.simulation += this.stepTime;
-      changed = this.step(this.stepTime) || changed;
+      changed = this.step(this.stepTime, moving) || changed;
       advanced = true;
     }
     return { advanced, changed };
   }
 
-  private step(dt: number): boolean {
+  private step(dt: number, moving: LivingFlags): boolean {
     const exits: Entity[] = [];
     for (const entity of this.entities) {
+      if (!moving[entity.sort]) continue;
       if (entity.route) {
         if (entity.wait > 0) entity.wait = Math.max(0, entity.wait - dt);
         else {

@@ -33,4 +33,6 @@ export const gauges = {
   stores: {} as Partial<Record<Store, () => Kept[]>>,
   /** Told after every picture how many milliseconds it came after the one before, unless nothing had moved in between, and for how many the page has worked on it. */
   onPicture: null as ((gap: number | null, work: number) => void) | null,
+  /** How many logic pictures have been advanced since the page opened. */
+  pictures: 0,
 };

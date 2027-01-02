@@ -10,7 +10,7 @@ import { LivingRuntime } from './runtime';
 import { LIVING_LEVELS, type LivingFlags, useLivingState } from './state';
 
 /** The moving copies of cars, boats and people. They live only while the mod is on and the table is being run. */
-function LivingLayer({ enabled }: { enabled: LivingFlags }) {
+function LivingLayer({ moving }: { moving: LivingFlags }) {
   const layout = useStore((s) => s.layout);
   const ground = useGround();
   const invalidate = useThree((s) => s.invalidate);
@@ -19,18 +19,19 @@ function LivingLayer({ enabled }: { enabled: LivingFlags }) {
   const crowd = useCrowd(placed);
 
   useEffect(() => {
-    const live = new LivingRuntime(layout, ground, enabled);
+    const live = new LivingRuntime(layout, ground);
     runtime.current = live;
     setPlaced(live.list());
     return () => { runtime.current = null; };
-  }, [layout, ground, enabled]);
+  }, [layout, ground]);
 
   useFrame((_, dt) => {
     const live = runtime.current;
     if (!live) return;
-    const { advanced, changed } = live.tick(Math.min(dt, 0.1));
+    const { advanced, changed } = live.tick(Math.min(dt, 0.1), moving);
     if (changed) setPlaced(live.list());
-    if (advanced && live.apply(crowd)) invalidate();
+    if (advanced) live.apply(crowd, moving);
+    if (moving.vehicle || moving.boat || moving.person) invalidate();
   });
 
   return <primitive object={crowd.group} />;
@@ -48,7 +49,8 @@ export function LivingCity() {
   const base = on && mode === 'run' && lowEnd === false;
   const slowQuality = fine && step.rate < 60;
   const level = base && !slowQuality ? (fine ? paused : 0) : 3;
-  const enabled = LIVING_LEVELS[level] ?? LIVING_LEVELS[3];
+  const moving = base ? LIVING_LEVELS[level] ?? LIVING_LEVELS[3] : LIVING_LEVELS[3];
+  const shown = base ? LIVING_LEVELS[0] : LIVING_LEVELS[3];
 
   useEffect(() => {
     setPaused(0);
@@ -76,9 +78,9 @@ export function LivingCity() {
   });
 
   useEffect(() => {
-    useLivingState.setState({ enabled });
-    return () => { useLivingState.setState({ enabled: LIVING_LEVELS[3] }); };
-  }, [enabled]);
+    useLivingState.setState({ shown, moving });
+    return () => { useLivingState.setState({ shown: LIVING_LEVELS[3], moving: LIVING_LEVELS[3] }); };
+  }, [shown, moving]);
 
-  return level < 3 ? <LivingLayer enabled={enabled} /> : null;
+  return base ? <LivingLayer moving={moving} /> : null;
 }

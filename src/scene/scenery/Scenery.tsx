@@ -98,7 +98,7 @@ export function Scenery() {
   const ground = useGround();
   // what somebody has brought along looks different when they have changed it
   const brought = useOwn((s) => s.all);
-  const living = useLivingState((s) => s.enabled);
+  const living = useLivingState((s) => s.shown);
   const candidates = useMemo(() => items.filter((item) => {
     if (isSignal(item) || isDrawn(item) || ground.covers(item)) return false;
     const sort = livingSortOf(item);

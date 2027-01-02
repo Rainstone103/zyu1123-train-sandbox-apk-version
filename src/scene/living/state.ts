@@ -17,5 +17,5 @@ export const LIVING_LEVELS: readonly LivingFlags[] = [
 ];
 
 /** The living city layer is handling exactly these kinds of scenery. */
-export const useLivingState = create<{ enabled: LivingFlags }>(() => ({ enabled: LIVING_NONE }));
+export const useLivingState = create<{ shown: LivingFlags; moving: LivingFlags }>(() => ({ shown: LIVING_NONE, moving: LIVING_NONE }));
 

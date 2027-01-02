@@ -58,6 +58,7 @@ export function Clockwork({ children }: { children: ReactNode }) {
       wanted = isBare = false;
       const begun = performance.now();
       advance(clock.elapsedTime + seconds, true, scene.getState());
+      gauges.pictures++;
       gauges.onPicture?.(gap, performance.now() - begun);
       follows = wanted;
       if (wanted) return;
