@@ -462,7 +462,8 @@ export class InkRenderer {
 
   /** The editable table is never cached: every change to it must show at once. */
   private cacheOnlyInRun(scene: THREE.Scene): void {
-    if (useStore.getState().mode !== 'run') return;
+    const table = useStore.getState();
+    if (table.mode !== 'run' || table.seat !== 'table') return;
     scene.traverse((thing) => {
       if (!this.cacheGroup && thing.userData.cacheable) this.cacheGroup = thing;
     });
